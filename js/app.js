@@ -6762,6 +6762,8 @@ const BACKUP_PROTECTED_TABLES = new Set([
 
 const BACKUP_DELETABLE_TABLES = [
   'transactions',
+  'ppob_transactions',
+  'qris_payments',
   'closings',
   'attendance',
   'manualBonuses',
@@ -6773,6 +6775,8 @@ const BACKUP_DELETABLE_TABLES = [
 
 const ALL_BACKUP_FETCH_TABLES = [
   'transactions',
+  'ppob_transactions',
+  'qris_payments',
   'closings',
   'attendance',
   'manualBonuses',
@@ -6913,6 +6917,54 @@ window.exportBackupJson = async function() {
   }
 };
 
+/** Memformat status transaksi backup secara akurat termasuk status PPOB dan ZidStore. */
+function formatBackupTxStatus(t = {}) {
+  if (t.deleted) return 'Dihapus';
+  if (isAdminPpobTx(t) || isAdminZidStoreTx(t)) {
+    if (isAdminDigitalAwaitingPay(t)) return 'Belum Bayar';
+    return getAdminDigitalStatus(t);
+  }
+  return 'Selesai';
+}
+
+/** Memformat metode pembayaran backup (Cash, QRIS Barcode, EDC / Transfer, dan PPOB). */
+function formatBackupTxPayment(t = {}) {
+  const base = txPaymentLabel(t);
+  if (isAdminZidStoreTx(t)) return 'PPOB (ZidStore) - ' + base;
+  if (isAdminPpobTx(t)) return 'PPOB - ' + base;
+  return base;
+}
+
+/** Membersihkan seluruh state memori dan cache lokal transaksional setelah reset atau restore. */
+function clearTransactionalLocalCaches() {
+  state.tx = [];
+  state.transactions = [];
+  state.att = [];
+  state.attendance = [];
+  state.closing = [];
+  state.closings = [];
+  state.manual = [];
+  state.drawerWithdrawals = [];
+  state.onlineOrders = [];
+  state.staffChangeReserve = [];
+  state.staffLeaveRequests = [];
+  state.trxDateCache = {};
+  state.trxMonthCache = {};
+  state.trxDateLoaded = {};
+  state.trxMonthLoaded = {};
+  state.transferQrisDateCache = {};
+  state.transferQrisMonthCache = {};
+  state.transferQrisDateLoaded = {};
+  state.transferQrisMonthLoaded = {};
+
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith('admin_seen_staff_trx_')).forEach(k => localStorage.removeItem(k));
+    localStorage.removeItem('rocky_admin_seen_tx_ids');
+    localStorage.removeItem('rocky_admin_cache_v1');
+    localStorage.removeItem(CACHE_STATE_KEY);
+  } catch (e) {}
+}
+
 function generateFallbackHtmlXls(tables) {
   let html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
   html += '<head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Transaksi</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body>';
@@ -6926,8 +6978,8 @@ function generateFallbackHtmlXls(tables) {
       '<td>' + esc(t.user || t.cashier || '') + '</td>' +
       '<td>' + esc(t.note || t.name || '') + '</td>' +
       '<td>' + Number(t.amount || 0) + '</td>' +
-      '<td>' + esc(t.paymentMethod || (t.isNonCashPayment ? 'QRIS/Transfer' : 'Cash')) + '</td>' +
-      '<td>' + (t.deleted ? 'Dihapus' : 'Selesai') + '</td>' +
+      '<td>' + esc(formatBackupTxPayment(t)) + '</td>' +
+      '<td>' + esc(formatBackupTxStatus(t)) + '</td>' +
     '</tr>';
   });
   html += '</table></body></html>';
@@ -6940,8 +6992,10 @@ window.exportBackupXls = async function() {
     toast('Menyiapkan file Excel (XLS/XLSX)...');
     const hasSheetJs = await ensureSheetJsLoaded();
 
-    const [txRows, closingRows, attRows, bonusRows, prodRows, userRows, batchRows] = await Promise.all([
+    const [txRows, ppobRows, qrisRows, closingRows, attRows, bonusRows, prodRows, userRows, batchRows] = await Promise.all([
       fetchAllRowsFromTable('transactions').then(r => r.map(normalizeBackupRow)),
+      fetchAllRowsFromTable('ppob_transactions').then(r => r.map(normalizeBackupRow)),
+      fetchAllRowsFromTable('qris_payments').then(r => r.map(normalizeBackupRow)),
       fetchAllRowsFromTable('closings').then(r => r.map(normalizeBackupRow)),
       fetchAllRowsFromTable('attendance').then(r => r.map(normalizeBackupRow)),
       fetchAllRowsFromTable('manualBonuses').then(r => r.map(normalizeBackupRow)),
@@ -6961,15 +7015,53 @@ window.exportBackupXls = async function() {
         'Kasir': t.user || t.cashier || '',
         'Keterangan / Produk': t.note || t.name || '',
         'Total (Rp)': Number(t.amount || 0),
-        'Metode Bayar': t.paymentMethod || (t.isNonCashPayment ? 'QRIS/Transfer' : 'Cash'),
+        'Metode Bayar': formatBackupTxPayment(t),
         'Diskon': Number(t.discount || 0),
-        'Status': t.deleted ? 'Dihapus' : 'Selesai'
+        'Status': formatBackupTxStatus(t)
       }));
       const wsTx = XLSX.utils.json_to_sheet(formattedTx.length ? formattedTx : [{ 'Info': 'Tidak ada data transaksi' }]);
       XLSX.utils.book_append_sheet(wb, wsTx, 'Transaksi');
 
-      // Sheet 2: Closing
-      const formattedCl = closingRows.map(c => ({
+      // Sheet 2: Transaksi PPOB & Digital
+      const formattedPpob = ppobRows.map(p => ({
+        'ID': p.id || '',
+        'Ref ID': p.ref_id || '',
+        'Tanggal': p.date_key || '',
+        'Waktu': p.created_at ? new Date(p.created_at).toLocaleTimeString('id-ID') : '',
+        'Kasir': p.cashier_name || p.user_id || '',
+        'Produk': p.product_name || '',
+        'SKU': p.buyer_sku_code || '',
+        'Tujuan': p.customer_no || '',
+        'Modal (Rp)': Number(p.price_modal || 0),
+        'Jual (Rp)': Number(p.price_sell || 0),
+        'Laba (Rp)': Number(p.profit || 0),
+        'Metode Bayar': p.payment_method || '',
+        'Status Bayar': p.payment_status || '',
+        'Status PPOB': p.status || '',
+        'SN / Token': p.sn || '',
+        'Pesan': p.message || ''
+      }));
+      const wsPpob = XLSX.utils.json_to_sheet(formattedPpob.length ? formattedPpob : [{ 'Info': 'Tidak ada data transaksi PPOB' }]);
+      XLSX.utils.book_append_sheet(wb, wsPpob, 'PPOB & Digital');
+
+      // Sheet 3: Riwayat QRIS Payments
+      const formattedQris = qrisRows.map(q => ({
+        'ID': q.id || '',
+        'Order ID': q.order_id || '',
+        'Tanggal': q.date_key || '',
+        'Waktu': q.created_at ? new Date(q.created_at).toLocaleTimeString('id-ID') : '',
+        'Kasir': q.cashier_name || q.cashier_username || '',
+        'Nominal (Rp)': Number(q.amount || 0),
+        'Jenis': q.payment_type || '',
+        'Status': q.status || '',
+        'Keterangan': q.note || ''
+      }));
+      const wsQris = XLSX.utils.json_to_sheet(formattedQris.length ? formattedQris : [{ 'Info': 'Tidak ada data QRIS' }]);
+      XLSX.utils.book_append_sheet(wb, wsQris, 'QRIS Payments');
+
+      // Sheet 4: Closing (mengecualikan dokumen konfigurasi __*)
+      const realClosingRows = closingRows.filter(c => !String(c.id || '').startsWith('__'));
+      const formattedCl = realClosingRows.map(c => ({
         'ID Closing': c.id || '',
         'Tanggal': c.dateKey || '',
         'Kasir': c.user || '',
@@ -6981,7 +7073,7 @@ window.exportBackupXls = async function() {
       const wsCl = XLSX.utils.json_to_sheet(formattedCl.length ? formattedCl : [{ 'Info': 'Tidak ada data closing' }]);
       XLSX.utils.book_append_sheet(wb, wsCl, 'Closing Kasir');
 
-      // Sheet 3: Absensi
+      // Sheet 5: Absensi
       const formattedAtt = attRows.map(a => ({
         'ID': a.id || '',
         'Tanggal': a.dateKey || '',
@@ -6992,7 +7084,7 @@ window.exportBackupXls = async function() {
       const wsAtt = XLSX.utils.json_to_sheet(formattedAtt.length ? formattedAtt : [{ 'Info': 'Tidak ada data absensi' }]);
       XLSX.utils.book_append_sheet(wb, wsAtt, 'Absensi Staff');
 
-      // Sheet 4: Bonus Manual & Ambil Bonus
+      // Sheet 6: Bonus Manual & Ambil Bonus
       const formattedB = bonusRows.map(b => ({
         'ID': b.id || '',
         'Tanggal': b.dateKey || '',
@@ -7005,7 +7097,7 @@ window.exportBackupXls = async function() {
       const wsB = XLSX.utils.json_to_sheet(formattedB.length ? formattedB : [{ 'Info': 'Tidak ada data bonus' }]);
       XLSX.utils.book_append_sheet(wb, wsB, 'Bonus Manual');
 
-      // Sheet 5: Produk
+      // Sheet 7: Produk
       const formattedP = prodRows.map(p => ({
         'ID': p.id || '',
         'Nama Produk': p.nama_produk || '',
@@ -7017,7 +7109,7 @@ window.exportBackupXls = async function() {
       const wsP = XLSX.utils.json_to_sheet(formattedP.length ? formattedP : [{ 'Info': 'Tidak ada data produk' }]);
       XLSX.utils.book_append_sheet(wb, wsP, 'Produk');
 
-      // Sheet 6: Users & Staff
+      // Sheet 8: Users & Staff
       const formattedU = userRows.map(u => ({
         'Username': u.username || '',
         'Nama': u.name || '',
@@ -7027,13 +7119,15 @@ window.exportBackupXls = async function() {
       const wsU = XLSX.utils.json_to_sheet(formattedU.length ? formattedU : [{ 'Info': 'Tidak ada data user' }]);
       XLSX.utils.book_append_sheet(wb, wsU, 'User & Staff');
 
-      // Sheet 7: Ringkasan
+      // Sheet 9: Ringkasan
       const wsInfo = XLSX.utils.json_to_sheet([
         { 'Parameter': 'Aplikasi', 'Nilai': 'Rocky Hijab POS (Admin Only)' },
         { 'Parameter': 'Waktu Backup', 'Nilai': new Date().toLocaleString('id-ID') },
         { 'Parameter': 'Pengekspor', 'Nilai': state.user?.name || state.user?.username || 'admin' },
         { 'Parameter': 'Total Transaksi', 'Nilai': txRows.length },
-        { 'Parameter': 'Total Closing', 'Nilai': closingRows.length },
+        { 'Parameter': 'Total Transaksi PPOB', 'Nilai': ppobRows.length },
+        { 'Parameter': 'Total Pembayaran QRIS', 'Nilai': qrisRows.length },
+        { 'Parameter': 'Total Closing', 'Nilai': realClosingRows.length },
         { 'Parameter': 'Total Absensi', 'Nilai': attRows.length },
         { 'Parameter': 'Total Produk', 'Nilai': prodRows.length },
         { 'Parameter': 'Total User', 'Nilai': userRows.length }
@@ -7059,8 +7153,8 @@ window.handleResetDatabaseWithPin = async function() {
   // 1. PIN verification
   const pin = await askPin(
     'PERINGATAN: HAPUS SEMUA DATA TRANSAKSI\n\n' +
-    'Tindakan ini akan mengosongkan riwayat transaksi penjualan, closing kasir, absensi & bonus harian.\n' +
-    '(12 Tabel Master & Akun seperti Produk, User, Investor tetap DIJAMIN AMAN)\n\n' +
+    'Tindakan ini akan mengosongkan riwayat transaksi penjualan, PPOB, QRIS, closing kasir, absensi & bonus harian.\n' +
+    '(' + BACKUP_PROTECTED_TABLES.size + ' Tabel Master, Pengaturan Sistem __*, & Akun tetap DIJAMIN AMAN)\n\n' +
     'Masukkan PIN Admin untuk konfirmasi:'
   );
   if (!pin) return;
@@ -7105,25 +7199,8 @@ window.handleResetDatabaseWithPin = async function() {
       }
     }
 
-    // 4. Clear local memory cache
-    state.tx = [];
-    state.transactions = [];
-    state.attendance = [];
-    state.closings = [];
-    state.manual = [];
-    state.drawerWithdrawals = [];
-    state.onlineOrders = [];
-    state.trxDateCache = {};
-    state.trxMonthCache = {};
-    state.trxDateLoaded = {};
-    state.trxMonthLoaded = {};
-
-    // 5. Clear localStorage transactional caches
-    try {
-      Object.keys(localStorage).filter(k => k.startsWith('admin_seen_staff_trx_')).forEach(k => localStorage.removeItem(k));
-      localStorage.removeItem('rocky_admin_seen_tx_ids');
-      localStorage.removeItem('rocky_admin_cache_v1');
-    } catch (e) {}
+    // 4 & 5. Clear local memory & localStorage transactional caches
+    clearTransactionalLocalCaches();
 
     toast('Seluruh data transaksi berhasil dihapus!');
     render();
@@ -7358,22 +7435,7 @@ window.executeRestoreBackupWithPin = async function() {
     }
 
     // Reset local cache agar data baru termuat
-    state.tx = [];
-    state.transactions = [];
-    state.attendance = [];
-    state.closings = [];
-    state.manual = [];
-    state.drawerWithdrawals = [];
-    state.onlineOrders = [];
-    state.trxDateCache = {};
-    state.trxMonthCache = {};
-    state.trxDateLoaded = {};
-    state.trxMonthLoaded = {};
-
-    try {
-      localStorage.removeItem('rocky_admin_seen_tx_ids');
-      localStorage.removeItem('rocky_admin_cache_v1');
-    } catch (e) {}
+    clearTransactionalLocalCaches();
 
     toast('Sukses! ' + restoredCount + ' data berhasil dipulihkan.');
     cancelRestoreBackup();
@@ -7434,12 +7496,12 @@ function renderBackupDataPage() {
       '<div class="backup-stat-grid">' +
         '<div class="backup-stat-card">' +
           '<div class="meta" style="font-size:11px;font-weight:700">Tabel Terlindungi</div>' +
-          '<div class="backup-stat-val" style="color:var(--success)">12 Tabel</div>' +
+          '<div class="backup-stat-val" style="color:var(--success)">' + protectedList.length + ' Tabel</div>' +
           '<div style="font-size:10px;color:var(--text-soft);margin-top:2px">Tidak akan terhapus</div>' +
         '</div>' +
         '<div class="backup-stat-card">' +
           '<div class="meta" style="font-size:11px;font-weight:700">Tabel Transaksional</div>' +
-          '<div class="backup-stat-val" style="color:var(--danger)">8 Tabel</div>' +
+          '<div class="backup-stat-val" style="color:var(--danger)">' + deletableList.length + ' Tabel</div>' +
           '<div style="font-size:10px;color:var(--text-soft);margin-top:2px">Riwayat & operasional</div>' +
         '</div>' +
       '</div>' +
@@ -7467,7 +7529,7 @@ function renderBackupDataPage() {
         '</button>' +
       '</div>' +
       '<div class="meta" style="font-size:11px;margin-top:10px;text-align:center">' +
-        '<i class="fas fa-circle-info"></i> File XLS otomatis memiliki lembar kerja: Transaksi, Closing, Absensi, Bonus, dan Katalog Produk.' +
+        '<i class="fas fa-circle-info"></i> File XLS otomatis memiliki lembar kerja: Transaksi, PPOB & Digital, QRIS Payments, Closing, Absensi, Bonus, dan Katalog Produk.' +
       '</div>' +
     '</div>' +
 
