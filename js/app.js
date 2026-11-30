@@ -6757,6 +6757,7 @@ const BACKUP_PROTECTED_TABLES = new Set([
   'ops_access',
   'produk',
   'projects',
+  'targetSettings',
   'users'
 ]);
 
@@ -6770,7 +6771,10 @@ const BACKUP_DELETABLE_TABLES = [
   'drawer_withdrawals',
   'online_orders',
   'staff_change_reserve',
-  'staff_leave_requests'
+  'staff_leave_requests',
+  'targetBonusRewards',
+  'targetNotifications',
+  'audit_logs'
 ];
 
 const ALL_BACKUP_FETCH_TABLES = [
@@ -6784,9 +6788,13 @@ const ALL_BACKUP_FETCH_TABLES = [
   'online_orders',
   'staff_change_reserve',
   'staff_leave_requests',
+  'targetBonusRewards',
+  'targetNotifications',
+  'audit_logs',
   'produk',
   'users',
   'dailyTargets',
+  'targetSettings',
   'investment_batch_catalog',
   'investment_batches',
   'investment_purchases',
@@ -6805,12 +6813,23 @@ const DOC_WRAPPED_TABLES = new Set([
   'drawer_withdrawals',
   'online_orders',
   'staff_leave_requests',
+  'targetBonusRewards',
+  'targetNotifications',
+  'audit_logs',
   'users',
   'dailyTargets',
+  'targetSettings',
   'ops_access',
   'admin_users',
   'firestore_docs'
 ]);
+
+/** Menentukan apakah dokumen tabel closings boleh dihapus saat reset (non-sistem atau __pending_qris_*). */
+function isDeletableClosingDocId(id) {
+  const s = String(id || '').trim();
+  if (!s) return false;
+  return !s.startsWith('__') || s.startsWith('__pending_qris_');
+}
 
 function downloadFileBlob(content, fileName, mimeType = 'application/octet-stream') {
   const blob = new Blob([content], { type: mimeType });
@@ -7183,12 +7202,24 @@ window.handleResetDatabaseWithPin = async function() {
     let deletedTablesCount = 0;
     for (const table of BACKUP_DELETABLE_TABLES) {
       try {
-        let q = supabase.from(table).delete().not('id', 'is', null);
-        // Proteksi: jangan hapus dokumen konfigurasi sistem (__*) pada tabel closings
         if (table === 'closings') {
-          q = q.not('id', 'like', '__%');
+          // Hapus closing harian & __pending_qris_*, namun tetap lindungi seluruh dokumen konfigurasi sistem (__*) lainnya.
+          // Menggunakan filter ID eksplisit di JS karena karakter '_' pada SQL LIKE merupakan wildcard 1 karakter.
+          const allClosings = await fetchAllRowsFromTable('closings');
+          const deletableIds = allClosings.map(r => String(r?.id || '')).filter(isDeletableClosingDocId);
+          let hasClosingErr = false;
+          for (let i = 0; i < deletableIds.length; i += 50) {
+            const chunk = deletableIds.slice(i, i + 50);
+            const { error } = await supabase.from('closings').delete().in('id', chunk);
+            if (error) {
+              hasClosingErr = true;
+              console.warn('Gagal hapus chunk closings:', error);
+            }
+          }
+          if (!hasClosingErr) deletedTablesCount++;
+          continue;
         }
-        const { error } = await q;
+        const { error } = await supabase.from(table).delete().not('id', 'is', null);
         if (error) {
           console.warn('Gagal hapus tabel ' + table + ':', error);
         } else {
