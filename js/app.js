@@ -2023,12 +2023,97 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
     }
   };
 
+  let selectedPpobMode = "stb";
+
+  function inferPpobConnectionMode(s = {}) {
+    const explicit = String(s?.ppobConnectionMode || "").trim().toLowerCase();
+    if (explicit === "stb" || explicit === "manual") return explicit;
+    const pub = String(s?.ppobPublicIp || "").toLowerCase();
+    if (pub.includes("trycloudflare.com") || s?.ipUpdatedBy === "stb_openwrt") return "stb";
+    return "manual";
+  }
+
+  window.selectPpobConnectionMode = (mode, opts = {}) => {
+    const s = state.ppobSettings || {};
+    selectedPpobMode = mode === "manual" ? "manual" : "stb";
+
+    const btnStb = $("btnPpobModeStb");
+    const btnMan = $("btnPpobModeManual");
+    const pill = $("ppobModeStatusPill");
+    const hint = $("ppobModeHint");
+
+    if (btnStb) {
+      const active = selectedPpobMode === "stb";
+      btnStb.style.background = active ? "#059669" : "#fff";
+      btnStb.style.color = active ? "#fff" : "#334155";
+      btnStb.style.border = active ? "1.5px solid #059669" : "1.5px solid #cbd5e1";
+    }
+    if (btnMan) {
+      const active = selectedPpobMode === "manual";
+      btnMan.style.background = active ? "#2563eb" : "#fff";
+      btnMan.style.color = active ? "#fff" : "#334155";
+      btnMan.style.border = active ? "1.5px solid #2563eb" : "1.5px solid #cbd5e1";
+    }
+    if (pill) {
+      pill.textContent = selectedPpobMode === "stb" ? "Mode STB Aktif" : "Mode IP Manual";
+      pill.style.background = selectedPpobMode === "stb" ? "#dcfce7" : "#dbeafe";
+      pill.style.color = selectedPpobMode === "stb" ? "#166534" : "#1d4ed8";
+    }
+    if (hint) {
+      const stbIsp = String(s.stbPublicIp || lastDetectedPpobInfo.publicIp || "").trim();
+      hint.innerHTML = selectedPpobMode === "stb"
+        ? `<b>Mode STB OpenWrt:</b> Link tunnel STB diisi otomatis${stbIsp ? ` (IP internet STB untuk whitelist Digiflazz: <code>${esc(stbIsp)}</code>)` : ""}. Jika STB restart, URL otomatis diperbarui.`
+        : `<b>Mode IP Manual:</b> Pakai IP PC/VPS/Hotspot. Walaupun STB masih menyala atau baru nyala lagi, STB <b>tidak akan menimpa</b> IP manual ini.`;
+    }
+
+    if (opts.keepInputs) return;
+    const pubInput = $("ppobSettingPublicIp");
+    const locInput = $("ppobSettingLocalIp");
+    const portInput = $("ppobSettingPort");
+
+    if (selectedPpobMode === "stb") {
+      const curPub = String(pubInput?.value || "").trim();
+      if (curPub && !curPub.includes("trycloudflare.com")) {
+        state.ppobSettings.manualPublicIp = curPub;
+      }
+      const stbUrl = String(
+        s.stbTunnelUrl ||
+        (String(s.ppobPublicIp || "").includes("trycloudflare.com") ? s.ppobPublicIp : "") ||
+        (String(lastDetectedPpobInfo.reachedHost || "").startsWith("https://") ? lastDetectedPpobInfo.reachedHost : "")
+      ).trim();
+      const stbLan = String(s.stbLanIp || (String(s.ppobPublicIp || "").includes("trycloudflare.com") ? s.ppobLocalIp : "") || lastDetectedPpobInfo.lanIp || "192.168.1.101").trim();
+      if (pubInput) pubInput.value = stbUrl;
+      if (locInput) locInput.value = stbLan;
+      if (portInput) portInput.value = Number(s.ppobPort || 3001) || 3001;
+    } else {
+      const curPub = String(pubInput?.value || "").trim();
+      if (curPub && curPub.includes("trycloudflare.com")) {
+        state.ppobSettings.stbTunnelUrl = curPub;
+      }
+      const manPub = String(
+        s.manualPublicIp ||
+        (!String(s.ppobPublicIp || "").includes("trycloudflare.com") ? s.ppobPublicIp : "") ||
+        lastDetectedPpobInfo.publicIp ||
+        ""
+      ).trim();
+      const manLan = String(
+        s.manualLocalIp ||
+        (!String(s.ppobPublicIp || "").includes("trycloudflare.com") ? s.ppobLocalIp : "") ||
+        "192.168.1.100"
+      ).trim();
+      if (pubInput) pubInput.value = manPub;
+      if (locInput) locInput.value = manLan;
+      if (portInput) portInput.value = Number(s.manualPort || s.ppobPort || 3001) || 3001;
+    }
+  };
+
   window.useSingleStaffIp = (ip) => {
     const cleanIp = String(ip || "").trim();
     if (!cleanIp) return;
+    selectPpobConnectionMode("manual", { keepInputs: true });
     const pubInput = $("ppobSettingPublicIp");
     if (pubInput) pubInput.value = cleanIp;
-    toast(`✓ IP Staff (${cleanIp}) dimasukkan ke kolom IP Digiflazz!`);
+    toast(`✓ IP Staff (${cleanIp}) dimasukkan ke Mode IP Manual!`);
   };
 
   window.copyCombinedDigiIps = async () => {
@@ -2051,6 +2136,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
     const combined = [...ipSet].join(",");
     if (!combined) return toast("Belum ada IP yang terdeteksi", true);
 
+    selectPpobConnectionMode("manual", { keepInputs: true });
     const pubInput = $("ppobSettingPublicIp");
     if (pubInput) pubInput.value = combined;
 
@@ -2068,7 +2154,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
         document.execCommand("copy");
         ta.remove();
       }
-      toast(`✓ Tersalin: ${combined} (Tempel di Digiflazz & klik Simpan IP!)`);
+      toast(`✓ Tersalin ke Mode Manual: ${combined} (Tempel di Digiflazz & klik Simpan IP!)`);
     } catch (e) {
       toast(`IP dimasukkan ke kolom: ${combined}`);
     }
@@ -2084,19 +2170,16 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
       }
     } catch (e) {}
 
-    const pubInput = $("ppobSettingPublicIp");
-    const locInput = $("ppobSettingLocalIp");
-    const portInput = $("ppobSettingPort");
-    const infoEl = $("ppobIpLastSavedInfo");
+    const s = state.ppobSettings || {};
+    const detectedMode = inferPpobConnectionMode(s);
+    selectPpobConnectionMode(detectedMode, { keepInputs: false });
 
-    if (pubInput) pubInput.value = String(state.ppobSettings?.ppobPublicIp || "157.85.208.5").trim();
-    if (locInput) locInput.value = String(state.ppobSettings?.ppobLocalIp || "192.168.1.100").trim();
-    if (portInput) portInput.value = Number(state.ppobSettings?.ppobPort || 3001) || 3001;
+    const infoEl = $("ppobIpLastSavedInfo");
     if (infoEl) {
-      const updatedMs = Number(state.ppobSettings?.ipUpdatedAtMs || 0);
-      const byName = state.ppobSettings?.ipUpdatedByName || state.ppobSettings?.ipUpdatedBy || "";
+      const updatedMs = Number(s.ipUpdatedAtMs || 0);
+      const byName = s.ipUpdatedByName || s.ipUpdatedBy || "";
       infoEl.textContent = updatedMs
-        ? `Terakhir disimpan: ${formatConfigTime(updatedMs)}${byName ? " oleh " + byName : ""}`
+        ? `Terakhir disimpan: ${formatConfigTime(updatedMs)}${byName ? " oleh " + byName : ""} · Mode: ${detectedMode === "stb" ? "STB" : "Manual"}`
         : "IP default aktif: 157.85.208.5";
     }
 
@@ -2237,9 +2320,21 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
     if (!lastDetectedPpobInfo.publicIp) {
       return toast("Klik Cek Ulang terlebih dahulu untuk mendeteksi IP!", true);
     }
-    const nextPubVal = (lastDetectedPpobInfo.reachedHost && String(lastDetectedPpobInfo.reachedHost).startsWith("https://"))
-      ? `${lastDetectedPpobInfo.reachedHost},${lastDetectedPpobInfo.publicIp}`
-      : lastDetectedPpobInfo.publicIp;
+    if (selectedPpobMode === "stb") {
+      const stbUrl = String(
+        (String(lastDetectedPpobInfo.reachedHost || "").startsWith("https://") ? lastDetectedPpobInfo.reachedHost : "") ||
+        state.ppobSettings?.stbTunnelUrl ||
+        pubInput?.value ||
+        ""
+      ).trim();
+      if (pubInput && stbUrl) pubInput.value = stbUrl;
+      if (locInput && lastDetectedPpobInfo.lanIp && lastDetectedPpobInfo.lanIp !== "127.0.0.1") {
+        locInput.value = lastDetectedPpobInfo.lanIp;
+      }
+      toast(`✓ Jalur STB siap! Ingat: IP Digiflazz (${lastDetectedPpobInfo.publicIp}) disalin ke web Digiflazz ya.`);
+      return;
+    }
+    const nextPubVal = lastDetectedPpobInfo.publicIp;
     if (pubInput) pubInput.value = nextPubVal;
     if (locInput && lastDetectedPpobInfo.lanIp && lastDetectedPpobInfo.lanIp !== "127.0.0.1") {
       locInput.value = lastDetectedPpobInfo.lanIp;
@@ -2247,7 +2342,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
     if (portInput && lastDetectedPpobInfo.port) {
       portInput.value = lastDetectedPpobInfo.port;
     }
-    toast(`✓ IP ${lastDetectedPpobInfo.publicIp} dimasukkan ke kolom! Klik Simpan IP untuk menyimpan.`);
+    toast(`✓ IP Manual ${lastDetectedPpobInfo.publicIp} dimasukkan ke kolom! Klik Simpan IP untuk menyimpan.`);
   };
 
   window.testPpobIpConnection = async () => {
@@ -2329,14 +2424,22 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
     const ppobPublicIp = String($("ppobSettingPublicIp")?.value || "").trim();
     const ppobLocalIp = String($("ppobSettingLocalIp")?.value || "").trim();
     const ppobPort = Number($("ppobSettingPort")?.value || 3001) || 3001;
+    const mode = selectedPpobMode === "manual" ? "manual" : "stb";
 
     if (!ppobPublicIp) {
-      return toast("IP Utama / IP Digiflazz wajib diisi!", true);
+      return toast(
+        mode === "stb"
+          ? "URL Tunnel STB belum terdeteksi! Pastikan STB menyala lalu buka lagi modal ini atau klik Cek Ulang."
+          : "IP Utama / IP Digiflazz wajib diisi!",
+        true
+      );
     }
 
+    const modeLabel = mode === "stb" ? "Pakai IP STB (Otomatis)" : "Pakai IP Manual";
     const pin = await askPin(
       `Simpan Pengaturan IP PPOB / Digiflazz?\n\n` +
-      `- IP Digiflazz: ${ppobPublicIp}\n` +
+      `- Jalur Aktif: ${modeLabel}\n` +
+      `- Endpoint / IP Utama: ${ppobPublicIp}\n` +
       `- IP Lokal/Server: ${ppobLocalIp || "-"}\n` +
       `- Port Proxy: ${ppobPort}\n\n` +
       `Masukkan PIN admin:`
@@ -2347,6 +2450,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
     setBusy(true);
     try {
       const payload = {
+        ppobConnectionMode: mode,
         ppobPublicIp,
         ppobLocalIp,
         ppobPort,
@@ -2355,12 +2459,21 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
         ipUpdatedBy: state.user.username,
         ipUpdatedByName: state.user.name || state.user.username
       };
+      if (mode === "manual") {
+        payload.manualPublicIp = ppobPublicIp;
+        payload.manualLocalIp = ppobLocalIp;
+        payload.manualPort = ppobPort;
+      } else {
+        if (ppobPublicIp.includes("trycloudflare.com")) payload.stbTunnelUrl = ppobPublicIp;
+        if (ppobLocalIp) payload.stbLanIp = ppobLocalIp;
+      }
 
       await setDoc(doc(db, "closings", "__ppob_settings"), payload, { merge: true });
       state.ppobSettings = { ...state.ppobSettings, ...payload };
 
       try {
         localStorage.setItem("rocky_ppob_ip_settings_v1", JSON.stringify({
+          ppobConnectionMode: mode,
           ppobPublicIp,
           ppobLocalIp,
           ppobPort,
@@ -2377,7 +2490,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
       finishLocalWrite();
       closeModal("ppobIpModal");
       render();
-      toast(`✓ IP PPOB (${ppobPublicIp}) berhasil disimpan & disinkronkan!`);
+      toast(`✓ ${modeLabel} (${ppobPublicIp}) berhasil disimpan & disinkronkan!`);
     } catch (err) {
       console.error(err);
       toast("Gagal menyimpan IP PPOB: " + (err.message || err), true);
