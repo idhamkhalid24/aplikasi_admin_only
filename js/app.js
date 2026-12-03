@@ -1,7 +1,7 @@
 import { createClient as createSupabaseClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
   const CASHIER_STAFF_URL = 'https://idhamkhalid24.github.io/Aplikasi_KASIR_STAF_ROCKY/';
-  const ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL = 'https://rocky-notif.pages.dev';
+  const ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL = 'https://ulxirpihvpgcgmkontnp.supabase.co/functions/v1/rocky-notif';
   const ROCKY_ADMIN_NOTIFY_SECRET = 'rockyNotifRahasia2026';
   const ROCKY_STAFF_NOTIFY_MANUAL_BONUS_URL = ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL + '/notify-staff-manual-bonus';
   const ROCKY_STAFF_NOTIFY_BONUS_WITHDRAWAL_URL = ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL + '/notify-staff-bonus-withdrawal';
@@ -1771,7 +1771,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
       // 2. Jika local proxy tidak terjangkau (misal buka dari HP luar), coba via worker
       if (balance === null && !rc45Msg) {
         try {
-          const workerRes = await fetch("https://rocky-notif.pages.dev/ppob-balance");
+          const workerRes = await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ppob-balance`);
           if (workerRes.ok) {
             const wJson = await workerRes.json();
             const wd = wJson?.data?.data || wJson?.data || {};
@@ -2670,7 +2670,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
   };
 
   async function callAdminZidStoreBackend(path, method = 'GET', bodyObj = null) {
-    const hosts = [...getAdminPpobProxyHosts(), 'https://rocky-notif.pages.dev'];
+    const hosts = [...getAdminPpobProxyHosts(), ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL];
     const headers = { 'X-Notify-Secret': ROCKY_ADMIN_NOTIFY_SECRET };
     if (bodyObj !== null) headers['Content-Type'] = 'application/json';
     let lastRes = null;
@@ -3179,12 +3179,12 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
           if (!silent) toast("Data ref_id / SKU / tujuan Digiflazz tidak lengkap", true);
           return null;
         }
-        const hosts = [...getAdminPpobProxyHosts(), 'https://rocky-notif.pages.dev'];
+        const hosts = [...getAdminPpobProxyHosts(), ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL];
         const payload = { buyer_sku_code: sku, customer_no: customerNo, ref_id: refId, testing: Boolean(t.is_testing) };
         let res = null;
         for (const base of hosts) {
           try {
-            const path = base.includes('pages.dev') ? '/ppob-order-status' : '/ppob-order-status';
+            const path = '/ppob-order-status';
             const r = await fetch(`${base}${path}`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'X-Notify-Secret': ROCKY_ADMIN_NOTIFY_SECRET },
