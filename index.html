@@ -26,7 +26,7 @@ window.onunhandledrejection = function(event) {
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <script>
-    var v = "20261201_01"; window.__APP_VERSION__ = v;
+    var v = "20261204_01"; window.__APP_VERSION__ = v;
     document.write('<link rel="stylesheet" href="css/style.css?v=' + v + '">');
   </script>
 </head>
@@ -259,6 +259,17 @@ window.onunhandledrejection = function(event) {
           </div>
         </div>
 
+        <!-- Menu Kategori Tampil di Staf (PPOB) -->
+        <div class="card pad mb" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:800;color:#065f46;">
+              <i class="fas fa-eye" style="color:#059669;"></i> MENU PPOB TAMPIL DI STAF
+            </div>
+            <button type="button" class="btn" onclick="setAllAdminDigitalMenus('ppob', true)" style="font-size:10px;font-weight:800;padding:4px 8px;border-radius:8px;background:#fff;border:1px solid #86efac;color:#059669;">Aktifkan Semua</button>
+          </div>
+          <div id="ppobPriceMenuGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;"></div>
+        </div>
+
         <!-- Filter Tab Kategori Produk -->
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;">
           <button type="button" class="btn primary" id="btnPriceTabPulsa" onclick="switchAdminPriceTab('pulsa')" style="font-size:11px;font-weight:800;padding:8px 4px;border-radius:10px;background:#059669;color:#fff;border:none;">Pulsa</button>
@@ -387,6 +398,17 @@ window.onunhandledrejection = function(event) {
           </div>
         </div>
 
+        <!-- Menu Kategori Tampil di Staf (ZidStore) -->
+        <div class="card pad mb" style="background:#eef2ff;border:1.5px solid #a5b4fc;border-radius:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:800;color:#312e81;">
+              <i class="fas fa-eye" style="color:#4f46e5;"></i> MENU ZIDSTORE TAMPIL DI STAF
+            </div>
+            <button type="button" class="btn" onclick="setAllAdminDigitalMenus('zidstore', true)" style="font-size:10px;font-weight:800;padding:4px 8px;border-radius:8px;background:#fff;border:1px solid #a5b4fc;color:#4f46e5;">Aktifkan Semua</button>
+          </div>
+          <div id="zidPriceMenuGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;"></div>
+        </div>
+
         <div style="margin-bottom:8px;">
           <input id="zidstoreAdminSearch" type="text" class="input" placeholder="Cari nama produk / nama kasir / kode / brand..." oninput="renderAdminZidStorePriceList()" style="font-size:12.5px;font-weight:700;border-radius:10px;">
         </div>
@@ -420,6 +442,55 @@ window.onunhandledrejection = function(event) {
             <i class="fas fa-floppy-disk"></i> Simpan Harga ZidStore
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="digitalMenuModal" class="modal">
+    <div class="sheet" style="max-height:90vh;display:flex;flex-direction:column;">
+      <div class="sheetHead">
+        <div>
+          <div class="title" style="display:flex;align-items:center;gap:6px;">
+            <i class="fas fa-sliders" style="color:#059669;"></i> Atur Menu PPOB &amp; ZidStore di Staf
+          </div>
+          <div class="meta">Pilih kategori menu yang ditampilkan di aplikasi kasir staf</div>
+        </div>
+        <button class="btn icon" onclick="closeModal('digitalMenuModal')"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="form" style="overflow-y:auto;flex:1;padding-bottom:16px;">
+        <div id="digitalMenuPpobSection" class="card pad mb" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <div>
+              <div style="font-size:12.5px;font-weight:900;color:#065f46;display:flex;align-items:center;gap:6px;">
+                <i class="fas fa-bolt" style="color:#059669;"></i> Menu PPOB (Digiflazz)
+              </div>
+              <div style="font-size:10.5px;color:#047857;margin-top:2px;">Centang menu kategori yang boleh tampil di halaman PPOB Staf</div>
+            </div>
+            <button type="button" class="btn" onclick="setAllAdminDigitalMenus('ppob', true)" style="font-size:10.5px;font-weight:800;padding:5px 9px;border-radius:9px;background:#fff;border:1px solid #86efac;color:#059669;white-space:nowrap;">Semua ON</button>
+          </div>
+          <div id="digitalMenuPpobGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;"></div>
+        </div>
+
+        <div id="digitalMenuZidSection" class="card pad mb" style="background:#eef2ff;border:1.5px solid #a5b4fc;border-radius:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <div>
+              <div style="font-size:12.5px;font-weight:900;color:#312e81;display:flex;align-items:center;gap:6px;">
+                <i class="fas fa-store" style="color:#4f46e5;"></i> Menu ZidStore
+              </div>
+              <div style="font-size:10.5px;color:#4338ca;margin-top:2px;">Centang menu kategori yang boleh tampil di halaman ZidStore Staf</div>
+            </div>
+            <button type="button" class="btn" onclick="setAllAdminDigitalMenus('zidstore', true)" style="font-size:10.5px;font-weight:800;padding:5px 9px;border-radius:9px;background:#fff;border:1px solid #a5b4fc;color:#4f46e5;white-space:nowrap;">Semua ON</button>
+          </div>
+          <div id="digitalMenuZidGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;"></div>
+        </div>
+
+        <div style="font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:14px;">
+          <i class="fas fa-circle-info" style="color:#059669;"></i> Menu yang dimatikan (<b>OFF</b>) langsung hilang dari layar staf. Jika semua menu di satu layanan dimatikan, layanan tersebut otomatis tersembunyi di kasir.
+        </div>
+
+        <button type="button" class="btn primary full" style="background:#059669;font-weight:800;border-radius:12px;padding:12px;display:flex;align-items:center;justify-content:center;gap:6px;" onclick="saveDigitalMenuSettings()">
+          <i class="fas fa-floppy-disk"></i> Simpan Menu Tampil di Staf
+        </button>
       </div>
     </div>
   </div>
@@ -680,7 +751,7 @@ window.onunhandledrejection = function(event) {
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-    var v = "20261201_01"; window.__APP_VERSION__ = v;
+    var v = "20261204_01"; window.__APP_VERSION__ = v;
     document.write('<script type="module" src="js/app.js?v=' + v + '"><\/script>');
     document.write('<script src="js/extra.js?v=' + v + '"><\/script>');
   </script>

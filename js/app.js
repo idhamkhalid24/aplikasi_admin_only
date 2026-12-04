@@ -440,6 +440,8 @@ function normalizeWaNotifySettings(data) {
         rismaManualClosing:state.rismaManualClosing,
         receiptSettings:state.receiptSettings,
         waNotifySettings:state.waNotifySettings,
+        ppobSettings:state.ppobSettings,
+        zidstoreSettings:state.zidstoreSettings,
         targetSettings:state.targetSettings,
         targetSettingRows:state.targetSettingRows,
         dailyTarget:state.dailyTarget,
@@ -461,6 +463,8 @@ function normalizeWaNotifySettings(data) {
       if(c.rismaManualClosing)state.rismaManualClosing=c.rismaManualClosing;
       if(c.receiptSettings)state.receiptSettings=c.receiptSettings;
       if(c.waNotifySettings)state.waNotifySettings=c.waNotifySettings;
+      if(c.ppobSettings)state.ppobSettings={...(state.ppobSettings||{}),...c.ppobSettings};
+      if(c.zidstoreSettings)state.zidstoreSettings={...(state.zidstoreSettings||{}),...c.zidstoreSettings};
       if(c.targetSettings)state.targetSettings=c.targetSettings;
       if(Array.isArray(c.targetSettingRows))state.targetSettingRows=c.targetSettingRows;
       if(isToday){
@@ -967,27 +971,52 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
     const monthCard=state.monthlyLoaded?`<div class="card stat"><div class="tiny">Bulan Ini</div><div class="val num">${rp(totalMonth)}</div><div class="meta">${monthRows.length} trx - manual load</div></div>`:`<div class="card stat read-saver-card"><div class="tiny">Bulan Ini</div><div class="val num" style="font-size:16px">Manual</div><div class="read-saver-note">Tidak auto baca ribuan trx.</div></div>`;
     const monthlyBonusCard=state.monthlyLoaded?`<div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Ringkasan Bonus Bulanan</div><div class="meta">Data bulan ini dimuat manual - sudah termasuk transaksi, closing, manual, dan ambil bonus</div></div>${monthBadge}</div><div class="sep"></div><div class="grid2"><div><div class="tiny">Bonus Transaksi</div><div class="amt num">${rp(bonusTrxMonth)}</div></div><div><div class="tiny">Bonus Closing</div><div class="amt num">${rp(closingMonth)}</div></div><div><div class="tiny">Sudah Diambil</div><div class="amt num">${rp(withdrawalMonth)}</div></div><div><div class="tiny">Sisa Bonus</div><div class="amt num">${rp(sisaBonusMonth)}</div></div></div><div class="compact-load-row"><div class="meta">Total ${rp(totalBonusMonth)} - manual ${rp(manualMonth)}</div><button class="btn amber" onclick="loadMonthlyLite(true)"><i class="fas fa-rotate"></i> Reload Bulanan</button></div></div>`:`<div class="card pad mb read-saver-card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="title">Ringkasan Bulanan</div><div class="meta">Mode ultra hemat: data bulan ini tidak otomatis dibaca</div></div>${monthBadge}</div><div class="read-saver-note">Klik tombol ini hanya saat butuh laporan bulan ini. Perkiraan read: sesuai jumlah transaksi + absen bulan berjalan.</div><div class="compact-load-row"><span class="chip warn"><i class="fas fa-database"></i> Manual</span><button class="btn amber" onclick="loadMonthlyLite(false)"><i class="fas fa-cloud-arrow-down"></i> Load Bulanan</button></div></div>`;
   return`<div class="wrap">${header("Panel Admin",`${esc(state.user.name)} - ${dateKey()} - refresh hemat hari ini`)}${renderAdminPendingBonusAlert()}<div class="hero mb"><div class="tiny">Cash Fisik Hari Ini</div><div class="val num">${rp(cashFisik)}</div><div class="meta">Pendapatan ${rp(totalToday)} - ${tToday.length} transaksi hari ini</div></div><div class="grid2 mb">${monthCard}<div class="card stat"><div class="tiny">Pendapatan Hari Ini</div><div class="val num">${rp(totalToday)}</div><div class="meta">${tToday.length} trx</div></div></div>${adminDigiflazzBalanceCard()}${dailyBonusCard()}${adminCashierShortcutCard()}<div class="grid3 mb"><div class="card stat"><div class="tiny">Oprasional</div><div class="val num">${rp(ded.ops)}</div></div><div class="card stat"><div class="tiny">QRIS</div><div class="val num">${rp(ded.qris)}</div></div><div class="card stat"><div class="tiny">Tabungan</div><div class="val num">${rp(ded.tabungan)}</div></div></div>${monthlyBonusCard}</div>`}
+  const ADMIN_PPOB_MENU_ITEMS=[
+    {key:'pulsa',label:'Pulsa'},
+    {key:'data',label:'Paket Data'},
+    {key:'pln',label:'Token PLN'},
+    {key:'emoney',label:'E-Money'}
+  ];
+  const ADMIN_ZIDSTORE_MENU_ITEMS=[
+    {key:'akrab',label:'XL/AXIS Akrab'},
+    {key:'pulsa',label:'Pulsa'},
+    {key:'data',label:'Paket Data'},
+    {key:'emoney',label:'E-Money'},
+    {key:'digital',label:'Game & Digital'},
+    {key:'lainnya',label:'Lainnya'}
+  ];
+  function normalizeAdminVisibleMenus(raw,items){
+    const out={};
+    items.forEach(it=>{
+      out[it.key]=!(raw&&typeof raw==='object'&&raw[it.key]===false);
+    });
+    return out;
+  }
   function adminZidStoreBalanceCard(){
     const cached = state.zidstoreBalance;
     const deposit = cached?.deposit !== undefined ? Number(cached.deposit) : 0;
     const timeStr = cached?.updatedAtMs ? new Date(cached.updatedAtMs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "Belum cek";
     const uname = String(cached?.username || "azy245").trim();
+    const zidMenuMap = normalizeAdminVisibleMenus(state.zidstoreSettings?.visibleMenus, ADMIN_ZIDSTORE_MENU_ITEMS);
+    const zidMenuOn = ADMIN_ZIDSTORE_MENU_ITEMS.filter(it => zidMenuMap[it.key]).length;
     const isOpen = Boolean(state.adminHomeCardOpen?.zid);
     if (!isOpen) {
       return `<div class="card pad mb" onclick="toggleAdminHomeCard('zid')" style="background:#eef2ff;border:1.5px solid #a5b4fc;border-radius:16px;margin:8px 0;padding:10px 13px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:34px;height:34px;border-radius:10px;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-store" style="font-size:15px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:9.5px;color:#312e81;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO ZIDSTORE (PPOB &amp; AKRAB)</div><div class="val num" style="font-size:15px;font-weight:900;color:#3730a3;line-height:1.15;margin-top:1px;">${rp(deposit)}</div></div></div><span class="chip" style="background:#fff;border:1px solid #a5b4fc;color:#4f46e5;font-size:10px;font-weight:800;padding:4px 9px;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">Buka <i class="fas fa-chevron-down"></i></span></div>`;
     }
-    return `<div class="card pad mb" style="background:#eef2ff;border:1.5px solid #a5b4fc;border-radius:18px;margin:8px 0;padding:12px 13px;"><div onclick="toggleAdminHomeCard('zid')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:40px;height:40px;border-radius:12px;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 8px rgba(79,70,229,0.28);"><i class="fas fa-store" style="font-size:17px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:10px;color:#312e81;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO ZIDSTORE (PPOB &amp; AKRAB)</div><div class="val num" id="homeZidBalance" style="font-size:20px;font-weight:900;color:#3730a3;line-height:1.15;margin-top:2px;">${rp(deposit)}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:10px;"><span id="homeZidTime" style="color:#4f46e5;font-weight:600;">Update: ${timeStr}</span><span style="color:#a5b4fc;">&bull;</span><span style="font-weight:800;color:#312e81;font-family:monospace;">@${esc(uname)}</span></div></div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;"><span class="chip" style="background:#fff;border:1px solid #a5b4fc;color:#4f46e5;font-size:9.5px;font-weight:800;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;">Tutup <i class="fas fa-chevron-up"></i></span><button id="btnCheckHomeZid" type="button" class="btn" style="background:#4f46e5;color:#fff;border-radius:11px;font-weight:800;font-size:11px;padding:7px 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;" onclick="event.stopPropagation(); fetchZidStoreBalance()"><i class="fas fa-rotate"></i> Cek Saldo</button></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed #a5b4fc;"><button type="button" class="btn" style="background:#fff;border:1px solid #a5b4fc;color:#4f46e5;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;" onclick="event.stopPropagation(); openZidStoreAccessModal()"><i class="fas fa-key"></i> Akses ZidStore</button><button type="button" class="btn" style="background:#fff;border:1px solid #a5b4fc;color:#312e81;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;" onclick="event.stopPropagation(); openZidStorePriceModal()"><i class="fas fa-tags"></i> Harga &amp; Produk</button></div></div>`;
+    return `<div class="card pad mb" style="background:#eef2ff;border:1.5px solid #a5b4fc;border-radius:18px;margin:8px 0;padding:12px 13px;"><div onclick="toggleAdminHomeCard('zid')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:40px;height:40px;border-radius:12px;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 8px rgba(79,70,229,0.28);"><i class="fas fa-store" style="font-size:17px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:10px;color:#312e81;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO ZIDSTORE (PPOB &amp; AKRAB)</div><div class="val num" id="homeZidBalance" style="font-size:20px;font-weight:900;color:#3730a3;line-height:1.15;margin-top:2px;">${rp(deposit)}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:10px;"><span id="homeZidTime" style="color:#4f46e5;font-weight:600;">Update: ${timeStr}</span><span style="color:#a5b4fc;">&bull;</span><span style="font-weight:800;color:#312e81;font-family:monospace;">@${esc(uname)}</span></div></div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;"><span class="chip" style="background:#fff;border:1px solid #a5b4fc;color:#4f46e5;font-size:9.5px;font-weight:800;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;">Tutup <i class="fas fa-chevron-up"></i></span><button id="btnCheckHomeZid" type="button" class="btn" style="background:#4f46e5;color:#fff;border-radius:11px;font-weight:800;font-size:11px;padding:7px 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;" onclick="event.stopPropagation(); fetchZidStoreBalance()"><i class="fas fa-rotate"></i> Cek Saldo</button></div></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed #a5b4fc;"><button type="button" class="btn" style="background:#fff;border:1px solid #a5b4fc;color:#4f46e5;border-radius:10px;font-weight:800;font-size:10.5px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openZidStoreAccessModal()"><i class="fas fa-key"></i> Akses</button><button type="button" class="btn" style="background:#e0e7ff;border:1px solid #818cf8;color:#3730a3;border-radius:10px;font-weight:800;font-size:10.5px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openDigitalMenuModal('zidstore')"><i class="fas fa-sliders"></i> Menu (${zidMenuOn}/${ADMIN_ZIDSTORE_MENU_ITEMS.length})</button><button type="button" class="btn" style="background:#fff;border:1px solid #a5b4fc;color:#312e81;border-radius:10px;font-weight:800;font-size:10.5px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openZidStorePriceModal()"><i class="fas fa-tags"></i> Harga</button></div></div>`;
   }
   function adminDigiflazzBalanceCard(){
     const cached = state.digiflazzBalance;
     const deposit = cached?.deposit !== undefined ? Number(cached.deposit) : 195299;
     const timeStr = cached?.updatedAtMs ? new Date(cached.updatedAtMs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "Baru saja";
     const activeIp = String(state.ppobSettings?.ppobPublicIp || "157.85.208.5").trim();
+    const ppobMenuMap = normalizeAdminVisibleMenus(state.ppobSettings?.visibleMenus, ADMIN_PPOB_MENU_ITEMS);
+    const ppobMenuOn = ADMIN_PPOB_MENU_ITEMS.filter(it => ppobMenuMap[it.key]).length;
     const isOpen = Boolean(state.adminHomeCardOpen?.digi);
     if (!isOpen) {
       return `<div class="card pad mb" onclick="toggleAdminHomeCard('digi')" style="background:#ecfdf5;border:1.5px solid #86efac;border-radius:16px;margin:8px 0;padding:10px 13px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:34px;height:34px;border-radius:10px;background:#059669;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-wallet" style="font-size:15px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:9.5px;color:#065f46;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO DIGIFLAZZ (PPOB)</div><div class="val num" style="font-size:15px;font-weight:900;color:#047857;line-height:1.15;margin-top:1px;">${rp(deposit)}</div></div></div><span class="chip" style="background:#fff;border:1px solid #86efac;color:#059669;font-size:10px;font-weight:800;padding:4px 9px;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">Buka <i class="fas fa-chevron-down"></i></span></div>`;
     }
-    return `<div class="card pad mb" style="background:#ecfdf5;border:1.5px solid #86efac;border-radius:18px;margin:8px 0;padding:12px 13px;"><div onclick="toggleAdminHomeCard('digi')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:40px;height:40px;border-radius:12px;background:#059669;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 8px rgba(5,150,105,0.28);"><i class="fas fa-wallet" style="font-size:18px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:10px;color:#065f46;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO DIGIFLAZZ (PPOB)</div><div class="val num" id="homeDigiBalance" style="font-size:20px;font-weight:900;color:#047857;line-height:1.15;margin-top:2px;">${rp(deposit)}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:10px;"><span id="homeDigiTime" style="color:#059669;font-weight:600;">Update: ${timeStr}</span><span style="color:#86efac;">&bull;</span><span style="font-weight:800;color:#1d4ed8;font-family:monospace;"><i class="fas fa-network-wired"></i> <span id="homeDigiIp">${esc(activeIp)}</span></span></div></div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;"><span class="chip" style="background:#fff;border:1px solid #86efac;color:#059669;font-size:9.5px;font-weight:800;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;">Tutup <i class="fas fa-chevron-up"></i></span><button id="btnCheckHomeDigi" type="button" class="btn" style="background:#059669;color:#fff;border-radius:11px;font-weight:800;font-size:11px;padding:7px 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;" onclick="event.stopPropagation(); fetchDigiflazzBalance()"><i class="fas fa-rotate"></i> Cek Saldo</button></div></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed #86efac;"><button type="button" class="btn" style="background:#fff;border:1px solid #86efac;color:#059669;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openPpobAccessModal()"><i class="fas fa-bolt"></i> Akses</button><button type="button" class="btn" style="background:#fff;border:1px solid #86efac;color:#065f46;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openPpobPriceModal()"><i class="fas fa-tags"></i> Harga</button><button type="button" class="btn" style="background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openPpobIpModal()"><i class="fas fa-network-wired"></i> Setting IP</button></div></div>`;
+    return `<div class="card pad mb" style="background:#ecfdf5;border:1.5px solid #86efac;border-radius:18px;margin:8px 0;padding:12px 13px;"><div onclick="toggleAdminHomeCard('digi')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:40px;height:40px;border-radius:12px;background:#059669;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 8px rgba(5,150,105,0.28);"><i class="fas fa-wallet" style="font-size:18px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:10px;color:#065f46;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO DIGIFLAZZ (PPOB)</div><div class="val num" id="homeDigiBalance" style="font-size:20px;font-weight:900;color:#047857;line-height:1.15;margin-top:2px;">${rp(deposit)}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:10px;"><span id="homeDigiTime" style="color:#059669;font-weight:600;">Update: ${timeStr}</span><span style="color:#86efac;">&bull;</span><span style="font-weight:800;color:#1d4ed8;font-family:monospace;"><i class="fas fa-network-wired"></i> <span id="homeDigiIp">${esc(activeIp)}</span></span></div></div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;"><span class="chip" style="background:#fff;border:1px solid #86efac;color:#059669;font-size:9.5px;font-weight:800;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;">Tutup <i class="fas fa-chevron-up"></i></span><button id="btnCheckHomeDigi" type="button" class="btn" style="background:#059669;color:#fff;border-radius:11px;font-weight:800;font-size:11px;padding:7px 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;" onclick="event.stopPropagation(); fetchDigiflazzBalance()"><i class="fas fa-rotate"></i> Cek Saldo</button></div></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed #86efac;"><button type="button" class="btn" style="background:#fff;border:1px solid #86efac;color:#059669;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openPpobAccessModal()"><i class="fas fa-bolt"></i> Akses</button><button type="button" class="btn" style="background:#dcfce7;border:1px solid #4ade80;color:#065f46;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openDigitalMenuModal('ppob')"><i class="fas fa-sliders"></i> Menu (${ppobMenuOn}/${ADMIN_PPOB_MENU_ITEMS.length})</button><button type="button" class="btn" style="background:#fff;border:1px solid #86efac;color:#065f46;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openPpobPriceModal()"><i class="fas fa-tags"></i> Harga</button><button type="button" class="btn" style="background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openPpobIpModal()"><i class="fas fa-network-wired"></i> Setting IP</button></div></div>`;
   }
 function isTxAfterLatestWithdrawal(t){
   const dk=String(t.dateKey||"").slice(0,10);
@@ -1663,6 +1692,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
     roundUpTo: 1000,
     priceBaseMode: 'nominal',
     customPrices: {},
+    visibleMenus: normalizeAdminVisibleMenus(null, ADMIN_PPOB_MENU_ITEMS),
     products: []
   };
 
@@ -1864,7 +1894,11 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
         if (s.roundUpTo !== undefined) adminPpobPriceState.roundUpTo = Number(s.roundUpTo);
         adminPpobPriceState.priceBaseMode = s.priceBaseMode === 'modal' ? 'modal' : 'nominal';
         if (s.customPrices) adminPpobPriceState.customPrices = { ...s.customPrices };
+        adminPpobPriceState.visibleMenus = normalizeAdminVisibleMenus(s.visibleMenus, ADMIN_PPOB_MENU_ITEMS);
+      } else {
+        adminPpobPriceState.visibleMenus = normalizeAdminVisibleMenus(state.ppobSettings?.visibleMenus, ADMIN_PPOB_MENU_ITEMS);
       }
+      renderAllAdminDigitalMenuGrids();
 
       const ipLbl = $("priceModalIpLabel");
       if (ipLbl) ipLbl.textContent = state.ppobSettings?.ppobPublicIp || "157.85.208.5";
@@ -2623,8 +2657,10 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
     const roundUpTo = Number($("ppobSettingRounding")?.value || 0);
     const priceBaseMode = String($("ppobSettingBaseMode")?.value || adminPpobPriceState.priceBaseMode || 'nominal');
     const customPrices = adminPpobPriceState.customPrices || {};
+    const visibleMenus = normalizeAdminVisibleMenus(adminPpobPriceState.visibleMenus, ADMIN_PPOB_MENU_ITEMS);
+    const menuCount = ADMIN_PPOB_MENU_ITEMS.filter(it => visibleMenus[it.key]).length;
 
-    const pin = await askPin(`Simpan Pengaturan Harga PPOB?\n\n- Basis: ${priceBaseMode === 'nominal' ? 'Nominal Produk' : 'Harga Modal'}\n- Margin: ${rp(markup)}\n- Pembulatan: ${roundUpTo > 0 ? 'Ke ' + rp(roundUpTo) : 'Tanpa pembulatan'}\n- Produk Custom: ${Object.keys(customPrices).length} produk\n\nMasukkan PIN admin:`);
+    const pin = await askPin(`Simpan Pengaturan Harga PPOB?\n\n- Basis: ${priceBaseMode === 'nominal' ? 'Nominal Produk' : 'Harga Modal'}\n- Margin: ${rp(markup)}\n- Pembulatan: ${roundUpTo > 0 ? 'Ke ' + rp(roundUpTo) : 'Tanpa pembulatan'}\n- Menu Tampil: ${menuCount}/${ADMIN_PPOB_MENU_ITEMS.length}\n- Produk Custom: ${Object.keys(customPrices).length} produk\n\nMasukkan PIN admin:`);
     if (!pin) return;
     if (String(pin) !== String(state.user.pin)) return toast("PIN salah!", true);
 
@@ -2635,6 +2671,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
         roundUpTo,
         priceBaseMode,
         customPrices,
+        visibleMenus,
         updatedAt: serverTimestamp(),
         updatedAtMs: Date.now(),
         updatedBy: state.user.username,
@@ -2642,6 +2679,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
       };
 
       await setDoc(doc(db, "closings", "__ppob_settings"), payload, { merge: true });
+      state.ppobSettings = { ...state.ppobSettings, ...payload };
       finishLocalWrite();
       closeModal("ppobPriceModal");
       toast("✓ Pengaturan harga PPOB berhasil disimpan!");
@@ -2663,6 +2701,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
     hiddenCodes: {},
     selectedCodes: {},
     customNames: {},
+    visibleMenus: normalizeAdminVisibleMenus(null, ADMIN_ZIDSTORE_MENU_ITEMS),
     adminShowOnlyVisible: false,
     customPrices: {},
     products: [],
@@ -3061,8 +3100,12 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
         adminZidStoreState.hiddenCodes = s.hiddenCodes && typeof s.hiddenCodes === 'object' ? { ...s.hiddenCodes } : {};
         adminZidStoreState.selectedCodes = s.selectedCodes && typeof s.selectedCodes === 'object' ? { ...s.selectedCodes } : {};
         adminZidStoreState.customNames = s.customNames && typeof s.customNames === 'object' ? { ...s.customNames } : {};
+        adminZidStoreState.visibleMenus = normalizeAdminVisibleMenus(s.visibleMenus, ADMIN_ZIDSTORE_MENU_ITEMS);
         if (s.customPrices) adminZidStoreState.customPrices = { ...s.customPrices };
+      } else {
+        adminZidStoreState.visibleMenus = normalizeAdminVisibleMenus(state.zidstoreSettings?.visibleMenus, ADMIN_ZIDSTORE_MENU_ITEMS);
       }
+      renderAllAdminDigitalMenuGrids();
 
       if ($("zidstoreSettingMarkup")) $("zidstoreSettingMarkup").value = adminZidStoreState.markup;
       if ($("zidstoreSettingRounding")) $("zidstoreSettingRounding").value = String(adminZidStoreState.roundUpTo !== undefined ? adminZidStoreState.roundUpTo : 1000);
@@ -3108,10 +3151,12 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
     const selectedCodes = adminZidStoreState.selectedCodes || {};
     const customNames = adminZidStoreState.customNames || {};
     const customPrices = adminZidStoreState.customPrices || {};
+    const visibleMenus = normalizeAdminVisibleMenus(adminZidStoreState.visibleMenus, ADMIN_ZIDSTORE_MENU_ITEMS);
+    const menuCount = ADMIN_ZIDSTORE_MENU_ITEMS.filter(it => visibleMenus[it.key]).length;
     const visSummary = kasirFilterMode === 'selected'
       ? `Hanya ${Object.keys(selectedCodes).length} produk terpilih`
       : `Semua kecuali ${Object.keys(hiddenCodes).length} produk disembunyikan`;
-    const pin = await askPin(`Simpan Pengaturan ZidStore?\n\n- Basis: ${priceBaseMode === 'nominal' ? 'Nominal Produk' : 'Harga Modal'}\n- Margin: ${rp(markup)}\n- Pembulatan: ${roundUpTo > 0 ? 'Ke ' + rp(roundUpTo) : 'Tanpa pembulatan'}\n- Tampil di Kasir: ${visSummary}\n- Nama Custom: ${Object.keys(customNames).length} produk\n- Harga Custom: ${Object.keys(customPrices).length} produk\n\nMasukkan PIN admin:`);
+    const pin = await askPin(`Simpan Pengaturan ZidStore?\n\n- Basis: ${priceBaseMode === 'nominal' ? 'Nominal Produk' : 'Harga Modal'}\n- Margin: ${rp(markup)}\n- Pembulatan: ${roundUpTo > 0 ? 'Ke ' + rp(roundUpTo) : 'Tanpa pembulatan'}\n- Menu Tampil: ${menuCount}/${ADMIN_ZIDSTORE_MENU_ITEMS.length}\n- Tampil di Kasir: ${visSummary}\n- Nama Custom: ${Object.keys(customNames).length} produk\n- Harga Custom: ${Object.keys(customPrices).length} produk\n\nMasukkan PIN admin:`);
     if (!pin) return;
     if (String(pin) !== String(state.user.pin)) return toast("PIN salah!", true);
     setBusy(true);
@@ -3125,6 +3170,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
         selectedCodes,
         customNames,
         customPrices,
+        visibleMenus,
         updatedAt: serverTimestamp(),
         updatedAtMs: Date.now(),
         updatedBy: state.user.username,
@@ -3137,6 +3183,120 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
       toast("✓ Pengaturan harga & tampilan Kasir ZidStore berhasil disimpan!");
     } catch (e) {
       toast("Gagal simpan harga ZidStore: " + (e.message || e), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  function getAdminDigitalMenuConfig(provider) {
+    const isPpob = provider === 'ppob';
+    return {
+      isPpob,
+      items: isPpob ? ADMIN_PPOB_MENU_ITEMS : ADMIN_ZIDSTORE_MENU_ITEMS,
+      stateObj: isPpob ? adminPpobPriceState : adminZidStoreState,
+      accentBg: isPpob ? '#059669' : '#4f46e5',
+      softBg: isPpob ? '#dcfce7' : '#e0e7ff',
+      softBorder: isPpob ? '#4ade80' : '#818cf8',
+      softText: isPpob ? '#065f46' : '#312e81'
+    };
+  }
+
+  function renderAdminMenuToggleGrid(containerId, provider) {
+    const el = $(containerId);
+    if (!el) return;
+    const cfg = getAdminDigitalMenuConfig(provider);
+    const map = normalizeAdminVisibleMenus(cfg.stateObj.visibleMenus, cfg.items);
+    cfg.stateObj.visibleMenus = map;
+    el.innerHTML = cfg.items.map(it => {
+      const on = map[it.key] !== false;
+      return `
+        <button type="button" onclick="toggleAdminDigitalMenu('${provider}','${it.key}')" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px;border-radius:11px;cursor:pointer;font-size:11.5px;font-weight:800;text-align:left;background:${on ? '#fff' : '#f8fafc'};color:${on ? cfg.softText : '#94a3b8'};border:1.5px solid ${on ? cfg.softBorder : '#e2e8f0'};opacity:${on ? '1' : '0.78'};">
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.label)}</span>
+          <span style="flex-shrink:0;font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;background:${on ? cfg.accentBg : '#e2e8f0'};color:${on ? '#fff' : '#64748b'};">${on ? 'ON' : 'OFF'}</span>
+        </button>
+      `;
+    }).join("");
+  }
+
+  function renderAllAdminDigitalMenuGrids() {
+    renderAdminMenuToggleGrid('digitalMenuPpobGrid', 'ppob');
+    renderAdminMenuToggleGrid('ppobPriceMenuGrid', 'ppob');
+    renderAdminMenuToggleGrid('digitalMenuZidGrid', 'zidstore');
+    renderAdminMenuToggleGrid('zidPriceMenuGrid', 'zidstore');
+  }
+
+  window.toggleAdminDigitalMenu = (provider, menuKey) => {
+    const cfg = getAdminDigitalMenuConfig(provider);
+    const map = normalizeAdminVisibleMenus(cfg.stateObj.visibleMenus, cfg.items);
+    map[menuKey] = !map[menuKey];
+    cfg.stateObj.visibleMenus = map;
+    renderAllAdminDigitalMenuGrids();
+  };
+
+  window.setAllAdminDigitalMenus = (provider, enabledBool = true) => {
+    const cfg = getAdminDigitalMenuConfig(provider);
+    const next = {};
+    cfg.items.forEach(it => { next[it.key] = Boolean(enabledBool); });
+    cfg.stateObj.visibleMenus = next;
+    renderAllAdminDigitalMenuGrids();
+  };
+
+  window.openDigitalMenuModal = async (focusProvider = '') => {
+    adminPpobPriceState.visibleMenus = normalizeAdminVisibleMenus(state.ppobSettings?.visibleMenus, ADMIN_PPOB_MENU_ITEMS);
+    adminZidStoreState.visibleMenus = normalizeAdminVisibleMenus(state.zidstoreSettings?.visibleMenus, ADMIN_ZIDSTORE_MENU_ITEMS);
+    renderAllAdminDigitalMenuGrids();
+    modal("digitalMenuModal");
+    if (focusProvider === 'ppob' || focusProvider === 'zidstore') {
+      const targetEl = $(focusProvider === 'ppob' ? 'digitalMenuPpobSection' : 'digitalMenuZidSection');
+      if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+        setTimeout(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80);
+      }
+    }
+    try {
+      const [ppobSnap, zidSnap] = await Promise.all([
+        getDocFromServer(doc(db, "closings", "__ppob_settings")).catch(() => null),
+        getDocFromServer(doc(db, "closings", "__zidstore_settings")).catch(() => null)
+      ]);
+      if (ppobSnap && ppobSnap.exists()) {
+        const s = ppobSnap.data() || {};
+        state.ppobSettings = { ...(state.ppobSettings || {}), ...s };
+        adminPpobPriceState.visibleMenus = normalizeAdminVisibleMenus(s.visibleMenus, ADMIN_PPOB_MENU_ITEMS);
+      }
+      if (zidSnap && zidSnap.exists()) {
+        const s = zidSnap.data() || {};
+        state.zidstoreSettings = { ...(state.zidstoreSettings || {}), ...s };
+        adminZidStoreState.visibleMenus = normalizeAdminVisibleMenus(s.visibleMenus, ADMIN_ZIDSTORE_MENU_ITEMS);
+      }
+      renderAllAdminDigitalMenuGrids();
+    } catch (e) {}
+  };
+
+  window.saveDigitalMenuSettings = async () => {
+    const ppobMenus = normalizeAdminVisibleMenus(adminPpobPriceState.visibleMenus, ADMIN_PPOB_MENU_ITEMS);
+    const zidMenus = normalizeAdminVisibleMenus(adminZidStoreState.visibleMenus, ADMIN_ZIDSTORE_MENU_ITEMS);
+    const nowMs = Date.now();
+    const meta = {
+      updatedAt: serverTimestamp(),
+      updatedAtMs: nowMs,
+      menuUpdatedAtMs: nowMs,
+      menuUpdatedBy: state.user.username,
+      menuUpdatedByName: state.user.name || state.user.username
+    };
+    setBusy(true);
+    try {
+      const ppobPayload = { visibleMenus: ppobMenus, ...meta };
+      const zidPayload = { visibleMenus: zidMenus, ...meta };
+      await Promise.all([
+        setDoc(doc(db, "closings", "__ppob_settings"), ppobPayload, { merge: true }),
+        setDoc(doc(db, "closings", "__zidstore_settings"), zidPayload, { merge: true })
+      ]);
+      state.ppobSettings = { ...(state.ppobSettings || {}), ...ppobPayload };
+      state.zidstoreSettings = { ...(state.zidstoreSettings || {}), ...zidPayload };
+      finishLocalWrite();
+      closeModal("digitalMenuModal");
+      toast("✓ Menu PPOB & ZidStore di staf berhasil diperbarui!");
+    } catch (e) {
+      toast("Gagal menyimpan menu staf: " + (e.message || e), true);
     } finally {
       setBusy(false);
     }
