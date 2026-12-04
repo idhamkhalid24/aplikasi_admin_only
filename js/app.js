@@ -2698,6 +2698,7 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
       `;
     }).join("");
   }
+  window.renderAdminPpobPriceList = renderAdminPpobPriceList;
 
   window.savePpobPriceSettings = async () => {
     const markup = Number($("ppobSettingMarkup")?.value || 1500);
