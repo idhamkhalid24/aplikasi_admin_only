@@ -2607,22 +2607,69 @@ Masukkan PIN admin:`);if(!pin)return;if(String(pin)!==String(state.user.pin))ret
     }
   };
 
+  const ADMIN_PPOB_TAB_LABELS = {
+    pulsa: 'Pulsa',
+    data: 'Paket Data',
+    pln: 'Token PLN',
+    emoney: 'E-Money'
+  };
+
+  function matchesAdminPpobSearch(p, q) {
+    if (!q) return true;
+    return (
+      String(p?.name || "").toLowerCase().includes(q) ||
+      String(p?.sku || "").toLowerCase().includes(q) ||
+      String(p?.brand || "").toLowerCase().includes(q) ||
+      String(p?.category || "").toLowerCase().includes(q) ||
+      String(p?.desc || "").toLowerCase().includes(q)
+    );
+  }
+
+  window.clearAdminPpobSearch = () => {
+    const el = $("ppobAdminSearch");
+    if (el) {
+      el.value = "";
+      el.focus();
+    }
+    renderAdminPpobPriceList();
+  };
+
   function renderAdminPpobPriceList() {
     const listEl = $("ppobPriceList");
     if (!listEl) return;
 
-    let items = adminPpobPriceState.products || [];
-    const tab = adminPpobPriceState.tab;
+    const rawQ = String($("ppobAdminSearch")?.value || "").trim();
+    const q = rawQ.toLowerCase();
+    const clearBtn = $("btnClearPpobAdminSearch");
+    if (clearBtn) clearBtn.style.display = rawQ ? "inline-flex" : "none";
 
-    items = items.filter(p => getAdminPpobCategoryTab(p) === tab)
+    const allProducts = adminPpobPriceState.products || [];
+    const tab = adminPpobPriceState.tab;
+    const tabItems = allProducts.filter(p => getAdminPpobCategoryTab(p) === tab);
+    const items = tabItems
+      .filter(p => matchesAdminPpobSearch(p, q))
       .sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
 
     if (!items.length) {
-      listEl.innerHTML = `<div class="empty">${tab === "data" ? 'Belum ada produk Paket Data. Klik tombol "Tarik Produk" di atas untuk menyinkronkan dari Digiflazz.' : 'Tidak ada produk dalam kategori ini'}</div>`;
+      if (q) {
+        const otherMatches = ['pulsa', 'data', 'pln', 'emoney']
+          .filter(t => t !== tab)
+          .map(t => ({
+            tab: t,
+            label: ADMIN_PPOB_TAB_LABELS[t] || t,
+            count: allProducts.filter(p => getAdminPpobCategoryTab(p) === t && matchesAdminPpobSearch(p, q)).length
+          }))
+          .filter(m => m.count > 0);
+        listEl.innerHTML = `<div class="empty"><div>Tidak ada produk di tab <b>${esc(ADMIN_PPOB_TAB_LABELS[tab] || tab)}</b> yang cocok dengan "<b>${esc(rawQ)}</b>"</div>${otherMatches.length ? `<div style="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;"><span style="font-size:11px;color:var(--muted);">Ditemukan di tab lain:</span>${otherMatches.map(m => `<button type="button" class="btn" onclick="switchAdminPriceTab('${m.tab}')" style="font-size:11px;font-weight:800;padding:4px 9px;border-radius:8px;background:#ecfdf5;border:1px solid #86efac;color:#059669;">${esc(m.label)} (${m.count})</button>`).join('')}</div>` : ''}</div>`;
+      } else {
+        listEl.innerHTML = `<div class="empty">${tab === "data" ? 'Belum ada produk Paket Data. Klik tombol "Tarik Produk" di atas untuk menyinkronkan dari Digiflazz.' : 'Tidak ada produk dalam kategori ini'}</div>`;
+      }
       return;
     }
 
-    listEl.innerHTML = items.map(p => {
+    const headInfo = `<div style="font-size:11px;color:${q ? '#059669' : 'var(--muted)'};font-weight:700;padding:2px;">${q ? `Ditemukan ${items.length} dari ${tabItems.length} produk di tab ${esc(ADMIN_PPOB_TAB_LABELS[tab] || tab)}` : `Menampilkan ${items.length} produk`}</div>`;
+
+    listEl.innerHTML = headInfo + items.map(p => {
       const modal = Number(p.price || 0);
       const custom = adminPpobPriceState.customPrices && adminPpobPriceState.customPrices[p.sku];
       const previewPrice = calculateAdminPreviewPrice(modal, p.sku, p);

@@ -26,7 +26,7 @@ window.onunhandledrejection = function(event) {
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <script>
-    var v = "20261204_01"; window.__APP_VERSION__ = v;
+    var v = "20261204_02"; window.__APP_VERSION__ = v;
     document.write('<link rel="stylesheet" href="css/style.css?v=' + v + '">');
   </script>
 </head>
@@ -268,6 +268,12 @@ window.onunhandledrejection = function(event) {
             <button type="button" class="btn" onclick="setAllAdminDigitalMenus('ppob', true)" style="font-size:10px;font-weight:800;padding:4px 8px;border-radius:8px;background:#fff;border:1px solid #86efac;color:#059669;">Aktifkan Semua</button>
           </div>
           <div id="ppobPriceMenuGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;"></div>
+        </div>
+
+        <!-- Pencarian Produk PPOB -->
+        <div style="margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+          <input id="ppobAdminSearch" type="text" class="input" placeholder="Cari nama produk / kode SKU / brand..." oninput="renderAdminPpobPriceList()" style="font-size:12.5px;font-weight:700;border-radius:10px;flex:1;min-width:0;">
+          <button id="btnClearPpobAdminSearch" type="button" onclick="clearAdminPpobSearch()" title="Hapus pencarian" style="display:none;flex-shrink:0;width:36px;height:36px;border:1px solid var(--line,#e2e8f0);border-radius:10px;background:#f1f5f9;color:#475569;font-size:14px;font-weight:800;cursor:pointer;align-items:center;justify-content:center;">&times;</button>
         </div>
 
         <!-- Filter Tab Kategori Produk -->
@@ -751,7 +757,7 @@ window.onunhandledrejection = function(event) {
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-    var v = "20261204_01"; window.__APP_VERSION__ = v;
+    var v = "20261204_02"; window.__APP_VERSION__ = v;
     document.write('<script type="module" src="js/app.js?v=' + v + '"><\/script>');
     document.write('<script src="js/extra.js?v=' + v + '"><\/script>');
   </script>
