@@ -1,0 +1,35 @@
+# Build & binary archives (jangan upload APK/ZIP ke repo web publik)
+*.apk
+*.aab
+*.ipa
+*.zip
+*.tar.gz
+*.7z
+
+# Database dumps, SQL setup, private records
+*.sql
+*.sqlite
+*.db
+
+# Secrets, env, certificates
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*firebase-adminsdk*.json
+google-services.json
+
+# Local scratch, patch & test scripts
+fix_*.js
+remove_old_chart.js
+test_run.js
+tmp_*.js
+scratch/
+
+# OS & Editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
