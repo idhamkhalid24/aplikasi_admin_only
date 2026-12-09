@@ -1,4 +1,5 @@
 import { createClient as createSupabaseClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { initAiAdvisorModule } from "./ai_advisor.js?v=20261209_06";
 
   const CASHIER_STAFF_URL = 'https://idhamkhalid24.github.io/Aplikasi_KASIR_STAF_ROCKY/';
   const ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL = 'https://ulxirpihvpgcgmkontnp.supabase.co/functions/v1/rocky-notif';
@@ -894,7 +895,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
   function renderCashier(){return`<section class="cashier-page"><div class="cashier-admin-bar"><div class="grow"><div class="title"><i class="fas fa-cash-register"></i> Kasir Staff</div><div class="meta">Sumber: GitHub Pages kasir_staff - otomatis ikut update dari link. Swipe back Android akan kembali ke halaman admin sebelumnya.</div></div></div><div class="cashier-frame-wrap"><iframe id="embeddedKasirFrame" class="cashier-frame" title="Kasir Staff" src="${CASHIER_STAFF_URL}" referrerpolicy="no-referrer" loading="lazy" allow="clipboard-read; clipboard-write"></iframe></div><div class="card pad" style="margin:10px 0"><div class="meta">Kalau halaman kasir tidak tampil karena jaringan/cache browser, buka langsung: <a href="${CASHIER_STAFF_URL}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:800">Buka Kasir GitHub</a></div></div></section>`}
   window.openEmbeddedKasir=()=>go("cashier");
 
-  const APP_PAGES=new Set(["home","trx","rekapTrx","backupData","bonus","gajian","team","ops","cashier","control","transfer","unlockRequests","onlineOrders"]);
+  const APP_PAGES=new Set(["home","trx","rekapTrx","backupData","bonus","gajian","team","ops","cashier","control","transfer","unlockRequests","onlineOrders","aiAdvisor"]);
   function normalizePage(page){page=String(page||"home");return APP_PAGES.has(page)?page:"home"}
   function routeFromLocation(){const raw=decodeURIComponent(String(location.hash||"").replace(/^#\/?/,""));return normalizePage(raw||"home")}
   function writeAppHistory(page,{replace=false}={}){page=normalizePage(page);try{const hash="#"+page,stateData={rockyAdminPage:page};if(replace){history.replaceState(stateData,"",hash);return}const current=history.state&&history.state.rockyAdminPage;if(location.hash!==hash||current!==page)history.pushState(stateData,"",hash)}catch(e){}}
@@ -3882,7 +3883,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
   function renderClosingStatusList(){const global=getTodayGlobalClosing(),globalSelected=state.closingTarget==="global",users=realActiveUsers().filter(u=>String(u.role||"").toLowerCase()!=="admin");const globalRow=`<div class="closing-option-row ${globalSelected?"selected":""}" onclick="setClosingTarget('global')"><div class="grow"><div class="closing-title">Semua / Global</div><div class="closing-meta">${global?"SUDAH CLOSING":"PILIH UNTUK CLOSING SEMUA USER VALID"}</div></div><div class="closing-right"><span class="chip ${global?"ok":"warn"}">${global?"Sudah Closing":"Global"}</span><span class="closing-radio ${globalSelected?"on":""}"></span></div></div>`;const userRows=users.map(u=>{const selected=cleanUser(state.closingTarget)===cleanUser(u.username),status=closingStatusLabelForUser(u),chip=closingStatusChipClass(u);return`<div class="closing-option-row ${selected?"selected":""}" onclick="setClosingTarget('${esc(u.username)}')"><div class="grow"><div class="closing-title">${esc(u.name||u.username)} (@${esc(u.username)})</div><div class="closing-meta">${esc(status)}</div></div><div class="closing-right"><span class="chip ${chip}">${esc(status.replace("HARIAN - ",""))}</span><span class="closing-radio ${selected?"on":""}"></span></div></div>`}).join("");return`<div class="closing-status-list">${globalRow}${userRows||`<div class="empty">Belum ada user closing</div>`}</div>`}
   function renderOps(){
     const target=closingTargetUser(),targetUsername=target?cleanUser(target.username):null,userClosing=targetUsername?getTodayUserClosing(targetUsername):null,globalClosing=getTodayGlobalClosing(),lockedByGlobal=!!(targetUsername&&!userClosing&&globalClosing&&!isClosingCanceledForUser(globalClosing,targetUsername)),activeClosing=targetUsername?(userClosing||(lockedByGlobal?globalClosing:null)):globalClosing,deadlineSnapshot=getClosingDeadlineSnapshot(),delay=activeClosing?Number(activeClosing.delayMinutes||0):closingDelayMinutes(now(),deadlineSnapshot),built=activeClosing?buildClosingBonusByUserForEdit(activeClosing,delay,targetUsername):buildClosingBonusByUser(delay,targetUsername),attList=state.att.filter(a=>!isDeleted(a)&&!isTrialRecord(a)&&extractDateKey(a)===state.attendanceDate),deadlineText=activeClosing?`Deadline snapshot data ini: ${formatClosingDeadline(activeClosing)}`:`Deadline closing baru: ${deadlineSnapshot.deadline}`;
-    return`<div class="wrap">${header("Ops","Closing & absen seperti admin")}${renderClosingDeadlineSettingsCard()}<div class="card pad mb"><div class="row" style="justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><div class="title">Remote Display &amp; TV</div><div class="meta">Layar DeX/HP (Wi-Fi/BT) &amp; TV via Infrared</div></div><div class="row" style="gap:6px;flex-shrink:0"><button class="btn primary" onclick="openAdminRemoteSamsung()"><i class="fas fa-desktop"></i> Remote</button><button class="btn" style="background:#0f172a;color:#fff" onclick="openAdminIrTvModal()"><i class="fas fa-power-off"></i> IR TV</button></div></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Akses Oprasional</div><div class="meta">Beri akses menu Ops & QRIS hari ini</div></div><button class="btn primary" onclick="openOpsAccessModal()"><i class="fas fa-key"></i> Beri Akses</button></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Tarik Uang Laci</div><div class="meta">Catat uang ditarik & kembalian laci</div></div><button class="btn green" onclick="openDrawerWithdrawalModal()"><i class="fas fa-money-bill-wave"></i> Tarik Uang</button></div></div>${renderStaffApkOpsCard()}<div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Closing</div><div class="meta">Target bisa Global / per user</div></div><span class="chip ${activeClosing?"ok":"warn"}">${activeClosing?"Sudah Closing":"Belum Closing"}</span></div><div class="sep"></div><select class="input mb" onchange="setClosingTarget(this.value)">${optionClosingUsers()}</select><div class="meta" style="margin:-4px 0 10px">${deadlineText}</div><div class="ops-hero mb"><div class="grid3"><div><div class="tiny">Lewat</div><div class="amt num">${delay} mnt</div></div><div><div class="tiny">Target</div><div class="amt num">${built.targetUsers.length}</div></div><div><div class="tiny">Bonus</div><div class="amt num">${rp(activeClosing?.totalBonus??built.totalBonus)}</div></div></div><div class="meta" style="margin-top:8px">${targetUsername?`Target: ${esc(target?.name||targetUsername)}${lockedByGlobal?" - terkunci global":""}`:"Global: staff yang sudah absen + harian"}</div></div><div class="grid2 mb"><button class="btn primary full" ${activeClosing?"disabled":""} onclick="handleClosingToday()"><i class="fas fa-lock"></i> Closing</button><button class="btn amber full" ${activeClosing?"":"disabled"} onclick="handleEditClosingTime()"><i class="fas fa-clock"></i> Edit Jam</button></div><button class="btn red full" ${activeClosing?"":"disabled"} onclick="handleCancelClosingToday()"><i class="fas fa-unlock"></i> Batal Closing</button></div><div class="card pad"><div class="row" style="justify-content:space-between"><div><div class="title">Absen</div><div class="meta">Tambah, edit, hapus absen pakai PIN</div></div><button class="btn green" onclick="openAdminAttendanceModal()"><i class="fas fa-plus"></i> Tambah</button></div><div class="sep"></div><div class="filter-row mb"><input class="input" type="date" value="${esc(state.attendanceDate)}" onchange="setAttendanceDate(this.value)"><button class="btn" onclick="setAttendanceDate('${dateKey()}')">Hari Ini</button></div>${renderAttendanceList(attList)}</div></div>`
+    return`<div class="wrap">${header("Ops","Closing & absen seperti admin")}${renderClosingDeadlineSettingsCard()}<div class="card pad mb"><div class="row" style="justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><div class="title">Remote Display &amp; TV</div><div class="meta">Layar DeX/HP (Wi-Fi/BT) &amp; TV via Infrared</div></div><div class="row" style="gap:6px;flex-shrink:0"><button class="btn primary" onclick="openAdminRemoteSamsung()"><i class="fas fa-desktop"></i> Remote</button><button class="btn" style="background:#0f172a;color:#fff" onclick="openAdminIrTvModal()"><i class="fas fa-power-off"></i> IR TV</button></div></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Akses Oprasional</div><div class="meta">Beri akses menu Ops & QRIS hari ini</div></div><button class="btn primary" onclick="openOpsAccessModal()"><i class="fas fa-key"></i> Beri Akses</button></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Izin AI Coach Staff</div><div class="meta">Izinkan / cabut AI Coach per akun staff</div></div><button class="btn primary" onclick="openAiStaffAccessSheet()"><i class="fas fa-user-shield"></i> Atur Akses</button></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Tarik Uang Laci</div><div class="meta">Catat uang ditarik & kembalian laci</div></div><button class="btn green" onclick="openDrawerWithdrawalModal()"><i class="fas fa-money-bill-wave"></i> Tarik Uang</button></div></div>${renderStaffApkOpsCard()}<div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Closing</div><div class="meta">Target bisa Global / per user</div></div><span class="chip ${activeClosing?"ok":"warn"}">${activeClosing?"Sudah Closing":"Belum Closing"}</span></div><div class="sep"></div><select class="input mb" onchange="setClosingTarget(this.value)">${optionClosingUsers()}</select><div class="meta" style="margin:-4px 0 10px">${deadlineText}</div><div class="ops-hero mb"><div class="grid3"><div><div class="tiny">Lewat</div><div class="amt num">${delay} mnt</div></div><div><div class="tiny">Target</div><div class="amt num">${built.targetUsers.length}</div></div><div><div class="tiny">Bonus</div><div class="amt num">${rp(activeClosing?.totalBonus??built.totalBonus)}</div></div></div><div class="meta" style="margin-top:8px">${targetUsername?`Target: ${esc(target?.name||targetUsername)}${lockedByGlobal?" - terkunci global":""}`:"Global: staff yang sudah absen + harian"}</div></div><div class="grid2 mb"><button class="btn primary full" ${activeClosing?"disabled":""} onclick="handleClosingToday()"><i class="fas fa-lock"></i> Closing</button><button class="btn amber full" ${activeClosing?"":"disabled"} onclick="handleEditClosingTime()"><i class="fas fa-clock"></i> Edit Jam</button></div><button class="btn red full" ${activeClosing?"":"disabled"} onclick="handleCancelClosingToday()"><i class="fas fa-unlock"></i> Batal Closing</button></div><div class="card pad"><div class="row" style="justify-content:space-between"><div><div class="title">Absen</div><div class="meta">Tambah, edit, hapus absen pakai PIN</div></div><button class="btn green" onclick="openAdminAttendanceModal()"><i class="fas fa-plus"></i> Tambah</button></div><div class="sep"></div><div class="filter-row mb"><input class="input" type="date" value="${esc(state.attendanceDate)}" onchange="setAttendanceDate(this.value)"><button class="btn" onclick="setAttendanceDate('${dateKey()}')">Hari Ini</button></div>${renderAttendanceList(attList)}</div></div>`
   }
   window.openAdminRemoteSamsung=()=>{const bridge=[window.RockyAndroid,window.Android,window.AndroidPrinter,window.AndroidPrinterBridge].find(b=>b&&(typeof b.openRemoteSamsung==="function"||typeof b.openRemoteScreen==="function"));if(bridge){if(typeof bridge.openRemoteSamsung==="function")bridge.openRemoteSamsung();else bridge.openRemoteScreen();return}toast("Fitur Remote Samsung hanya tersedia di APK AdminLite terbaru",true)};
   window.openAdminIrTvModal=()=>{if(typeof window.openSamdexIrTvModal==="function")return window.openSamdexIrTvModal();toast("Modul Remote IR TV belum termuat, coba buka ulang aplikasi",true)};
@@ -5074,6 +5075,7 @@ renderHome=function(){
   const unlockPending=pendingUnlockCount();
   const unlockTotal=unlockRequestRows().length;
   const menus=[
+    ['AI Konsultan','Bisnis & Staf','fa-robot',"go('aiAdvisor')"],
     ['Buka Fitur',unlockPending?`${unlockPending} menunggu`:(unlockTotal?`${unlockTotal} riwayat`:'Riwayat'),'fa-unlock-keyhole',"go('unlockRequests')"],
     // ['Pesanan',onlineUnread?`Online - ${onlineUnread} baru`:'Online','fa-bell',"go('onlineOrders')"],
     ['Riwayat','Transaksi','fa-receipt',"go('trx')"],
@@ -5522,11 +5524,13 @@ window.homeRefresh = async function(){
   try{ await refreshAll(true); }catch(e){ toast(e.message||'Gagal refresh',true); }
 };
 
+let renderAiAdvisorPage = () => "";
+
 render = function(){
   if(!state.user) return showLogin();
   $("tabs").classList.add("hide");
   $("fab").classList.add("hide");
-  const map={home:renderHome,trx:renderTrx,rekapTrx:renderTrxReportPage,backupData:renderBackupDataPage,bonus:renderBonus,gajian:renderPayroll,team:renderTeam,ops:renderOps,cashier:renderCashier,control:renderControlPage,transfer:renderTransferPage,unlockRequests:renderUnlockRequestsPage,onlineOrders:renderOnlineOrders,products:renderProductsPage};
+  const map={home:renderHome,trx:renderTrx,rekapTrx:renderTrxReportPage,backupData:renderBackupDataPage,bonus:renderBonus,gajian:renderPayroll,team:renderTeam,ops:renderOps,cashier:renderCashier,control:renderControlPage,transfer:renderTransferPage,unlockRequests:renderUnlockRequestsPage,onlineOrders:renderOnlineOrders,products:renderProductsPage,aiAdvisor:()=>renderAiAdvisorPage()};
   $("view").innerHTML=map[state.page]?.()||renderHome();
   syncUserSelects();
   syncThemeUi();
@@ -9027,4 +9031,53 @@ function renderTransferPage() {
   `;
 }
 window.renderTransferPage = renderTransferPage;
+
+({ renderAiAdvisorPage } = initAiAdvisorModule({
+  ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL,
+  adminAuthHeaders,
+  state,
+  APP_PAGES,
+  supabase,
+  cashDb,
+  db,
+  CASH_FISIK_OWNER_ID,
+  OPS_PREFIX,
+  CASHOUT_PREFIX,
+  CASH_DRAWER_TABLE,
+  STAFF_UNLOCK_TABLE,
+  query,
+  collection,
+  where,
+  limit,
+  getDocs,
+  isAdminCashDrawerAdjustmentTx,
+  cashOutType,
+  isDeleted,
+  isTrialRecord,
+  isAdminDigitalUnsettled,
+  adminSettledTxAmount,
+  txPaymentMethod,
+  isAdminPpobTx,
+  isAdminZidStoreTx,
+  txBonusAmount,
+  isBonusWithdrawalRow,
+  bonusWithdrawalAmount,
+  realActiveUsers,
+  cleanUser,
+  extractDateKey,
+  todayTx,
+  dateKey,
+  monthKey,
+  nextMonthStartKey,
+  esc,
+  rp,
+  toast,
+  setBusy,
+  askPin,
+  openDynamicSheet,
+  closeDynamicSheet,
+  header,
+  render: () => render(),
+}));
+
 
