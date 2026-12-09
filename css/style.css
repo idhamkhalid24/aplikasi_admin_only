@@ -3077,3 +3077,78 @@ html[data-theme="dark"] .backup-danger-box {
   color: var(--primary);
   margin-top: 2px;
 }
+
+/* User Management Cards (Daftar User) */
+.list .item.user-card {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  padding: 11px 12px !important;
+}
+.user-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.user-card-head .grow {
+  min-width: 0;
+  flex: 1;
+}
+.user-card-head .name {
+  font-size: 13px !important;
+  font-weight: 800;
+  line-height: 1.25 !important;
+}
+.user-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.user-meta-role,
+.user-ip {
+  white-space: nowrap;
+}
+.user-ip {
+  color: var(--success);
+  font-family: monospace;
+  font-weight: 800;
+}
+.user-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.user-actions .btn {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 10px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.user-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--line);
+}
+.user-chips .chip {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  padding: 3.5px 8px !important;
+  font-size: 9.5px !important;
+  line-height: 1.2 !important;
+}
