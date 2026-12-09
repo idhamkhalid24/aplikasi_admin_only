@@ -1,5 +1,5 @@
 import { createClient as createSupabaseClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { initAiAdvisorModule } from "./ai_advisor.js?v=20261209_08";
+import { initAiAdvisorModule } from "./ai_advisor.js?v=20261209_10";
 
   const CASHIER_STAFF_URL = 'https://idhamkhalid24.github.io/Aplikasi_KASIR_STAF_ROCKY/';
   const ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL = 'https://ulxirpihvpgcgmkontnp.supabase.co/functions/v1/rocky-notif';

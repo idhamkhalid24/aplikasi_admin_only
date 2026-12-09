@@ -682,6 +682,7 @@ async function fetchStoreContextFromServer(force = false) {
         todayKey: data.todayKey || ctx.dateKey(),
         weather: data.weather || null,
         holidays: data.holidays || null,
+        bmkg: data.bmkg || null,
       };
       aiUiState.storeContextMonth = monthKey;
     }
@@ -696,12 +697,21 @@ function buildStoreContextStripHtml() {
   const sc = aiUiState.storeContext;
   if (!sc) {
     return aiUiState.storeContextLoading
-      ? `<div class="meta" style="margin-top:8px;font-size:11px"><i class="fas fa-cloud-sun"></i> Memuat info cuaca toko &amp; hari libur...</div>`
+      ? `<div class="meta" style="margin-top:8px;font-size:11px"><i class="fas fa-cloud-sun"></i> Memuat info cuaca toko, BMKG &amp; hari libur...</div>`
       : "";
   }
   const w = sc.weather;
   const h = sc.holidays;
+  const b = sc.bmkg;
   const parts = [];
+
+  if (b?.prakiraan?.terdekat || b?.prakiraan?.hari_ini) {
+    const bp = b.prakiraan.terdekat || b.prakiraan.hari_ini;
+    const besok = b.prakiraan.besok ? ` · Besok: ${b.prakiraan.besok.kondisi}` : "";
+    parts.push(
+      `<span class="chip" style="background:#005caa;color:#ffffff;border:1px solid #004b8d;text-transform:none;font-size:10.5px;font-weight:800"><i class="fas fa-cloud-sun"></i> BMKG ${ctx.esc(b.prakiraan.wilayah || "Cicurug")}: ${ctx.esc(bp.kondisi || "-")}${bp.suhu_c != null ? ` ${bp.suhu_c}°C` : ""}${ctx.esc(besok)}</span>`
+    );
+  }
 
   if (w?.saat_ini || w?.hari_ini) {
     const curKondisi = w.saat_ini?.kondisi || w.hari_ini?.kondisi || "-";
@@ -711,24 +721,30 @@ function buildStoreContextStripHtml() {
     const heavy = Number(w.ringkasan_bulan_ini?.hari_hujan_deras || 0);
     const heavyText = heavy > 0 ? ` · ${heavy} hr hujan deras` : "";
     parts.push(
-      `<span class="chip" style="background:rgba(14,165,233,.12);color:#0369a1;border:1px solid rgba(14,165,233,.25);text-transform:none;font-size:10.5px"><i class="fas fa-cloud-sun-rain"></i> ${ctx.esc(curKondisi)}${suhu != null ? ` ${suhu}°C` : ""}${hujan != null ? ` · Hujan ${hujan}mm` : ""}${ctx.esc(kemarin)}${ctx.esc(heavyText)}</span>`
+      `<span class="chip" style="background:rgba(14,165,233,.12);color:#0369a1;border:1px solid rgba(14,165,233,.25);text-transform:none;font-size:10.5px"><i class="fas fa-cloud-sun-rain"></i> Riwayat: ${ctx.esc(curKondisi)}${suhu != null ? ` ${suhu}°C` : ""}${hujan != null ? ` · Hujan ${hujan}mm` : ""}${ctx.esc(kemarin)}${ctx.esc(heavyText)}</span>`
+    );
+  }
+
+  if (b?.gempa?.magnitude) {
+    parts.push(
+      `<span class="chip" style="background:rgba(245,158,11,.12);color:#b45309;border:1px solid rgba(245,158,11,.28);text-transform:none;font-size:10.5px"><i class="fas fa-wave-square"></i> Gempa BMKG: ${ctx.esc(b.gempa.magnitude)} SR · ${ctx.esc(b.gempa.wilayah || "")} (${ctx.esc(b.gempa.jam || "")})</span>`
     );
   }
 
   if (h) {
     if (h.hari_ini_libur) {
       parts.push(
-        `<span class="chip bad" style="text-transform:none;font-size:10.5px"><i class="fas fa-calendar-day"></i> Libur Hari Ini: ${ctx.esc(h.hari_ini_libur.nama)}</span>`
+        `<span class="chip" style="background:#dc2626;color:#ffffff;border:1px solid #b91c1c;text-transform:none;font-size:10.5px;font-weight:800"><i class="fas fa-calendar-day"></i> Libur Hari Ini: ${ctx.esc(h.hari_ini_libur.nama)}</span>`
       );
     } else if (Array.isArray(h.libur_bulan_ini) && h.libur_bulan_ini.length) {
       const listTxt = h.libur_bulan_ini.map((x) => `${x.tanggal.slice(8)}/${x.tanggal.slice(5, 7)} ${x.nama}`).slice(0, 3).join(", ");
       parts.push(
-        `<span class="chip warn" style="text-transform:none;font-size:10.5px"><i class="fas fa-calendar-days"></i> Libur Bln Ini: ${ctx.esc(listTxt)}</span>`
+        `<span class="chip" style="background:#dc2626;color:#ffffff;border:1px solid #b91c1c;text-transform:none;font-size:10.5px;font-weight:800"><i class="fas fa-calendar-days"></i> Libur Bln Ini: ${ctx.esc(listTxt)}</span>`
       );
     } else if (Array.isArray(h.libur_terdekat) && h.libur_terdekat.length) {
       const nxt = h.libur_terdekat[0];
       parts.push(
-        `<span class="chip" style="text-transform:none;font-size:10.5px"><i class="fas fa-calendar"></i> Libur Terdekat: ${ctx.esc(nxt.tanggal)} (${ctx.esc(nxt.nama)})</span>`
+        `<span class="chip" style="background:#dc2626;color:#ffffff;border:1px solid #b91c1c;text-transform:none;font-size:10.5px;font-weight:800"><i class="fas fa-calendar"></i> Libur Terdekat: ${ctx.esc(nxt.tanggal)} (${ctx.esc(nxt.nama)})</span>`
       );
     }
   }
@@ -820,6 +836,7 @@ async function runOwnerAiAnalysis(question = "", forceReloadData = false) {
         todayKey: ctx.dateKey(),
         weather: data.storeContext.weather || null,
         holidays: data.storeContext.holidays || null,
+        bmkg: data.storeContext.bmkg || null,
       };
       aiUiState.storeContextMonth = snapshot.periode?.bulan || ctx.monthKey();
       aiUiState.storeContextAttemptedMonth = aiUiState.storeContextMonth;
