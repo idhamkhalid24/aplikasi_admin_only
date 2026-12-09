@@ -37,6 +37,10 @@ const aiUiState = {
   liveModels: [],
   detectNote: "",
   snapshotCache: {},
+  storeContext: null,
+  storeContextMonth: "",
+  storeContextAttemptedMonth: "",
+  storeContextLoading: false,
 };
 
 function loadPersistedAiCache() {
@@ -658,6 +662,81 @@ async function buildAdminThreeAppSnapshot(forceReload = false) {
   return payload;
 }
 
+async function fetchStoreContextFromServer(force = false) {
+  const monthKey = aiUiState.periodMode === "month"
+    ? String(aiUiState.selectedMonth || ctx.monthKey()).slice(0, 7)
+    : ctx.monthKey();
+  if (aiUiState.storeContextLoading) return;
+  if (!force && aiUiState.storeContextAttemptedMonth === monthKey) return;
+  aiUiState.storeContextLoading = true;
+  aiUiState.storeContextAttemptedMonth = monthKey;
+  try {
+    const res = await fetch(`${ctx.ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ai-store-context`, {
+      method: "POST",
+      headers: ctx.adminAuthHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ monthKey }),
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.ok) {
+      aiUiState.storeContext = {
+        todayKey: data.todayKey || ctx.dateKey(),
+        weather: data.weather || null,
+        holidays: data.holidays || null,
+      };
+      aiUiState.storeContextMonth = monthKey;
+    }
+  } catch {
+  } finally {
+    aiUiState.storeContextLoading = false;
+    if (ctx.state.page === "aiAdvisor") ctx.render();
+  }
+}
+
+function buildStoreContextStripHtml() {
+  const sc = aiUiState.storeContext;
+  if (!sc) {
+    return aiUiState.storeContextLoading
+      ? `<div class="meta" style="margin-top:8px;font-size:11px"><i class="fas fa-cloud-sun"></i> Memuat info cuaca toko &amp; hari libur...</div>`
+      : "";
+  }
+  const w = sc.weather;
+  const h = sc.holidays;
+  const parts = [];
+
+  if (w?.saat_ini || w?.hari_ini) {
+    const curKondisi = w.saat_ini?.kondisi || w.hari_ini?.kondisi || "-";
+    const suhu = w.saat_ini?.suhu_c ?? w.hari_ini?.suhu_max_c;
+    const hujan = w.hari_ini?.hujan_mm;
+    const kemarin = w.kemarin ? ` · Kemarin ${w.kemarin.kondisi} (${w.kemarin.hujan_mm} mm)` : "";
+    const heavy = Number(w.ringkasan_bulan_ini?.hari_hujan_deras || 0);
+    const heavyText = heavy > 0 ? ` · ${heavy} hr hujan deras` : "";
+    parts.push(
+      `<span class="chip" style="background:rgba(14,165,233,.12);color:#0369a1;border:1px solid rgba(14,165,233,.25);text-transform:none;font-size:10.5px"><i class="fas fa-cloud-sun-rain"></i> ${ctx.esc(curKondisi)}${suhu != null ? ` ${suhu}°C` : ""}${hujan != null ? ` · Hujan ${hujan}mm` : ""}${ctx.esc(kemarin)}${ctx.esc(heavyText)}</span>`
+    );
+  }
+
+  if (h) {
+    if (h.hari_ini_libur) {
+      parts.push(
+        `<span class="chip bad" style="text-transform:none;font-size:10.5px"><i class="fas fa-calendar-day"></i> Libur Hari Ini: ${ctx.esc(h.hari_ini_libur.nama)}</span>`
+      );
+    } else if (Array.isArray(h.libur_bulan_ini) && h.libur_bulan_ini.length) {
+      const listTxt = h.libur_bulan_ini.map((x) => `${x.tanggal.slice(8)}/${x.tanggal.slice(5, 7)} ${x.nama}`).slice(0, 3).join(", ");
+      parts.push(
+        `<span class="chip warn" style="text-transform:none;font-size:10.5px"><i class="fas fa-calendar-days"></i> Libur Bln Ini: ${ctx.esc(listTxt)}</span>`
+      );
+    } else if (Array.isArray(h.libur_terdekat) && h.libur_terdekat.length) {
+      const nxt = h.libur_terdekat[0];
+      parts.push(
+        `<span class="chip" style="text-transform:none;font-size:10.5px"><i class="fas fa-calendar"></i> Libur Terdekat: ${ctx.esc(nxt.tanggal)} (${ctx.esc(nxt.nama)})</span>`
+      );
+    }
+  }
+
+  if (!parts.length) return "";
+  return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${parts.join("")}</div>`;
+}
+
 async function fetchAiSettingsFromServer(silent = true) {
   if (aiUiState.settingsLoading) return;
   aiUiState.settingsLoading = true;
@@ -736,6 +815,15 @@ async function runOwnerAiAnalysis(question = "", forceReloadData = false) {
       usedFallback: data.usedFallback,
       generatedAtMs: data.generatedAtMs || Date.now(),
     };
+    if (data.storeContext) {
+      aiUiState.storeContext = {
+        todayKey: ctx.dateKey(),
+        weather: data.storeContext.weather || null,
+        holidays: data.storeContext.holidays || null,
+      };
+      aiUiState.storeContextMonth = snapshot.periode?.bulan || ctx.monthKey();
+      aiUiState.storeContextAttemptedMonth = aiUiState.storeContextMonth;
+    }
     savePersistedAiCache();
   } catch (e) {
     aiUiState.errorMsg = e?.message || "Gagal memproses AI";
@@ -751,6 +839,10 @@ function renderAiAdvisorPage() {
   if (!aiUiState.selectedMonth) aiUiState.selectedMonth = ctx.monthKey();
   if (!aiUiState.settingsLoaded && !aiUiState.settingsLoading) {
     fetchAiSettingsFromServer(true);
+  }
+  const activeMonth = aiUiState.periodMode === "month" ? aiUiState.selectedMonth : ctx.monthKey();
+  if (!aiUiState.storeContextLoading && aiUiState.storeContextAttemptedMonth !== activeMonth) {
+    fetchStoreContextFromServer(false);
   }
 
   const s = aiUiState.settings;
@@ -834,6 +926,7 @@ function renderAiAdvisorPage() {
           <button class="btn" style="padding:6px 11px;font-size:11.5px;min-height:32px" onclick="openAiSettingsModal()"><i class="fas fa-sliders"></i> Ganti API &amp; Pengaturan</button>
         </div>
       </div>
+      ${buildStoreContextStripHtml()}
       <div class="sep"></div>
       <div class="grid2 mb" style="gap:8px">
         <button class="btn ${aiUiState.periodMode === "today" ? "primary" : ""}" onclick="setAiPeriodMode('today')">Hari Ini (${ctx.dateKey().slice(5)})</button>
@@ -1142,6 +1235,7 @@ export function initAiAdvisorModule(deps) {
   window.setAiSelectedMonth = (val) => {
     aiUiState.selectedMonth = String(val || ctx.monthKey()).slice(0, 7);
     savePersistedAiCache();
+    fetchStoreContextFromServer(true);
   };
   window.toggleAiScope = (field, checked) => {
     if (["includeToko", "includeKas", "includeStaff"].includes(field)) {
