@@ -26,7 +26,7 @@ window.onunhandledrejection = function(event) {
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <script>
-    var v = "20261213_01"; window.__APP_VERSION__ = v;
+    var v = "20261213_03"; window.__APP_VERSION__ = v;
     document.write('<link rel="stylesheet" href="css/style.css?v=' + v + '">');
   </script>
 </head>
@@ -131,6 +131,10 @@ window.onunhandledrejection = function(event) {
           <input id="uFastCashierAccess" type="checkbox" style="margin-top:3px;accent-color:#ea580c">
           <span><b>Akses Kasir Cepat (Toko Ramai)</b><br><span class="meta">Izinkan staf ini langsung masuk ke mode kasir cepat setelah absen (input nominal tanpa isi nama barang, langsung bayar Tunai/QRIS).</span></span>
         </label>
+        <label id="uRamadhanAccessWrap" style="display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border:1px solid rgba(5,150,105,.35);border-radius:16px;background:rgba(5,150,105,.09);font-size:12px;line-height:1.35;color:var(--text-main);margin-top:6px;">
+          <input id="uRamadhanAccess" type="checkbox" style="margin-top:3px;accent-color:#059669">
+          <span><b>Akses Mode Ramadhan (Multi-Trx + QR Setoran)</b><br><span class="meta">Khusus user <b>Mode Staff</b>: input banyak customer berbarengan (Tunai/EDC) lalu setor via QR Unik ke Samsung DeX Display.</span></span>
+        </label>
         <label style="display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border:1px solid rgba(5,150,105,.32);border-radius:16px;background:rgba(5,150,105,.08);font-size:12px;line-height:1.35;color:var(--text-main);margin-top:6px;">
           <input id="uPpobAccess" type="checkbox" style="margin-top:3px;accent-color:#059669">
           <span><b>Akses Jual PPOB (Digiflazz)</b><br><span class="meta">Izinkan user ini melayani penjualan produk digital PPOB (Pulsa, Paket Data, Token Listrik, E-Wallet) via Digiflazz.</span></span>
@@ -153,6 +157,28 @@ window.onunhandledrejection = function(event) {
       </div>
       <div class="form">
         <div id="fastCashierAccessList" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="color:var(--muted);font-size:13px;">Memuat user...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ramadhanAccessModal" class="modal">
+    <div class="sheet">
+      <div class="sheetHead">
+        <div><div class="title">Kelola Mode Ramadhan (Multi-Trx)</div><div class="meta">Khusus Mode Staff · Aktifkan setoran QR DeX &amp; pantau QR pending</div></div>
+        <button class="btn icon" onclick="closeModal('ramadhanAccessModal')"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="form">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <div style="font-size:12px;font-weight:800;color:var(--text-main);">QR Setoran Menunggu Scan DeX</div>
+          <button type="button" class="btn" style="padding:5px 10px;font-size:11px;border-radius:9px;" onclick="refreshAdminRamadhanPending()"><i class="fas fa-rotate"></i> Refresh</button>
+        </div>
+        <div id="ramadhanPendingList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+          <div style="color:var(--muted);font-size:12px;">Memuat status setoran...</div>
+        </div>
+        <div style="font-size:12px;font-weight:800;color:var(--text-main);margin-bottom:8px;">Daftar Staf Mode Ramadhan</div>
+        <div id="ramadhanAccessList" style="display:flex;flex-direction:column;gap:8px;">
           <div style="color:var(--muted);font-size:13px;">Memuat user...</div>
         </div>
       </div>
@@ -822,7 +848,7 @@ window.onunhandledrejection = function(event) {
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-    var v = "20261213_01"; window.__APP_VERSION__ = v;
+    var v = "20261213_03"; window.__APP_VERSION__ = v;
     document.write('<script type="module" src="js/app.js?v=' + v + '"><\/script>');
     document.write('<script src="js/extra.js?v=' + v + '"><\/script>');
     document.write('<script src="js/samdex_ir_tv.js?v=' + v + '"><\/script>');
