@@ -7706,7 +7706,9 @@ function clearTransactionalLocalCaches() {
   state.manual = [];
   state.drawerWithdrawals = [];
   state.onlineOrders = [];
-  state.staffChangeReserve = [];
+  state.adminChangeReserve = null;
+  state.reserveForDrawerDate = null;
+  state.unlockRequests = [];
   state.staffLeaveRequests = [];
   state.trxDateCache = {};
   state.trxMonthCache = {};
@@ -7774,6 +7776,7 @@ window.exportBackupXls = async function() {
         'Tanggal': t.dateKey || '',
         'Waktu': t.time || (t.createdAt ? new Date(t.createdAt).toLocaleTimeString('id-ID') : ''),
         'Kasir': t.user || t.cashier || '',
+        'Mode': t.ramadhanMode ? ('Mode Ramadhan (' + (Number(t.ramadhanItemCount || 0) || 1) + 'x)') : (t.fastCashier ? 'Kasir Cepat' : 'Normal'),
         'Keterangan / Produk': t.note || t.name || '',
         'Total (Rp)': Number(t.amount || 0),
         'Metode Bayar': formatBackupTxPayment(t),
@@ -7899,12 +7902,21 @@ window.exportBackupXls = async function() {
       XLSX.utils.book_append_sheet(wb, wsP, 'Produk');
 
       // Sheet 10: Users & Staff
-      const formattedU = userRows.map(u => ({
-        'Username': u.username || '',
-        'Nama': u.name || '',
-        'Role': u.role || 'staff',
-        'Status': u.active === false ? 'Nonaktif' : 'Aktif'
-      }));
+      const formattedU = userRows.map(u => {
+        const akses = [];
+        if (u.ramadhanAccess) akses.push('Mode Ramadhan');
+        if (u.fastCashierAccess) akses.push('Kasir Cepat');
+        if (u.qrisAccess) akses.push('QRIS');
+        if (u.ppobAccess) akses.push('PPOB');
+        if (u.zidstoreAccess) akses.push('ZidStore');
+        return {
+          'Username': u.username || '',
+          'Nama': u.name || '',
+          'Role': u.role || 'staff',
+          'Status': u.active === false ? 'Nonaktif' : 'Aktif',
+          'Akses Fitur': akses.length ? akses.join(', ') : 'Standar'
+        };
+      });
       const wsU = XLSX.utils.json_to_sheet(formattedU.length ? formattedU : [{ 'Info': 'Tidak ada data user' }]);
       XLSX.utils.book_append_sheet(wb, wsU, 'User & Staff');
 
@@ -8000,7 +8012,17 @@ window.handleResetDatabaseWithPin = async function() {
       }
     }
 
-    // 4 & 5. Clear local memory & localStorage transactional caches
+    // 4 & 5. Bersihkan KV antrean QR & draft cloud Mode Ramadhan + cache lokal
+    try {
+      const adminTok = typeof getAdminSessionToken === 'function' ? getAdminSessionToken() : '';
+      if (adminTok) {
+        await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-reset-all`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminTok}` },
+          body: JSON.stringify({ usernames: (state.users || []).map(u => u.username).filter(Boolean) })
+        }).catch(() => {});
+      }
+    } catch (_) {}
     clearTransactionalLocalCaches();
 
     toast('Seluruh data transaksi berhasil dihapus!');
