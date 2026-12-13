@@ -1,48 +1,3 @@
-/* === ARC UI ACCENT & MODAL ACCESSIBILITY === */
-(function initArcUiExtras() {
-  const ACCENT_KEY = 'rocky_admin_arc_accent';
-  const ALLOWED = new Set(['neutral', 'blue', 'green', 'violet', 'amber', 'orange', 'coral', 'rose']);
-
-  function getSavedAccent() {
-    try {
-      const saved = localStorage.getItem(ACCENT_KEY);
-      if (saved && ALLOWED.has(saved)) return saved;
-    } catch (e) {}
-    return 'neutral';
-  }
-
-  function applyArcAccent(accent) {
-    const next = ALLOWED.has(accent) ? accent : 'neutral';
-    document.documentElement.setAttribute('data-accent', next);
-    try { localStorage.setItem(ACCENT_KEY, next); } catch (e) {}
-    document.querySelectorAll('[data-arc-accent-btn]').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.getAttribute('data-arc-accent-btn') === next);
-    });
-    return next;
-  }
-
-  applyArcAccent(getSavedAccent());
-  window.currentArcAccent = () => {
-    const cur = document.documentElement.getAttribute('data-accent');
-    return ALLOWED.has(cur) ? cur : getSavedAccent();
-  };
-  window.setArcAccent = (accent) => applyArcAccent(accent);
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    const modals = Array.from(document.querySelectorAll('.modal.show')).filter(el => el && el.id && el.id !== 'loading');
-    if (!modals.length) return;
-    const top = modals[modals.length - 1];
-    if (top.dataset.dynamicSheet === '1' && typeof window.closeDynamicSheet === 'function') {
-      window.closeDynamicSheet(top.id);
-    } else if (typeof window.closeModal === 'function') {
-      window.closeModal(top.id);
-    } else {
-      top.classList.remove('show');
-    }
-  });
-})();
-
 /* === FINAL FIX V5: pindahkan hamburger ke card outlet, sebelah tombol edit === */
 (function(){
   function moveKsMenuToOutlet(){
@@ -118,19 +73,18 @@
         top: '-50px',
         left: '50%',
         transform: 'translateX(-50%)',
-        background: 'var(--surface-raised, #ffffff)',
-        color: 'var(--foreground, #111111)',
-        border: '1px solid var(--border, #e5e5e5)',
+        background: 'var(--surface, #ffffff)',
+        color: 'var(--primary, #10b981)',
         width: '40px',
         height: '40px',
         borderRadius: '50%',
-        boxShadow: 'var(--shadow-floating, 0 8px 24px rgba(0,0,0,0.14))',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        zIndex: '999999',
+        zIndex: '999999', // super high
         transition: 'top 0.2s',
-        fontSize: '16px'
+        fontSize: '20px'
       });
       document.body.appendChild(ptrContainer);
     }
