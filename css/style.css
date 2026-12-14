@@ -1698,8 +1698,8 @@ html[data-theme="dark"]{
 .tabs,.fab{display:none!important;}
 .ks-home{min-height:100vh;background:var(--bg);padding-bottom:112px;position:relative;}
 .ks-top{background:var(--primary-grad);color:#fff;min-height:212px;border-bottom-left-radius:34px;border-bottom-right-radius:34px;padding:26px 23px 26px;position:relative;overflow:hidden;}
-.ks-top:before{content:"";position:absolute;right:-80px;top:-70px;width:220px;height:220px;border-radius:999px;background:rgba(255,255,255,.06);}
-.ks-top:after{content:"";position:absolute;left:-70px;bottom:-95px;width:190px;height:190px;border-radius:999px;background:rgba(233,192,132,.12);}
+.ks-top:before{display:none!important;content:none!important;}
+.ks-top:after{display:none!important;content:none!important;}
 .ks-top-row{height:44px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1;}
 .ks-menu-btn{width:44px;height:44px;display:grid;place-items:center;color:#eaf8f3;font-size:25px;border-radius:14px;background:transparent;}
 .ks-brand-pill{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 18px;border-radius:999px;background:rgba(255,255,255,.07);font-weight:900;letter-spacing:3px;font-size:17px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);}
@@ -2780,13 +2780,8 @@ button.online-head-action.notify i{display:block!important;visibility:visible!im
 .ks-today {
   margin-top: 0 !important;
 }
-.ks-top:before {
-  top: -90px !important;
-  right: -100px !important;
-}
-.ks-top:after {
-  bottom: -110px !important;
-}
+.ks-top:before { display: none !important; content: none !important; }
+.ks-top:after { display: none !important; content: none !important; }
 .ks-outlet {
   margin-top: 14px !important;
   transform: none !important;
