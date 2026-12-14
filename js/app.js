@@ -4981,7 +4981,33 @@ showLogin=function(){
   $("view").innerHTML=`<section class="ks-login"><div class="ks-login-card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="chip"><i class="fas fa-shield-halved"></i> Admin</span>${themeButton()}</div><h1 class="ks-login-title">Admin Only</h1><div class="ks-login-sub">Koleksi Terbaik Untuk Muslimah Hebat</div><div class="form"><input id="loginUser" class="input" placeholder="Username admin" autocomplete="username"><input id="loginPin" class="input" type="password" inputmode="numeric" placeholder="PIN" autocomplete="current-password"><button class="btn primary full" onclick="login()"><i class="fas fa-unlock-keyhole"></i> Masuk</button></div></div></section>`;
   syncThemeUi();
 };
-function ksMenu(label,sub,icon,action){return `<button class="ks-menu-card" onclick="${action}"><div class="ks-menu-ico"><i class="fas ${icon}"></i></div><strong>${label}</strong>${sub?`<small>${sub}</small>`:""}</button>`}
+const KS_ARC_SVG_PATHS = {
+  'fa-box': '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  'fa-unlock-keyhole': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  'fa-receipt': '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>',
+  'fa-gift': '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+  'fa-list-check': '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+  'fa-wallet': '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  'fa-users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  'fa-cash-register': '<rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h8"/>',
+  'fa-clipboard-list': '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  'fa-money-bill-transfer': '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
+  'fa-print': '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+  'fa-calendar-days': '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+  'fa-sliders': '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+  'fa-calendar-alt': '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+  'fa-database': '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  'fa-right-from-bracket': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  'fa-bell': '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  'fa-bars': '<line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>',
+  'fa-pen-to-square': '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/>'
+};
+function ksArcIcon(icon, size = 23){
+  const body = KS_ARC_SVG_PATHS[icon];
+  if(!body) return `<i class="fas ${icon}"></i>`;
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+function ksMenu(label,sub,icon,action){return `<button class="ks-menu-card" onclick="${action}"><div class="ks-menu-ico">${ksArcIcon(icon, 24)}</div><strong>${label}</strong>${sub?`<small>${sub}</small>`:""}</button>`}
 function openKasminiMenu(){
   const loaded=state.monthlyLoaded;
   const body=`<div class="ks-quick-grid"><button class="btn primary" onclick="closeDynamicSheet('kasminiQuickMenu');refreshFromHeader()"><i class="fas fa-rotate"></i> Refresh</button><button class="btn amber" onclick="closeDynamicSheet('kasminiQuickMenu');loadMonthlyLite(${loaded?'true':'false'})"><i class="fas fa-cloud-arrow-down"></i> ${loaded?'Reload':'Load'} Bulanan</button><button class="btn" onclick="closeDynamicSheet('kasminiQuickMenu');toggleTheme();render()"><i class="fas ${currentTheme()==='dark'?'fa-sun':'fa-moon'}"></i> Tema</button><button class="btn green" onclick="closeDynamicSheet('kasminiQuickMenu');openProductReportModal()"><i class="fas fa-chart-pie"></i> Produk Terlaris</button></div>`;
@@ -5080,10 +5106,8 @@ renderHome=function(){
   const isBelowYesterday=ydLoaded&&ydSalesTotal>0&&totalToday<ydSalesTotal;
   const isAboveYesterday=ydLoaded&&ydSalesTotal>0&&totalToday>ydSalesTotal;
   const topBgStyle=isBelowYesterday
-    ? ' style="background:linear-gradient(135deg,#5f1520 0%,#7a1c28 55%,#962836 100%)!important"'
-    : (isAboveYesterday
-      ? ' style="background:linear-gradient(135deg,#0b4236 0%,#0d4f40 55%,#126c58 100%)!important"'
-      : '');
+    ? ' style="background:linear-gradient(135deg,#dc2626 0%,#ef4444 55%,#e11d48 100%)!important"'
+    : ' style="background:linear-gradient(135deg,#4f46e5 0%,#5b4cf5 55%,#6d5dfc 100%)!important"';
   const hasYdCash=ydLoaded&&ydNominal>0;
   const activeDk=String(state.txDate||dateKey()).slice(0,10);
   const reserveToday=(state.adminChangeReserve&&!state.adminChangeReserve.deleted&&String(state.adminChangeReserve.date_key||'').slice(0,10)===activeDk)?state.adminChangeReserve:null;
@@ -5105,17 +5129,17 @@ renderHome=function(){
     const totalLaciNow=cashFisik+(hasYdCash?ydNominal:0);
     const siapSetor=totalLaciNow-totalKembalian;
     const setorLabel=siapSetor<0?'Kurang':'Siap setor';
-    const setorColor=siapSetor<0?'#fecaca':'#fff';
+    const setorColor=siapSetor<0?(isBelowYesterday?'#fef08a':'#fecaca'):'#fff';
     reserveRowsHtml=`<div style="${dividerStyle}"></div><div style="${subRowStyle}"><span>Kembalian besok</span><b style="${amtStyle};color:#fde68a;font-weight:700">-${rp(totalKembalian)}</b></div><div style="${subRowStyle};color:#fff"><span>${setorLabel}</span><b style="${amtStyle};color:${setorColor};font-size:12px;font-weight:800">${rp(Math.abs(siapSetor))}</b></div>`;
   }
   const totalLaciAll=cashFisik+(hasYdCash?ydNominal:0);
   const siapSetorAll=totalLaciAll-totalKembalian;
   const topSetorLabel=siapSetorAll<0?'Kurang':'Siap setor';
-  const topSetorColor=siapSetorAll<0?'#fecaca':(isBelowYesterday?'#fff':'#86efac');
-  const mainCashColor=isBelowYesterday?'#fff':'#86efac';
+  const topSetorColor=siapSetorAll<0?(isBelowYesterday?'#fef08a':'#fecaca'):'#fff';
+  const mainCashColor='#fff';
   const salesDiff=totalToday-ydSalesTotal;
   const salesDiffText=salesDiff>0?`+${rp(salesDiff)}`:(salesDiff<0?`-${rp(Math.abs(salesDiff))}`:'sama');
-  const salesDiffColor=salesDiff>0?'#86efac':(salesDiff<0?'#fde68a':'#eaf8f3');
+  const salesDiffColor=salesDiff>0?'#bbf7d0':(salesDiff<0?'#fef08a':'#ffffff');
   const ydCompareRowHtml=(ydLoaded&&ydSalesTotal>0)
     ? `<div style="${subRowStyle};margin-top:2px"><span>vs kemarin (${rp(ydSalesTotal)})</span><b style="${amtStyle};color:${salesDiffColor};font-weight:700">${salesDiffText}</b></div>`
     : '';
@@ -5152,7 +5176,7 @@ renderHome=function(){
     ['Keluar','Akun','fa-right-from-bracket',"logout()"]
   ];
   const isQuickPanelOpen=state.adminHomeCardsPanelOpen===true;
-  return `<section class="ks-home"><div class="ks-top"${topBgStyle}><div class="ks-today"><div onclick="toggleHomeReport()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup rincian"><div class="ks-today-title" style="justify-content:space-between;align-items:center;gap:6px;width:100%;margin-bottom:${isReportOpen?'8px':'4px'}"><span style="white-space:nowrap">Laporan Hari Ini</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">${!isReportOpen?`<b style="${amtStyle};font-size:12.5px;color:#fff;font-weight:800">${rp(totalToday)}</b>`:''}<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.14);color:rgba(234,248,243,.92);white-space:nowrap">${isReportOpen?'Tutup ▴':'Detail ▾'}</span></span></div>${reportBodyHtml}</div></div></div><div class="ks-content"><div class="ks-outlet" onclick="toggleAdminHomeQuickPanel()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup Target & Saldo"><div class="ks-logo-box"><div class="ks-logo-inner">RH</div></div><div class="ks-outlet-info"><h2 style="display:flex;align-items:center;gap:6px">Rocky Hijab <span style="font-size:12px;opacity:.55;font-weight:700">${isQuickPanelOpen?'▴':'▾'}</span></h2><p><i class="fas fa-location-dot"></i><span>${esc(userLabel)} - ${dateKey()}</span></p></div><div class="ks-outlet-actions"><button class="ks-menu-btn" onclick="event.stopPropagation();openKasminiMenu()" title="Menu"><i class="fas fa-bars"></i></button><button class="ks-edit" onclick="event.stopPropagation();go('team')" title="User"><i class="fas fa-pen-to-square"></i></button></div></div><div class="ks-deduction-grid"><div class="ks-deduction-card"><div class="ks-deduction-label">OPRASIONAL</div><div class="ks-deduction-val num">${rp(ded.ops)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">QRIS</div><div class="ks-deduction-val num">${rp(ded.qris)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">TABUNGAN</div><div class="ks-deduction-val num">${rp(ded.tabungan)}</div></div></div><div class="ks-menu-grid">${menus.map(m=>ksMenu(m[0],m[1],m[2],m[3])).join('')}</div><div class="card pad" style="margin-top:18px;border-radius:24px"><div class="grid3"><div><div class="tiny">Bonus Hari Ini</div><div class="amt num">${rp(bonus.total)}</div></div><div><div class="tiny">Trx Hari Ini</div><div class="amt num">${settledToday.length}</div></div><div><div class="tiny">Bulan Ini</div><div class="amt num">${loaded?rp(totalMonth):'Manual'}</div></div></div></div></div><button class="ks-bottom-transaction" onclick="openTransactionModal()"><i class="fas fa-cash-register"></i><span>Transaksi</span></button></section>`;
+  return `<section class="ks-home"><div class="ks-top"${topBgStyle}><div class="ks-today"><div onclick="toggleHomeReport()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup rincian"><div class="ks-today-title" style="justify-content:space-between;align-items:center;gap:6px;width:100%;margin-bottom:${isReportOpen?'8px':'4px'}"><span style="white-space:nowrap">Laporan Hari Ini</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">${!isReportOpen?`<b style="${amtStyle};font-size:12.5px;color:#fff;font-weight:800">${rp(totalToday)}</b>`:''}<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.14);color:rgba(234,248,243,.92);white-space:nowrap">${isReportOpen?'Tutup ▴':'Detail ▾'}</span></span></div>${reportBodyHtml}</div></div></div><div class="ks-content"><div class="ks-outlet" onclick="toggleAdminHomeQuickPanel()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup Target & Saldo"><div class="ks-logo-box"><div class="ks-logo-inner">RH</div></div><div class="ks-outlet-info"><h2 style="display:flex;align-items:center;gap:6px">Rocky Hijab <span style="font-size:12px;opacity:.55;font-weight:700">${isQuickPanelOpen?'▴':'▾'}</span></h2><p><i class="fas fa-location-dot"></i><span>${esc(userLabel)} - ${dateKey()}</span></p></div><div class="ks-outlet-actions"><button class="ks-menu-btn" onclick="event.stopPropagation();openKasminiMenu()" title="Menu">${ksArcIcon('fa-bars', 20)}</button><button class="ks-edit" onclick="event.stopPropagation();go('team')" title="User">${ksArcIcon('fa-pen-to-square', 20)}</button></div></div><div class="ks-deduction-grid"><div class="ks-deduction-card"><div class="ks-deduction-label">OPRASIONAL</div><div class="ks-deduction-val num">${rp(ded.ops)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">QRIS</div><div class="ks-deduction-val num">${rp(ded.qris)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">TABUNGAN</div><div class="ks-deduction-val num">${rp(ded.tabungan)}</div></div></div><div class="ks-menu-grid">${menus.map(m=>ksMenu(m[0],m[1],m[2],m[3])).join('')}</div><div class="card pad" style="margin-top:18px;border-radius:24px"><div class="grid3"><div><div class="tiny">Bonus Hari Ini</div><div class="amt num">${rp(bonus.total)}</div></div><div><div class="tiny">Trx Hari Ini</div><div class="amt num">${settledToday.length}</div></div><div><div class="tiny">Bulan Ini</div><div class="amt num">${loaded?rp(totalMonth):'Manual'}</div></div></div></div></div><button class="ks-bottom-transaction" onclick="openTransactionModal()">${ksArcIcon('fa-cash-register', 22)}<span>Transaksi</span></button></section>`;
 };
 render=function(){
   if(!state.user)return showLogin();
@@ -5410,7 +5434,7 @@ function renderStaffTrxNotifCard(){
   if(!rows.length) return '';
   const total=rows.reduce((s,t)=>s+Number(t.amount||0),0);
   const last=rows[0];
-  return `<button class="staff-trx-notif" onclick="openStaffTxHistory()" title="Buka Riwayat Transaksi"><span class="staff-trx-ico"><i class="fas fa-bell"></i><span class="staff-trx-badge">${rows.length>99?'99+':rows.length}</span></span><span><b>${rows.length} transaksi dari staff</b><small>Terakhir: ${esc(last.name||userName(last.user))} - ${txTimeLabel(last)} - tap buka Riwayat</small></span><span class="staff-trx-total num">${rp(total)}</span></button>`;
+  return `<button class="staff-trx-notif" onclick="openStaffTxHistory()" title="Buka Riwayat Transaksi"><span class="staff-trx-ico">${ksArcIcon('fa-bell', 18)}<span class="staff-trx-badge">${rows.length>99?'99+':rows.length}</span></span><span><b>${rows.length} transaksi dari staff</b><small>Terakhir: ${esc(last.name||userName(last.user))} - ${txTimeLabel(last)} - tap buka Riwayat</small></span><span class="staff-trx-total num">${rp(total)}</span></button>`;
 }
 window.openStaffTxHistory=function(){ state.page='trx'; setAppPage('trx',{push:true}); };
 const __baseRenderHomeV6 = renderHome;
@@ -5532,7 +5556,7 @@ renderStaffTrxNotifCard = function(){
   const last = rows[0];
   const unseen = staffTxUnseenRows();
   const badgeCount = unseen.length;
-  return `<button class="staff-trx-notif" onclick="openStaffTxHistory()" title="Buka Riwayat Transaksi"><span class="staff-trx-ico"><i class="fas fa-bell"></i>${badgeCount>0?`<span class="staff-trx-badge">${badgeCount>99?'99+':badgeCount}</span>`:''}</span><span><b>${rows.length} transaksi dari staff</b><small>Terakhir: ${esc(last.name||userName(last.user))} - ${txTimeLabel(last)} - tap buka Riwayat</small></span><span class="staff-trx-total num">${rp(total)}</span></button>`;
+  return `<button class="staff-trx-notif" onclick="openStaffTxHistory()" title="Buka Riwayat Transaksi"><span class="staff-trx-ico">${ksArcIcon('fa-bell', 18)}${badgeCount>0?`<span class="staff-trx-badge">${badgeCount>99?'99+':badgeCount}</span>`:''}</span><span><b>${rows.length} transaksi dari staff</b><small>Terakhir: ${esc(last.name||userName(last.user))} - ${txTimeLabel(last)} - tap buka Riwayat</small></span><span class="staff-trx-total num">${rp(total)}</span></button>`;
 };
 
 // Saat buka riwayat transaksi, tandai semua sebagai sudah dilihat
@@ -6991,7 +7015,7 @@ window.renderDrawerWithdrawalCard = function() {
 const __baseRenderHomeProdukPatch=renderHome;
 renderHome = function() {
   let html = __baseRenderHomeProdukPatch();
-  const produkMenu = `<button class="ks-menu-card" onclick="go('products')"><div class="ks-menu-ico"><i class="fas fa-box"></i></div><strong>Produk</strong><small>Kelola</small></button>`;
+  const produkMenu = `<button class="ks-menu-card" onclick="go('products')"><div class="ks-menu-ico">${ksArcIcon('fa-box', 24)}</div><strong>Produk</strong><small>Kelola</small></button>`;
   if(html.includes('<div class="ks-menu-grid">')){
     html = html.replace('<div class="ks-menu-grid">', `<div class="ks-menu-grid">${produkMenu}`);
   }
