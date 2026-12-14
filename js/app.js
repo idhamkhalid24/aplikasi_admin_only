@@ -5076,6 +5076,14 @@ renderHome=function(){
   const ydKeyToday=adminYesterdayKey(state.txDate||dateKey());
   const ydLoaded=Boolean(state.adminYdDrawerData&&(!state.adminYdDrawerData.dk||state.adminYdDrawerData.dk===ydKeyToday));
   const ydNominal=ydLoaded?Math.max(0,computeAdminYesterdayDrawerNominal(state.adminYdDrawerData)):0;
+  const ydSalesTotal=ydLoaded?Math.max(0,computeAdminYesterdaySalesTotal(state.adminYdDrawerData)):0;
+  const isBelowYesterday=ydLoaded&&ydSalesTotal>0&&totalToday<ydSalesTotal;
+  const isAboveYesterday=ydLoaded&&ydSalesTotal>0&&totalToday>ydSalesTotal;
+  const topBgStyle=isBelowYesterday
+    ? ' style="background:linear-gradient(135deg,#5f1520 0%,#7a1c28 55%,#962836 100%)!important"'
+    : (isAboveYesterday
+      ? ' style="background:linear-gradient(135deg,#0b4236 0%,#0d4f40 55%,#126c58 100%)!important"'
+      : '');
   const hasYdCash=ydLoaded&&ydNominal>0;
   const activeDk=String(state.txDate||dateKey()).slice(0,10);
   const reserveToday=(state.adminChangeReserve&&!state.adminChangeReserve.deleted&&String(state.adminChangeReserve.date_key||'').slice(0,10)===activeDk)?state.adminChangeReserve:null;
@@ -5103,12 +5111,19 @@ renderHome=function(){
   const totalLaciAll=cashFisik+(hasYdCash?ydNominal:0);
   const siapSetorAll=totalLaciAll-totalKembalian;
   const topSetorLabel=siapSetorAll<0?'Kurang':'Siap setor';
-  const topSetorColor=siapSetorAll<0?'#fecaca':'#86efac';
+  const topSetorColor=siapSetorAll<0?'#fecaca':(isBelowYesterday?'#fff':'#86efac');
+  const mainCashColor=isBelowYesterday?'#fff':'#86efac';
+  const salesDiff=totalToday-ydSalesTotal;
+  const salesDiffText=salesDiff>0?`+${rp(salesDiff)}`:(salesDiff<0?`-${rp(Math.abs(salesDiff))}`:'sama');
+  const salesDiffColor=salesDiff>0?'#86efac':(salesDiff<0?'#fde68a':'#eaf8f3');
+  const ydCompareRowHtml=(ydLoaded&&ydSalesTotal>0)
+    ? `<div style="${subRowStyle};margin-top:2px"><span>vs kemarin (${rp(ydSalesTotal)})</span><b style="${amtStyle};color:${salesDiffColor};font-weight:700">${salesDiffText}</b></div>`
+    : '';
   const isReportOpen=state.homeReportOpen===true;
   const reportBodyHtml=isReportOpen
-    ? `<div style="${rowStyle};font-size:12.5px;color:#eaf8f3"><span style="white-space:nowrap">Penjualan</span><b style="${amtStyle};font-size:13.5px;color:#fff;font-weight:800">${rp(totalToday)}</b></div>${hasYdCash
-      ? `<div style="${dividerStyle};margin-bottom:0;padding-top:6px"><div style="${rowStyle};font-size:12.5px;color:#eaf8f3"><span style="white-space:nowrap">Total Laci</span><b style="${amtStyle};font-size:14px;color:#86efac;font-weight:800">${rp(totalLaciAll)}</b></div><div style="${subRowStyle};margin-top:3px"><span>Cash hari ini</span><b style="${amtStyle};color:#fff;font-weight:600">${rp(cashFisik)}</b></div><div style="${subRowStyle}"><span>+ Kemarin</span><b style="${amtStyle};color:#fde68a;font-weight:600">${rp(ydNominal)}</b></div>${reserveRowsHtml}</div>`
-      : `<div style="margin-top:3px"><div style="${rowStyle};font-size:12.5px;color:#eaf8f3"><span style="white-space:nowrap">Cash Fisik</span><b style="${amtStyle};font-size:13.5px;color:#86efac;font-weight:800">${rp(cashFisik)}</b></div>${reserveRowsHtml}</div>`}`
+    ? `<div style="${rowStyle};font-size:12.5px;color:#eaf8f3"><span style="white-space:nowrap">Penjualan</span><b style="${amtStyle};font-size:13.5px;color:#fff;font-weight:800">${rp(totalToday)}</b></div>${ydCompareRowHtml}${hasYdCash
+      ? `<div style="${dividerStyle};margin-bottom:0;padding-top:6px"><div style="${rowStyle};font-size:12.5px;color:#eaf8f3"><span style="white-space:nowrap">Total Laci</span><b style="${amtStyle};font-size:14px;color:${mainCashColor};font-weight:800">${rp(totalLaciAll)}</b></div><div style="${subRowStyle};margin-top:3px"><span>Cash hari ini</span><b style="${amtStyle};color:#fff;font-weight:600">${rp(cashFisik)}</b></div><div style="${subRowStyle}"><span>+ Kemarin</span><b style="${amtStyle};color:#fde68a;font-weight:600">${rp(ydNominal)}</b></div>${reserveRowsHtml}</div>`
+      : `<div style="margin-top:3px"><div style="${rowStyle};font-size:12.5px;color:#eaf8f3"><span style="white-space:nowrap">Cash Fisik</span><b style="${amtStyle};font-size:13.5px;color:${mainCashColor};font-weight:800">${rp(cashFisik)}</b></div>${reserveRowsHtml}</div>`}`
     : `<div style="${rowStyle};font-size:12.5px;color:#eaf8f3"><span style="white-space:nowrap">${topSetorLabel}</span><b style="${amtStyle};font-size:18px;color:${topSetorColor};font-weight:800">${rp(Math.abs(siapSetorAll))}</b></div>`;
   const bonus=dailyBonusSummary();
   const loaded=state.monthlyLoaded;
@@ -5136,7 +5151,7 @@ renderHome=function(){
     ['Backup','Data','fa-database',"go('backupData')"],
     ['Keluar','Akun','fa-right-from-bracket',"logout()"]
   ];
-  return `<section class="ks-home"><div class="ks-top"><div class="ks-today"><div onclick="toggleHomeReport()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup rincian"><div class="ks-today-title" style="justify-content:space-between;align-items:center;gap:6px;width:100%;margin-bottom:${isReportOpen?'8px':'4px'}"><span style="white-space:nowrap">Laporan Hari Ini</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">${!isReportOpen?`<b style="${amtStyle};font-size:12.5px;color:#fff;font-weight:800">${rp(totalToday)}</b>`:''}<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.14);color:rgba(234,248,243,.92);white-space:nowrap">${isReportOpen?'Tutup ▴':'Detail ▾'}</span></span></div>${reportBodyHtml}</div></div></div><div class="ks-content"><div class="ks-outlet"><div class="ks-logo-box"><div class="ks-logo-inner">RH</div></div><div class="ks-outlet-info"><h2>Rocky Hijab</h2><p><i class="fas fa-location-dot"></i><span>${esc(userLabel)} - ${dateKey()}</span></p></div><div class="ks-outlet-actions"><button class="ks-menu-btn" onclick="openKasminiMenu()" title="Menu"><i class="fas fa-bars"></i></button><button class="ks-edit" onclick="go('team')" title="User"><i class="fas fa-pen-to-square"></i></button></div></div><div class="ks-deduction-grid"><div class="ks-deduction-card"><div class="ks-deduction-label">OPRASIONAL</div><div class="ks-deduction-val num">${rp(ded.ops)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">QRIS</div><div class="ks-deduction-val num">${rp(ded.qris)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">TABUNGAN</div><div class="ks-deduction-val num">${rp(ded.tabungan)}</div></div></div><div class="ks-menu-grid">${menus.map(m=>ksMenu(m[0],m[1],m[2],m[3])).join('')}</div><div class="card pad" style="margin-top:18px;border-radius:24px"><div class="grid3"><div><div class="tiny">Bonus Hari Ini</div><div class="amt num">${rp(bonus.total)}</div></div><div><div class="tiny">Trx Hari Ini</div><div class="amt num">${settledToday.length}</div></div><div><div class="tiny">Bulan Ini</div><div class="amt num">${loaded?rp(totalMonth):'Manual'}</div></div></div></div></div><button class="ks-bottom-transaction" onclick="openTransactionModal()"><i class="fas fa-cash-register"></i><span>Transaksi</span></button></section>`;
+  return `<section class="ks-home"><div class="ks-top"${topBgStyle}><div class="ks-today"><div onclick="toggleHomeReport()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup rincian"><div class="ks-today-title" style="justify-content:space-between;align-items:center;gap:6px;width:100%;margin-bottom:${isReportOpen?'8px':'4px'}"><span style="white-space:nowrap">Laporan Hari Ini</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">${!isReportOpen?`<b style="${amtStyle};font-size:12.5px;color:#fff;font-weight:800">${rp(totalToday)}</b>`:''}<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.14);color:rgba(234,248,243,.92);white-space:nowrap">${isReportOpen?'Tutup ▴':'Detail ▾'}</span></span></div>${reportBodyHtml}</div></div></div><div class="ks-content"><div class="ks-outlet"><div class="ks-logo-box"><div class="ks-logo-inner">RH</div></div><div class="ks-outlet-info"><h2>Rocky Hijab</h2><p><i class="fas fa-location-dot"></i><span>${esc(userLabel)} - ${dateKey()}</span></p></div><div class="ks-outlet-actions"><button class="ks-menu-btn" onclick="openKasminiMenu()" title="Menu"><i class="fas fa-bars"></i></button><button class="ks-edit" onclick="go('team')" title="User"><i class="fas fa-pen-to-square"></i></button></div></div><div class="ks-deduction-grid"><div class="ks-deduction-card"><div class="ks-deduction-label">OPRASIONAL</div><div class="ks-deduction-val num">${rp(ded.ops)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">QRIS</div><div class="ks-deduction-val num">${rp(ded.qris)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">TABUNGAN</div><div class="ks-deduction-val num">${rp(ded.tabungan)}</div></div></div><div class="ks-menu-grid">${menus.map(m=>ksMenu(m[0],m[1],m[2],m[3])).join('')}</div><div class="card pad" style="margin-top:18px;border-radius:24px"><div class="grid3"><div><div class="tiny">Bonus Hari Ini</div><div class="amt num">${rp(bonus.total)}</div></div><div><div class="tiny">Trx Hari Ini</div><div class="amt num">${settledToday.length}</div></div><div><div class="tiny">Bulan Ini</div><div class="amt num">${loaded?rp(totalMonth):'Manual'}</div></div></div></div></div><button class="ks-bottom-transaction" onclick="openTransactionModal()"><i class="fas fa-cash-register"></i><span>Transaksi</span></button></section>`;
 };
 render=function(){
   if(!state.user)return showLogin();
@@ -6258,6 +6273,13 @@ function adminYesterdayKey(refDk = dateKey()) {
     : now();
   d.setDate(d.getDate() - 1);
   return dateKey(d);
+}
+
+function computeAdminYesterdaySalesTotal(ydData = state.adminYdDrawerData) {
+  if (!ydData || !Array.isArray(ydData.txs)) return 0;
+  return ydData.txs
+    .filter(t => !isDeleted(t) && !isTrialRecord(t) && !isAdminDigitalUnsettled(t))
+    .reduce((sum, t) => sum + adminSettledTxAmount(t), 0);
 }
 
 function computeAdminYesterdayDrawerNominal(ydData = state.adminYdDrawerData) {
