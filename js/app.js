@@ -782,6 +782,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       syncUserSelects();
       render();
       saveCachedAdminState();
+      loadAdminYesterdayDrawerData(true).catch(()=>{});
     }catch(e){toast(e.message||"Refresh gagal",true)}finally{setBusy(false)}
   }
   window.refreshAll=refreshAll;
@@ -5072,6 +5073,10 @@ window.loadProductReport = async function() {
 
 renderHome=function(){
   const tToday=todayTx(),settledToday=tToday.filter(t=>!isAdminDigitalUnsettled(t)),totalToday=settledToday.reduce((sum,t)=>sum+adminSettledTxAmount(t),0),ded=financeDeductions(),cashFisik=Math.max(0,adminRoundRp(totalToday-ded.total));
+  const ydKeyToday=adminYesterdayKey(state.txDate||dateKey());
+  const ydLoaded=Boolean(state.adminYdDrawerData&&(!state.adminYdDrawerData.dk||state.adminYdDrawerData.dk===ydKeyToday));
+  const ydNominal=ydLoaded?Math.max(0,computeAdminYesterdayDrawerNominal(state.adminYdDrawerData)):0;
+  const ydInfoHtml=(ydLoaded&&ydNominal>0)?`<div class="ks-report-row" style="opacity:.92;font-size:11.5px;margin-top:4px"><i class="fas fa-cash-register"></i><span>Kemarin</span><span>:</span><b style="font-size:12px">${rp(ydNominal)}</b></div><div class="ks-report-row" style="opacity:.96;font-size:11.5px"><i class="fas fa-vault"></i><span>Total Laci</span><span>:</span><b style="font-size:12.5px;color:#fde68a">${rp(cashFisik+ydNominal)}</b></div>`:'';
   const bonus=dailyBonusSummary();
   const loaded=state.monthlyLoaded;
   const userLabel=state.user?.name||state.user?.username||'Admin';
@@ -5098,7 +5103,7 @@ renderHome=function(){
     ['Backup','Data','fa-database',"go('backupData')"],
     ['Keluar','Akun','fa-right-from-bracket',"logout()"]
   ];
-  return `<section class="ks-home"><div class="ks-top"><div class="ks-today"><div class="ks-today-title"><i class="far fa-calendar"></i><span>Laporan Hari Ini</span></div><div class="ks-report-row"><i class="fas fa-cart-shopping"></i><span>Penjualan</span><span>:</span><b>${rp(totalToday)}</b></div><div class="ks-report-row"><i class="fas fa-money-bill-wave"></i><span>Cash Fisik</span><span>:</span><b class="green-money">${rp(cashFisik)}</b></div></div></div><div class="ks-content"><div class="ks-outlet"><div class="ks-logo-box"><div class="ks-logo-inner">RH</div></div><div class="ks-outlet-info"><h2>Rocky Hijab</h2><p><i class="fas fa-location-dot"></i><span>${esc(userLabel)} - ${dateKey()}</span></p></div><div class="ks-outlet-actions"><button class="ks-menu-btn" onclick="openKasminiMenu()" title="Menu"><i class="fas fa-bars"></i></button><button class="ks-edit" onclick="go('team')" title="User"><i class="fas fa-pen-to-square"></i></button></div></div><div class="ks-deduction-grid"><div class="ks-deduction-card"><div class="ks-deduction-label">OPRASIONAL</div><div class="ks-deduction-val num">${rp(ded.ops)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">QRIS</div><div class="ks-deduction-val num">${rp(ded.qris)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">TABUNGAN</div><div class="ks-deduction-val num">${rp(ded.tabungan)}</div></div></div><div class="ks-menu-grid">${menus.map(m=>ksMenu(m[0],m[1],m[2],m[3])).join('')}</div><div class="card pad" style="margin-top:18px;border-radius:24px"><div class="grid3"><div><div class="tiny">Bonus Hari Ini</div><div class="amt num">${rp(bonus.total)}</div></div><div><div class="tiny">Trx Hari Ini</div><div class="amt num">${settledToday.length}</div></div><div><div class="tiny">Bulan Ini</div><div class="amt num">${loaded?rp(totalMonth):'Manual'}</div></div></div></div></div><button class="ks-bottom-transaction" onclick="openTransactionModal()"><i class="fas fa-cash-register"></i><span>Transaksi</span></button></section>`;
+  return `<section class="ks-home"><div class="ks-top"><div class="ks-today"><div class="ks-today-title"><i class="far fa-calendar"></i><span>Laporan Hari Ini</span></div><div class="ks-report-row"><i class="fas fa-cart-shopping"></i><span>Penjualan</span><span>:</span><b>${rp(totalToday)}</b></div><div class="ks-report-row"><i class="fas fa-money-bill-wave"></i><span>Cash Fisik</span><span>:</span><b class="green-money">${rp(cashFisik)}</b></div>${ydInfoHtml}</div></div><div class="ks-content"><div class="ks-outlet"><div class="ks-logo-box"><div class="ks-logo-inner">RH</div></div><div class="ks-outlet-info"><h2>Rocky Hijab</h2><p><i class="fas fa-location-dot"></i><span>${esc(userLabel)} - ${dateKey()}</span></p></div><div class="ks-outlet-actions"><button class="ks-menu-btn" onclick="openKasminiMenu()" title="Menu"><i class="fas fa-bars"></i></button><button class="ks-edit" onclick="go('team')" title="User"><i class="fas fa-pen-to-square"></i></button></div></div><div class="ks-deduction-grid"><div class="ks-deduction-card"><div class="ks-deduction-label">OPRASIONAL</div><div class="ks-deduction-val num">${rp(ded.ops)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">QRIS</div><div class="ks-deduction-val num">${rp(ded.qris)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">TABUNGAN</div><div class="ks-deduction-val num">${rp(ded.tabungan)}</div></div></div><div class="ks-menu-grid">${menus.map(m=>ksMenu(m[0],m[1],m[2],m[3])).join('')}</div><div class="card pad" style="margin-top:18px;border-radius:24px"><div class="grid3"><div><div class="tiny">Bonus Hari Ini</div><div class="amt num">${rp(bonus.total)}</div></div><div><div class="tiny">Trx Hari Ini</div><div class="amt num">${settledToday.length}</div></div><div><div class="tiny">Bulan Ini</div><div class="amt num">${loaded?rp(totalMonth):'Manual'}</div></div></div></div></div><button class="ks-bottom-transaction" onclick="openTransactionModal()"><i class="fas fa-cash-register"></i><span>Transaksi</span></button></section>`;
 };
 render=function(){
   if(!state.user)return showLogin();
@@ -6208,6 +6213,83 @@ window.openPrinterSettingsModal = function() {
   openDynamicSheet('printerSettingsModal', 'Pengaturan Printer', 'Pengaturan struk & cetak resi', body, footer);
 };
 
+function adminYesterdayKey(refDk = dateKey()) {
+  const parts = String(refDk || dateKey()).slice(0, 10).split("-").map(Number);
+  const d = (parts.length === 3 && parts[0] && parts[1] && parts[2])
+    ? new Date(parts[0], parts[1] - 1, parts[2])
+    : now();
+  d.setDate(d.getDate() - 1);
+  return dateKey(d);
+}
+
+function computeAdminYesterdayDrawerNominal(ydData = state.adminYdDrawerData) {
+  if (!ydData || typeof ydData !== "object") return 0;
+  const dws = (ydData.dws || []).filter(w => !w.deleted);
+  const txListYd = (ydData.txs || []).filter(t => !t.deleted && !isTrialRecord(t) && !isAdminDigitalUnsettled(t));
+  if (dws.length) {
+    let latestDw = dws[0];
+    for (const w of dws) {
+      if (Number(w.createdAtMs || 0) > Number(latestDw.createdAtMs || 0)) latestDw = w;
+    }
+    const leftAmount = Number(latestDw.remainingAmount || 0);
+    const wdTime = Number(latestDw.createdAtMs || 0);
+    let cashTxAfter = 0;
+    for (const t of txListYd) {
+      if ((t.createdAtMs || t.dateMs || 0) > wdTime) {
+        const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
+        if (!p.includes("qris") && !p.includes("transfer")) cashTxAfter += Number(t.amount || 0);
+      }
+    }
+    return leftAmount + cashTxAfter;
+  }
+  let cashSum = 0;
+  for (const t of txListYd) {
+    const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
+    if (!p.includes("qris") && !p.includes("transfer")) cashSum += Number(t.amount || 0);
+  }
+  return cashSum;
+}
+
+async function loadAdminYesterdayDrawerData(force = false) {
+  const ydKey = adminYesterdayKey(state.txDate || dateKey());
+  if (state._adminYdDrawerPromise) return state._adminYdDrawerPromise;
+  if (!force && state.adminYdDrawerData && state.adminYdDrawerData.dk === ydKey) {
+    return state.adminYdDrawerData;
+  }
+  state._adminYdDrawerPromise = (async () => {
+    try {
+      const dwQ = query(collection(db, 'drawer_withdrawals'), where('dateKey', '==', ydKey), limit(50));
+      const txQ = query(collection(db, 'transactions'), where('dateKey', '==', ydKey), limit(180));
+      const [snapDw, snapTx, resYd] = await Promise.all([
+        getDocs(dwQ).catch(() => ({ docs: [] })),
+        getDocs(txQ).catch(() => ({ docs: [] })),
+        Promise.resolve(
+          supabase.from('staff_change_reserve')
+            .select('*')
+            .eq('date_key', ydKey)
+            .eq('deleted', false)
+            .order('created_at_ms', { ascending: false })
+            .limit(1)
+        ).then(({ data }) => (data && data[0] ? data[0] : null)).catch(() => null)
+      ]);
+      const dws_yd = (snapDw.docs || []).map(d => ({ id: d.id, ...d.data() })).filter(w => !w.deleted);
+      const txs_yd = (snapTx.docs || []).map(d => ({ id: d.id, ...d.data() })).filter(t => !t.deleted && !isTrialRecord(t));
+      if (resYd) {
+        dws_yd.push({ createdAtMs: resYd.created_at_ms, remainingAmount: resYd.amount, isReserve: true });
+      }
+      state.adminYdDrawerData = { dws: dws_yd, txs: txs_yd, dk: ydKey };
+      if (state.page === 'home' && !document.querySelector('.modal.show') && typeof render === 'function') render();
+      return state.adminYdDrawerData;
+    } catch (e) {
+      state.adminYdDrawerData = { dws: [], txs: [], dk: ydKey };
+      return state.adminYdDrawerData;
+    } finally {
+      state._adminYdDrawerPromise = null;
+    }
+  })();
+  return state._adminYdDrawerPromise;
+}
+
 window.openDrawerWithdrawalModal = async () => {
   $("dwLeftAmount").value = "";
   $("dwNote").value = "";
@@ -6236,33 +6318,7 @@ window.openDrawerWithdrawalModal = async () => {
     const ded = financeDeductions();
     const cashFisik = adminRoundRp(totalToday - ded.total);
     
-    let ydNominal = 0;
-    const ydData = state.adminYdDrawerData;
-    if (ydData) {
-      const dws = (ydData.dws || []).filter(w => !w.deleted);
-      const txListYd = (ydData.txs || []).filter(t => !t.deleted && !isTrialRecord(t) && !isAdminDigitalUnsettled(t));
-      if (dws.length) {
-        let latestDw = dws[0];
-        for (const w of dws) { if (Number(w.createdAtMs || 0) > Number(latestDw.createdAtMs || 0)) latestDw = w; }
-        const leftAmount = Number(latestDw.remainingAmount || 0);
-        const wdTime = Number(latestDw.createdAtMs || 0);
-        let cashTxAfter = 0;
-        for (const t of txListYd) {
-          if ((t.createdAtMs || t.dateMs || 0) > wdTime) {
-            const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-            if (!p.includes("qris") && !p.includes("transfer")) cashTxAfter += Number(t.amount || 0);
-          }
-        }
-        ydNominal = leftAmount + cashTxAfter;
-      } else {
-        let cashSum = 0;
-        for (const t of txListYd) {
-          const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-          if (!p.includes("qris") && !p.includes("transfer")) cashSum += Number(t.amount || 0);
-        }
-        ydNominal = cashSum;
-      }
-    }
+    const ydNominal = computeAdminYesterdayDrawerNominal(state.adminYdDrawerData);
 
     window._dwState = { cashFisik, ydNominal };
     $("dwMathCashFisik").innerText = `Rp ${rp(cashFisik)}`;
@@ -6511,14 +6567,14 @@ window.setDrawerDate = async function(val) {
         dws_yd.push({ createdAtMs: res_yd.created_at_ms, remainingAmount: res_yd.amount, isReserve: true });
       }
       
-      state.ydDataForDrawerDate = { dws: dws_yd, txs: txs_yd };
+      state.ydDataForDrawerDate = { dws: dws_yd, txs: txs_yd, dk: ydKey };
       if (dk === dateKey()) {
-        state.adminYdDrawerData = { dws: dws_yd, txs: txs_yd };
+        state.adminYdDrawerData = { dws: dws_yd, txs: txs_yd, dk: ydKey };
       }
     } catch(e) {
-      state.ydDataForDrawerDate = { dws: [], txs: [] };
+      state.ydDataForDrawerDate = { dws: [], txs: [], dk: ydKey };
       if (dk === dateKey()) {
-        state.adminYdDrawerData = { dws: [], txs: [] };
+        state.adminYdDrawerData = { dws: [], txs: [], dk: ydKey };
       }
     }
 
@@ -6696,9 +6752,9 @@ window.renderDrawerWithdrawalCard = function() {
           supabase.from('staff_change_reserve').select('*').eq('date_key', ydKey).eq('deleted', false).order('created_at_ms', { ascending: false }).limit(1).then(({data}) => data && data[0] ? data[0] : null)
         ]).then(([dws, txs, res_yd]) => {
           if (res_yd) dws.push({ createdAtMs: res_yd.created_at_ms, remainingAmount: res_yd.amount, isReserve: true });
-          state.adminYdDrawerData = { dws, txs };
+          state.adminYdDrawerData = { dws, txs, dk: ydKey };
         }).catch(() => {
-          state.adminYdDrawerData = { dws: [], txs: [] };
+          state.adminYdDrawerData = { dws: [], txs: [], dk: ydKey };
         });
       }
 
