@@ -3158,10 +3158,10 @@ html:not([data-theme="dark"]) {
   --text-main: #181b26 !important;
   --text-soft: #666d80 !important;
   --text-muted: #9298ab !important;
-  --primary: #181b26 !important;
-  --primary-hover: #262b3d !important;
+  --primary: #5b4cf5 !important;
+  --primary-hover: #4f46e5 !important;
   --primary-soft: #f0efff !important;
-  --primary-grad: linear-gradient(135deg, #181b26 0%, #2a2f45 100%) !important;
+  --primary-grad: linear-gradient(135deg, #4f46e5 0%, #5b4cf5 55%, #6d5dfc 100%) !important;
   --accent: #5b4cf5 !important;
   --accent-soft: #f0efff !important;
   --success: #059669 !important;
@@ -3170,6 +3170,10 @@ html:not([data-theme="dark"]) {
   --danger-soft: #fef2f2 !important;
   --warning: #d97706 !important;
   --warning-soft: #fffbeb !important;
+  --shadow-sm: none !important;
+  --shadow-md: none !important;
+  --shadow-lg: none !important;
+  --shadow-float: none !important;
 }
 
 html:not([data-theme="dark"]) #app,
@@ -3180,7 +3184,7 @@ html:not([data-theme="dark"]) .ks-home {
 html:not([data-theme="dark"]) .ks-outlet {
   background: #ffffff !important;
   border: 1px solid #e6e8f0 !important;
-  box-shadow: 0 4px 16px rgba(24, 27, 38, 0.04) !important;
+  box-shadow: none !important;
 }
 
 html:not([data-theme="dark"]) .ks-logo-box {
@@ -3202,12 +3206,15 @@ html:not([data-theme="dark"]) .ks-outlet-actions button,
 html:not([data-theme="dark"]) .ks-menu-btn,
 html:not([data-theme="dark"]) .ks-edit {
   color: #4f5568 !important;
+  background: #ffffff !important;
+  border: 1px solid #e6e8f0 !important;
+  box-shadow: none !important;
 }
 
 html:not([data-theme="dark"]) .ks-deduction-card {
   background: #ffffff !important;
   border: 1px solid #e6e8f0 !important;
-  box-shadow: 0 2px 10px rgba(24, 27, 38, 0.03) !important;
+  box-shadow: none !important;
 }
 
 html:not([data-theme="dark"]) .ks-deduction-card:nth-child(1) {
@@ -3236,7 +3243,7 @@ html:not([data-theme="dark"]) .ks-deduction-card:nth-child(3) .ks-deduction-val 
 html:not([data-theme="dark"]) .staff-trx-notif {
   background: #ffffff !important;
   border: 1px solid #e6e8f0 !important;
-  box-shadow: 0 4px 14px rgba(24, 27, 38, 0.04) !important;
+  box-shadow: none !important;
 }
 
 html:not([data-theme="dark"]) .staff-trx-notif .staff-trx-ico {
@@ -3251,7 +3258,7 @@ html:not([data-theme="dark"]) .staff-trx-notif .staff-trx-total {
 html:not([data-theme="dark"]) .ks-menu-card {
   background: #ffffff !important;
   border: 1px solid #e6e8f0 !important;
-  box-shadow: 0 3px 12px rgba(24, 27, 38, 0.03) !important;
+  box-shadow: none !important;
   color: #181b26 !important;
 }
 
@@ -3312,9 +3319,10 @@ html:not([data-theme="dark"]) .ks-menu-card:nth-child(3n+2) .ks-menu-ico {
 }
 
 html:not([data-theme="dark"]) .ks-bottom-transaction {
-  background: #181b26 !important;
+  background: linear-gradient(135deg, #4f46e5 0%, #5b4cf5 55%, #6d5dfc 100%) !important;
   color: #ffffff !important;
-  box-shadow: 0 12px 28px rgba(24, 27, 38, 0.24) !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 html:not([data-theme="dark"]) .ks-bottom-transaction i {
@@ -3324,17 +3332,23 @@ html:not([data-theme="dark"]) .ks-bottom-transaction i {
 html:not([data-theme="dark"]) .ks-page-head,
 html:not([data-theme="dark"]) .ks-login,
 html:not([data-theme="dark"]) .online-header {
-  background: linear-gradient(135deg, #181b26 0%, #2a2f45 100%) !important;
-  box-shadow: 0 10px 26px rgba(24, 27, 38, 0.14) !important;
+  background: linear-gradient(135deg, #4f46e5 0%, #5b4cf5 55%, #6d5dfc 100%) !important;
+  box-shadow: none !important;
+}
+
+html:not([data-theme="dark"]) .ks-login-card {
+  background: #ffffff !important;
+  border: 1px solid #e6e8f0 !important;
+  box-shadow: none !important;
 }
 
 html:not([data-theme="dark"]) .ks-page-title .sub {
-  color: rgba(255, 255, 255, 0.78) !important;
+  color: rgba(255, 255, 255, 0.82) !important;
 }
 
 html:not([data-theme="dark"]) .ks-login-logo {
-  background: #181b26 !important;
-  box-shadow: 0 12px 26px rgba(24, 27, 38, 0.22) !important;
+  background: #5b4cf5 !important;
+  box-shadow: none !important;
 }
 
 html:not([data-theme="dark"]) .ks-login-title {
@@ -3343,10 +3357,137 @@ html:not([data-theme="dark"]) .ks-login-title {
 
 html:not([data-theme="dark"]) .card {
   border-color: #e6e8f0;
+  box-shadow: none !important;
 }
 
 html:not([data-theme="dark"]) .btn.primary {
   background: #5b4cf5 !important;
   border-color: #5b4cf5 !important;
   color: #ffffff !important;
+}
+
+/* Global flat / zero-shadow pass across Admin Only */
+#app .card,
+#app .item,
+#app .btn,
+#app .chip,
+#app .ks-outlet,
+#app .ks-logo-inner,
+#app .ks-deduction-card,
+#app .ks-menu-card,
+#app .staff-trx-notif,
+#app .ks-bottom-transaction,
+#app .ks-page-head,
+#app .ks-login-card,
+#app .ks-login-logo,
+#app .ks-brand-pill,
+#app .online-header,
+#app .toast,
+#app .fab,
+#app .tabs,
+.modal > *,
+.modal .sheet,
+.modal .box,
+.modal .card {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+#app .ks-menu-ico i,
+#app .ks-menu-ico svg,
+#app .ks-outlet-actions svg,
+#app .staff-trx-ico svg {
+  filter: none !important;
+}
+
+/* Riwayat transaksi: icon tanpa kotak/shadow, tombol aksi putih bersih */
+#app .tx-row-card .ico {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #5b4cf5 !important;
+}
+
+#app .tx-row-card.item-qris .ico {
+  background: transparent !important;
+  color: #ffffff !important;
+}
+
+#app .tx-row-card .tx-row-actions .btn {
+  background: #ffffff !important;
+  border: 1px solid #e6e8f0 !important;
+  color: #181b26 !important;
+  box-shadow: none !important;
+}
+
+#app .tx-row-card .tx-row-actions .btn.green {
+  color: #059669 !important;
+}
+
+#app .tx-row-card .tx-row-actions .btn.red {
+  color: #dc2626 !important;
+}
+
+#app .tx-row-card .tx-row-actions .btn.amber {
+  color: #d97706 !important;
+}
+
+#app .tx-row-card.item-qris .tx-row-actions .btn {
+  border-color: rgba(255, 255, 255, 0.72) !important;
+}
+
+/* Global white background for secondary buttons, icon boxes, and status pills */
+#app .btn:not(.primary):not([style*="background:"]):not([style*="background-color:"]),
+.modal .btn:not(.primary):not([style*="background:"]):not([style*="background-color:"]) {
+  background: #ffffff !important;
+  border: 1px solid #e6e8f0 !important;
+  color: #181b26 !important;
+  box-shadow: none !important;
+}
+
+#app .btn.green:not([style*="background:"]):not([style*="background-color:"]),
+.modal .btn.green:not([style*="background:"]):not([style*="background-color:"]) {
+  background: #ffffff !important;
+  border: 1px solid #bbf7d0 !important;
+  color: #059669 !important;
+}
+
+#app .btn.red:not([style*="background:"]):not([style*="background-color:"]),
+.modal .btn.red:not([style*="background:"]):not([style*="background-color:"]) {
+  background: #ffffff !important;
+  border: 1px solid #fecaca !important;
+  color: #dc2626 !important;
+}
+
+#app .btn.amber:not([style*="background:"]):not([style*="background-color:"]),
+.modal .btn.amber:not([style*="background:"]):not([style*="background-color:"]) {
+  background: #ffffff !important;
+  border: 1px solid #fde68a !important;
+  color: #d97706 !important;
+}
+
+#app .ks-page-head .btn,
+#app .ks-page-back,
+#app .ks-page-action {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  color: #ffffff !important;
+}
+
+#app .item:not(.tx-row-card) .ico {
+  background: #ffffff !important;
+  border: 1px solid #e6e8f0 !important;
+  box-shadow: none !important;
+}
+
+#app .backup-pill-safe {
+  background: #ffffff !important;
+  border: 1px solid #bbf7d0 !important;
+  color: #059669 !important;
+}
+
+#app .backup-pill-del {
+  background: #ffffff !important;
+  border: 1px solid #fecaca !important;
+  color: #dc2626 !important;
 }
