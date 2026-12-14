@@ -3319,7 +3319,7 @@ html:not([data-theme="dark"]) .ks-menu-card:nth-child(3n+2) .ks-menu-ico {
 }
 
 html:not([data-theme="dark"]) .ks-bottom-transaction {
-  background: linear-gradient(135deg, #4f46e5 0%, #5b4cf5 55%, #6d5dfc 100%) !important;
+  background: #5b4cf5 !important;
   color: #ffffff !important;
   border: none !important;
   box-shadow: none !important;
@@ -3332,7 +3332,7 @@ html:not([data-theme="dark"]) .ks-bottom-transaction i {
 html:not([data-theme="dark"]) .ks-page-head,
 html:not([data-theme="dark"]) .ks-login,
 html:not([data-theme="dark"]) .online-header {
-  background: linear-gradient(135deg, #4f46e5 0%, #5b4cf5 55%, #6d5dfc 100%) !important;
+  background: #5b4cf5 !important;
   box-shadow: none !important;
 }
 
@@ -3371,6 +3371,7 @@ html:not([data-theme="dark"]) .btn.primary {
 #app .item,
 #app .btn,
 #app .chip,
+#app .ks-top,
 #app .ks-outlet,
 #app .ks-logo-inner,
 #app .ks-deduction-card,

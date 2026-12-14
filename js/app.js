@@ -5107,8 +5107,8 @@ renderHome=function(){
   const isBelowYesterday=ydLoaded&&ydSalesTotal>0&&totalToday<ydSalesTotal;
   const isAboveYesterday=ydLoaded&&ydSalesTotal>0&&totalToday>ydSalesTotal;
   const topBgStyle=isBelowYesterday
-    ? ' style="background:linear-gradient(135deg,#dc2626 0%,#ef4444 55%,#e11d48 100%)!important"'
-    : ' style="background:linear-gradient(135deg,#4f46e5 0%,#5b4cf5 55%,#6d5dfc 100%)!important"';
+    ? ' style="background:#dc2626!important;box-shadow:none!important"'
+    : ' style="background:#5b4cf5!important;box-shadow:none!important"';
   const hasYdCash=ydLoaded&&ydNominal>0;
   const activeDk=String(state.txDate||dateKey()).slice(0,10);
   const reserveToday=(state.adminChangeReserve&&!state.adminChangeReserve.deleted&&String(state.adminChangeReserve.date_key||'').slice(0,10)===activeDk)?state.adminChangeReserve:null;
