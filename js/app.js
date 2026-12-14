@@ -5151,7 +5151,8 @@ renderHome=function(){
     ['Backup','Data','fa-database',"go('backupData')"],
     ['Keluar','Akun','fa-right-from-bracket',"logout()"]
   ];
-  return `<section class="ks-home"><div class="ks-top"${topBgStyle}><div class="ks-today"><div onclick="toggleHomeReport()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup rincian"><div class="ks-today-title" style="justify-content:space-between;align-items:center;gap:6px;width:100%;margin-bottom:${isReportOpen?'8px':'4px'}"><span style="white-space:nowrap">Laporan Hari Ini</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">${!isReportOpen?`<b style="${amtStyle};font-size:12.5px;color:#fff;font-weight:800">${rp(totalToday)}</b>`:''}<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.14);color:rgba(234,248,243,.92);white-space:nowrap">${isReportOpen?'Tutup ▴':'Detail ▾'}</span></span></div>${reportBodyHtml}</div></div></div><div class="ks-content"><div class="ks-outlet"><div class="ks-logo-box"><div class="ks-logo-inner">RH</div></div><div class="ks-outlet-info"><h2>Rocky Hijab</h2><p><i class="fas fa-location-dot"></i><span>${esc(userLabel)} - ${dateKey()}</span></p></div><div class="ks-outlet-actions"><button class="ks-menu-btn" onclick="openKasminiMenu()" title="Menu"><i class="fas fa-bars"></i></button><button class="ks-edit" onclick="go('team')" title="User"><i class="fas fa-pen-to-square"></i></button></div></div><div class="ks-deduction-grid"><div class="ks-deduction-card"><div class="ks-deduction-label">OPRASIONAL</div><div class="ks-deduction-val num">${rp(ded.ops)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">QRIS</div><div class="ks-deduction-val num">${rp(ded.qris)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">TABUNGAN</div><div class="ks-deduction-val num">${rp(ded.tabungan)}</div></div></div><div class="ks-menu-grid">${menus.map(m=>ksMenu(m[0],m[1],m[2],m[3])).join('')}</div><div class="card pad" style="margin-top:18px;border-radius:24px"><div class="grid3"><div><div class="tiny">Bonus Hari Ini</div><div class="amt num">${rp(bonus.total)}</div></div><div><div class="tiny">Trx Hari Ini</div><div class="amt num">${settledToday.length}</div></div><div><div class="tiny">Bulan Ini</div><div class="amt num">${loaded?rp(totalMonth):'Manual'}</div></div></div></div></div><button class="ks-bottom-transaction" onclick="openTransactionModal()"><i class="fas fa-cash-register"></i><span>Transaksi</span></button></section>`;
+  const isQuickPanelOpen=state.adminHomeCardsPanelOpen===true;
+  return `<section class="ks-home"><div class="ks-top"${topBgStyle}><div class="ks-today"><div onclick="toggleHomeReport()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup rincian"><div class="ks-today-title" style="justify-content:space-between;align-items:center;gap:6px;width:100%;margin-bottom:${isReportOpen?'8px':'4px'}"><span style="white-space:nowrap">Laporan Hari Ini</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">${!isReportOpen?`<b style="${amtStyle};font-size:12.5px;color:#fff;font-weight:800">${rp(totalToday)}</b>`:''}<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.14);color:rgba(234,248,243,.92);white-space:nowrap">${isReportOpen?'Tutup ▴':'Detail ▾'}</span></span></div>${reportBodyHtml}</div></div></div><div class="ks-content"><div class="ks-outlet" onclick="toggleAdminHomeQuickPanel()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup Target & Saldo"><div class="ks-logo-box"><div class="ks-logo-inner">RH</div></div><div class="ks-outlet-info"><h2 style="display:flex;align-items:center;gap:6px">Rocky Hijab <span style="font-size:12px;opacity:.55;font-weight:700">${isQuickPanelOpen?'▴':'▾'}</span></h2><p><i class="fas fa-location-dot"></i><span>${esc(userLabel)} - ${dateKey()}</span></p></div><div class="ks-outlet-actions"><button class="ks-menu-btn" onclick="event.stopPropagation();openKasminiMenu()" title="Menu"><i class="fas fa-bars"></i></button><button class="ks-edit" onclick="event.stopPropagation();go('team')" title="User"><i class="fas fa-pen-to-square"></i></button></div></div><div class="ks-deduction-grid"><div class="ks-deduction-card"><div class="ks-deduction-label">OPRASIONAL</div><div class="ks-deduction-val num">${rp(ded.ops)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">QRIS</div><div class="ks-deduction-val num">${rp(ded.qris)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">TABUNGAN</div><div class="ks-deduction-val num">${rp(ded.tabungan)}</div></div></div><div class="ks-menu-grid">${menus.map(m=>ksMenu(m[0],m[1],m[2],m[3])).join('')}</div><div class="card pad" style="margin-top:18px;border-radius:24px"><div class="grid3"><div><div class="tiny">Bonus Hari Ini</div><div class="amt num">${rp(bonus.total)}</div></div><div><div class="tiny">Trx Hari Ini</div><div class="amt num">${settledToday.length}</div></div><div><div class="tiny">Bulan Ini</div><div class="amt num">${loaded?rp(totalMonth):'Manual'}</div></div></div></div></div><button class="ks-bottom-transaction" onclick="openTransactionModal()"><i class="fas fa-cash-register"></i><span>Transaksi</span></button></section>`;
 };
 render=function(){
   if(!state.user)return showLogin();
@@ -5956,9 +5957,15 @@ window.toggleAdminHomeCard = (key) => {
   render();
 };
 
+window.toggleAdminHomeQuickPanel = () => {
+  state.adminHomeCardsPanelOpen = !(state.adminHomeCardsPanelOpen === true);
+  render();
+};
+
 const __baseRenderHomeDailyTargetPatch=renderHome;
 renderHome=function(){
   let html=__baseRenderHomeDailyTargetPatch();
+  if(state.adminHomeCardsPanelOpen!==true) return html;
   const card=renderAdminDailyTargetCard();
   const digiCard=(typeof adminDigiflazzBalanceCard==='function')?adminDigiflazzBalanceCard():'';
   const zidCard=(typeof adminZidStoreBalanceCard==='function')?adminZidStoreBalanceCard():'';
@@ -7452,7 +7459,7 @@ renderHome = function() {
   if (html.includes('<div class="ks-logo-box">')) {
     html = html.replace(
       '<div class="ks-logo-box">', 
-      '<div class="ks-logo-box" id="homeRefreshIcon" onclick="homeRefresh()" style="cursor:pointer;" title="Tap untuk refresh data">'
+      '<div class="ks-logo-box" id="homeRefreshIcon" onclick="event.stopPropagation();homeRefresh()" style="cursor:pointer;" title="Tap untuk refresh data">'
     );
   }
   
