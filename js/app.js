@@ -4978,7 +4978,40 @@ header=(title,subtitle)=>`<div class="ks-page-head"><button class="ks-page-back"
 showLogin=function(){
   $("tabs").classList.add("hide");
   $("fab").classList.add("hide");
-  $("view").innerHTML=`<section class="ks-login"><div class="ks-login-card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="chip"><i class="fas fa-shield-halved"></i> Admin</span>${themeButton()}</div><h1 class="ks-login-title">Admin Only</h1><div class="ks-login-sub">Koleksi Terbaik Untuk Muslimah Hebat</div><div class="form"><input id="loginUser" class="input" placeholder="Username admin" autocomplete="username"><input id="loginPin" class="input" type="password" inputmode="numeric" placeholder="PIN" autocomplete="current-password"><button class="btn primary full" onclick="login()"><i class="fas fa-unlock-keyhole"></i> Masuk</button></div></div></section>`;
+  const wavePath="M0,0 L390,0 L390,30 C376,20 356,22 344,44 C332,68 310,82 288,74 C266,66 260,34 242,30 C222,26 216,58 194,54 C174,50 166,22 146,28 C126,34 126,76 102,78 C78,80 68,42 46,38 C26,34 14,50 0,46 Z";
+  $("view").innerHTML=`<section class="ks-login ks-login-wave">
+    <div class="ks-wave-shell">
+      <div class="ks-wave-hero">
+        <div class="ks-wave-hero-inner">
+          <h1 class="ks-wave-title">Sign In</h1>
+        </div>
+        <svg class="ks-wave-svg" viewBox="0 0 390 92" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="currentColor" opacity="0.1" transform="translate(0,6)" d="${wavePath}"/>
+          <path fill="currentColor" d="${wavePath}"/>
+        </svg>
+      </div>
+      <div class="ks-wave-body">
+        <h2 class="ks-wave-welcome">Welcome Back!</h2>
+        <div class="ks-wave-sub">Admin Only &middot; Rocky Hijab</div>
+        <div class="ks-wave-form">
+          <label class="ks-wave-field" for="loginUser">
+            <svg class="ks-wave-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+            <input id="loginUser" class="ks-wave-input" placeholder="Username admin" autocomplete="username" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('loginPin')?.focus();}">
+          </label>
+          <label class="ks-wave-field" for="loginPin">
+            <svg class="ks-wave-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <input id="loginPin" class="ks-wave-input" type="password" inputmode="numeric" placeholder="PIN" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();login();}">
+            <button type="button" class="ks-wave-eye" aria-label="Lihat PIN" onclick="const i=document.getElementById('loginPin');if(!i)return;const s=i.type==='password';i.type=s?'text':'password';this.setAttribute('aria-label',s?'Sembunyikan PIN':'Lihat PIN');this.classList.toggle('is-open',s);">
+              <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.58 10.58a2 2 0 1 0 2.83 2.83"/><path d="M9.88 4.24A10.9 10.9 0 0 1 12 4c5 0 9.27 3.11 11 8-1 2.74-2.8 4.94-5.13 6.26"/><path d="M6.61 6.61A13.5 13.5 0 0 0 1 12c1.73 4.89 6 8 11 8 1.54 0 3-.3 4.35-.84"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+              <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </label>
+          <button type="button" class="ks-wave-submit" onclick="login()">Masuk</button>
+          <div class="ks-wave-note">Koleksi Terbaik Untuk Muslimah Hebat</div>
+        </div>
+      </div>
+    </div>
+  </section>`;
   syncThemeUi();
 };
 const KS_ARC_SVG_PATHS = {

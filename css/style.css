@@ -3578,3 +3578,177 @@ html:not([data-theme="dark"]) textarea.input:focus {
 .modal input[type="checkbox"]:not([style*="accent-color:"]) {
   accent-color: #18181b !important;
 }
+
+/* === WAVE DRIP LOGIN UI (Admin Only - Hitam Putih) === */
+html:not([data-theme="dark"]) .ks-login.ks-login-wave {
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  padding: 0 !important;
+  background: #f4f4f5 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: stretch !important;
+  overflow-y: auto !important;
+}
+.ks-wave-shell {
+  width: 100%;
+  max-width: 440px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+}
+.ks-wave-hero {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+}
+.ks-wave-hero-inner {
+  background: #18181b;
+  color: #ffffff;
+  min-height: 150px;
+  padding: max(46px, env(safe-area-inset-top, 36px)) 24px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ks-wave-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  line-height: 1.15;
+}
+.ks-wave-svg {
+  display: block;
+  width: 100%;
+  height: 82px;
+  margin-top: -1px;
+  color: #18181b;
+}
+.ks-wave-body {
+  flex: 1;
+  background: #ffffff;
+  padding: 26px 32px max(34px, env(safe-area-inset-bottom, 24px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ks-wave-welcome {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #18181b;
+  text-align: center;
+}
+.ks-wave-sub {
+  margin: 6px 0 34px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #71717a;
+  text-align: center;
+}
+.ks-wave-form {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ks-wave-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 2px;
+  border-bottom: 1.5px solid #d4d4d8;
+  background: transparent;
+  color: #71717a;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+.ks-wave-field:focus-within {
+  border-bottom-color: #18181b;
+  color: #18181b;
+}
+.ks-wave-ico {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+html:not([data-theme="dark"]) .ks-wave-field input.ks-wave-input,
+html:not([data-theme="dark"]) .ks-wave-field input.ks-wave-input:focus {
+  flex: 1 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  color: #09090b !important;
+  -webkit-text-fill-color: #09090b !important;
+}
+.ks-wave-field input.ks-wave-input::placeholder {
+  color: #a1a1aa !important;
+  font-weight: 400 !important;
+}
+.ks-wave-eye {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #71717a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.ks-wave-eye svg {
+  width: 18px;
+  height: 18px;
+}
+.ks-wave-eye .eye-on { display: none; }
+.ks-wave-eye.is-open .eye-off { display: none; }
+.ks-wave-eye.is-open .eye-on { display: block; color: #18181b; }
+.ks-wave-submit {
+  margin-top: 14px;
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 8px;
+  background: #18181b;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: opacity 0.12s ease, transform 0.08s ease;
+}
+.ks-wave-submit:active {
+  opacity: 0.88;
+  transform: scale(0.99);
+}
+.ks-wave-note {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 12px;
+  color: #a1a1aa;
+}
+@media (max-height: 520px) {
+  .ks-wave-hero-inner { min-height: 92px; padding-top: 22px; padding-bottom: 10px; }
+  .ks-wave-svg { height: 52px; }
+  .ks-wave-body { padding-top: 14px; }
+  .ks-wave-sub { margin-bottom: 18px; }
+}
