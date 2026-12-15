@@ -251,7 +251,7 @@ import { createClient as createSupabaseClient } from "https://cdn.jsdelivr.net/n
     const btnClassOn = isActive ? 'primary' : '';
     const btnClassOff = !isActive ? 'red' : '';
     
-    return `<div class="card pad" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:flex-start"><div class="grow"><div class="tiny" style="color:#0088cc"><i class="fab fa-telegram"></i> Telegram Notif (Kasir)</div><div class="title" style="margin-top:4px">Status: <span style="color:var(--${isActive?'success':'danger'})">${isActive ? 'Aktif' : 'Nonaktif'}</span></div><div class="meta">Pilih apakah aplikasi kasir akan mengirim notifikasi ke Bot Telegram Bos (<b>@rocky_hijab_bot</b>) saat ada transaksi baru, hapus transaksi, atau kembalian.</div></div><span class="chip ${isActive ? 'ok' : 'bad'}">${isActive ? 'ON' : 'OFF'}</span></div><div class="sep"></div><div class="grid2 mb"><button class="btn ${btnClassOn} full" onclick="saveTelegramNotifyMode(true)"><i class="fas fa-check"></i> Aktif</button><button class="btn ${btnClassOff} full" onclick="saveTelegramNotifyMode(false)"><i class="fas fa-xmark"></i> Nonaktif</button></div><button class="btn full" onclick="loadTelegramNotifySettings().then(render)"><i class="fas fa-rotate"></i> Refresh Status</button><div class="meta" style="margin-top:8px">Update: ${esc(updated)}${s.updatedByName ? ` - ${esc(s.updatedByName)}` : ''}</div></div>`;
+    return `<div class="card pad" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:flex-start"><div class="grow"><div class="tiny" style="color:#18181b"><i class="fab fa-telegram"></i> Telegram Notif (Kasir)</div><div class="title" style="margin-top:4px">Status: <span style="color:var(--${isActive?'success':'danger'})">${isActive ? 'Aktif' : 'Nonaktif'}</span></div><div class="meta">Pilih apakah aplikasi kasir akan mengirim notifikasi ke Bot Telegram Bos (<b>@rocky_hijab_bot</b>) saat ada transaksi baru, hapus transaksi, atau kembalian.</div></div><span class="chip ${isActive ? 'ok' : 'bad'}">${isActive ? 'ON' : 'OFF'}</span></div><div class="sep"></div><div class="grid2 mb"><button class="btn ${btnClassOn} full" onclick="saveTelegramNotifyMode(true)"><i class="fas fa-check"></i> Aktif</button><button class="btn ${btnClassOff} full" onclick="saveTelegramNotifyMode(false)"><i class="fas fa-xmark"></i> Nonaktif</button></div><button class="btn full" onclick="loadTelegramNotifySettings().then(render)"><i class="fas fa-rotate"></i> Refresh Status</button><div class="meta" style="margin-top:8px">Update: ${esc(updated)}${s.updatedByName ? ` - ${esc(s.updatedByName)}` : ''}</div></div>`;
   }
   
   window.loadTelegramNotifySettings = loadTelegramNotifySettings;
@@ -965,11 +965,11 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
   function adminDigitalPayChip(t={}){
     if(!isAdminPpobTx(t)&&!isAdminZidStoreTx(t))return"";
     const ch=String(t?.paymentChannel||"").toLowerCase(),pm=String(t?.paymentMethod||"").toLowerCase(),lbl=String(t?.paymentLabel||"").toLowerCase();
-    if(ch==="qris_barcode"||t?.qrisOrderId||lbl.includes("qris"))return`<span class="chip" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;padding:2px 6px;font-size:9px;font-weight:800;letter-spacing:0">QRIS</span>`;
-    if(ch==="edc"||pm==="transfer"||lbl.includes("edc"))return`<span class="chip" style="background:#ffedd5;color:#c2410c;border:1px solid #fed7aa;padding:2px 6px;font-size:9px;font-weight:800;letter-spacing:0">EDC</span>`;
-    return`<span class="chip" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;padding:2px 6px;font-size:9px;font-weight:800;letter-spacing:0">TUNAI</span>`;
+    if(ch==="qris_barcode"||t?.qrisOrderId||lbl.includes("qris"))return`<span class="chip" style="background:#f4f4f5;color:#18181b;border:1px solid #d4d4d8;padding:2px 6px;font-size:9px;font-weight:800;letter-spacing:0">QRIS</span>`;
+    if(ch==="edc"||pm==="transfer"||lbl.includes("edc"))return`<span class="chip" style="background:#f4f4f5;color:#18181b;border:1px solid #d4d4d8;padding:2px 6px;font-size:9px;font-weight:800;letter-spacing:0">EDC</span>`;
+    return`<span class="chip" style="background:#f4f4f5;color:#52525b;border:1px solid #d4d4d8;padding:2px 6px;font-size:9px;font-weight:800;letter-spacing:0">TUNAI</span>`;
   }
-  function txPaymentBadge(t={}){const stChip=adminDigitalStatusChip(t),payChip=adminDigitalPayChip(t);if(isAdminZidStoreTx(t)||isAdminPpobTx(t))return`<span class="chip" style="background:#2563eb;color:#fff;border:none;padding:3px 7px;font-size:9px;font-weight:800;text-transform:none;letter-spacing:0">PPOB</span>${payChip}${stChip}`;const method=txPaymentMethod(t),label=txPaymentLabel(t);return`<span class="chip ${method==="qris_transfer"?"warn":"ok"}" style="padding:3px 7px;font-size:9px;text-transform:none;letter-spacing:0">${esc(label)}</span>`}
+  function txPaymentBadge(t={}){const stChip=adminDigitalStatusChip(t),payChip=adminDigitalPayChip(t);if(isAdminZidStoreTx(t)||isAdminPpobTx(t))return`<span class="chip" style="background:#18181b;color:#fff;border:none;padding:3px 7px;font-size:9px;font-weight:800;text-transform:none;letter-spacing:0">PPOB</span>${payChip}${stChip}`;const method=txPaymentMethod(t),label=txPaymentLabel(t);return`<span class="chip ${method==="qris_transfer"?"warn":"ok"}" style="padding:3px 7px;font-size:9px;text-transform:none;letter-spacing:0">${esc(label)}</span>`}
   function receiptTextForTx(t){const kasir=t?.name||userName(t?.user)||state.user?.name||state.user?.username||"-",pay=txPaymentLabel(t);return`ROCKY HIJAB\n${receiptLine()}\nTanggal : ${dateId(String(t?.dateKey||dateKey()).slice(0,10))} ${txTimeLabel(t)}\nKasir   : ${kasir}\nProduk  : ${String(t?.note||"Transaksi").trim()}\n${receiptSummaryLine("Total Bayar",rp(t?.amount||0))}\n${receiptSummaryLine("Bayar",pay)}\n${receiptLine()}\nTerima kasih\n\n\n`}
   function receiptTextForTodayTransactions(){const items=[...todayTx()].filter(t=>!isAdminDigitalUnsettled(t)).sort((a,b)=>txTimeMs(a)-txTimeMs(b)),total=items.reduce((s,t)=>s+Number(t.amount||0),0),rows=items.map((t,i)=>`${String(i+1).padStart(2,"0")}. ${txTimeLabel(t)} - ${String(t.name||userName(t.user)||"-")}\n    ${String(t.note||"Transaksi").trim()}\n${receiptSummaryLine("Total Bayar",rp(t.amount),"    ")}\n${receiptSummaryLine("Bayar",txPaymentLabel(t),"    ")}`).join("\n\n");return`ROCKY HIJAB\nTRANSAKSI HARI INI\n${receiptLine()}\nTanggal : ${dateId(dateKey())}\nAdmin   : ${state.user?.name||state.user?.username||"-"}\nJumlah  : ${items.length} trx\n${receiptLine()}\n${rows}\n${receiptLine()}\n${receiptSummaryLine("TOTAL",rp(total))}\n${receiptLine()}\nTerima kasih\n\n\n`}
   function openReceiptPreview(text,title="Struk Transaksi"){receiptPreviewText=String(text||"");receiptPreviewTitle=String(title||"Struk Transaksi");const body=`<div class="meta">Preview struk dulu. Bisa dibagikan atau langsung cetak ke printer Android.</div><div class="receipt-preview-box"><pre class="receipt-preview-text">${esc(receiptPreviewText)}</pre></div><div class="receipt-modal-actions"><button class="btn" onclick="shareReceiptText()"><i class="fas fa-share-nodes"></i> Bagikan</button><button class="btn primary" onclick="nativePrintReceiptText()"><i class="fas fa-print"></i> Cetak</button></div>`;openDynamicSheet("receiptPreviewModal",title,"Preview struk",body)}
@@ -1057,9 +1057,9 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     const zidMenuOn = ADMIN_ZIDSTORE_MENU_ITEMS.filter(it => zidMenuMap[it.key]).length;
     const isOpen = Boolean(state.adminHomeCardOpen?.zid);
     if (!isOpen) {
-      return `<div class="card pad mb" onclick="toggleAdminHomeCard('zid')" style="background:#eef2ff;border:1.5px solid #a5b4fc;border-radius:16px;margin:8px 0;padding:10px 13px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:34px;height:34px;border-radius:10px;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-store" style="font-size:15px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:9.5px;color:#312e81;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO ZIDSTORE (PPOB &amp; AKRAB)</div><div class="val num" style="font-size:15px;font-weight:900;color:#3730a3;line-height:1.15;margin-top:1px;">${rp(deposit)}</div></div></div><span class="chip" style="background:#fff;border:1px solid #a5b4fc;color:#4f46e5;font-size:10px;font-weight:800;padding:4px 9px;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">Buka <i class="fas fa-chevron-down"></i></span></div>`;
+      return `<div class="card pad mb" onclick="toggleAdminHomeCard('zid')" style="background:#f4f4f5;border:1.5px solid #d4d4d8;border-radius:16px;margin:8px 0;padding:10px 13px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:34px;height:34px;border-radius:10px;background:#18181b;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-store" style="font-size:15px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:9.5px;color:#18181b;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO ZIDSTORE (PPOB &amp; AKRAB)</div><div class="val num" style="font-size:15px;font-weight:900;color:#18181b;line-height:1.15;margin-top:1px;">${rp(deposit)}</div></div></div><span class="chip" style="background:#fff;border:1px solid #d4d4d8;color:#18181b;font-size:10px;font-weight:800;padding:4px 9px;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">Buka <i class="fas fa-chevron-down"></i></span></div>`;
     }
-    return `<div class="card pad mb" style="background:#eef2ff;border:1.5px solid #a5b4fc;border-radius:18px;margin:8px 0;padding:12px 13px;"><div onclick="toggleAdminHomeCard('zid')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:40px;height:40px;border-radius:12px;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 8px rgba(79,70,229,0.28);"><i class="fas fa-store" style="font-size:17px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:10px;color:#312e81;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO ZIDSTORE (PPOB &amp; AKRAB)</div><div class="val num" id="homeZidBalance" style="font-size:20px;font-weight:900;color:#3730a3;line-height:1.15;margin-top:2px;">${rp(deposit)}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:10px;"><span id="homeZidTime" style="color:#4f46e5;font-weight:600;">Update: ${timeStr}</span><span style="color:#a5b4fc;">&bull;</span><span style="font-weight:800;color:#312e81;font-family:monospace;">@${esc(uname)}</span></div></div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;"><span class="chip" style="background:#fff;border:1px solid #a5b4fc;color:#4f46e5;font-size:9.5px;font-weight:800;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;">Tutup <i class="fas fa-chevron-up"></i></span><button id="btnCheckHomeZid" type="button" class="btn" style="background:#4f46e5;color:#fff;border-radius:11px;font-weight:800;font-size:11px;padding:7px 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;" onclick="event.stopPropagation(); fetchZidStoreBalance()"><i class="fas fa-rotate"></i> Cek Saldo</button></div></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed #a5b4fc;"><button type="button" class="btn" style="background:#fff;border:1px solid #a5b4fc;color:#4f46e5;border-radius:10px;font-weight:800;font-size:10.5px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openZidStoreAccessModal()"><i class="fas fa-key"></i> Akses</button><button type="button" class="btn" style="background:#e0e7ff;border:1px solid #818cf8;color:#3730a3;border-radius:10px;font-weight:800;font-size:10.5px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openDigitalMenuModal('zidstore')"><i class="fas fa-sliders"></i> Menu (${zidMenuOn}/${ADMIN_ZIDSTORE_MENU_ITEMS.length})</button><button type="button" class="btn" style="background:#fff;border:1px solid #a5b4fc;color:#312e81;border-radius:10px;font-weight:800;font-size:10.5px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openZidStorePriceModal()"><i class="fas fa-tags"></i> Harga</button></div></div>`;
+    return `<div class="card pad mb" style="background:#f4f4f5;border:1.5px solid #d4d4d8;border-radius:18px;margin:8px 0;padding:12px 13px;"><div onclick="toggleAdminHomeCard('zid')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:40px;height:40px;border-radius:12px;background:#18181b;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 8px rgba(79,70,229,0.28);"><i class="fas fa-store" style="font-size:17px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:10px;color:#18181b;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO ZIDSTORE (PPOB &amp; AKRAB)</div><div class="val num" id="homeZidBalance" style="font-size:20px;font-weight:900;color:#18181b;line-height:1.15;margin-top:2px;">${rp(deposit)}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:10px;"><span id="homeZidTime" style="color:#18181b;font-weight:600;">Update: ${timeStr}</span><span style="color:#d4d4d8;">&bull;</span><span style="font-weight:800;color:#18181b;font-family:monospace;">@${esc(uname)}</span></div></div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;"><span class="chip" style="background:#fff;border:1px solid #d4d4d8;color:#18181b;font-size:9.5px;font-weight:800;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;">Tutup <i class="fas fa-chevron-up"></i></span><button id="btnCheckHomeZid" type="button" class="btn" style="background:#18181b;color:#fff;border-radius:11px;font-weight:800;font-size:11px;padding:7px 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;" onclick="event.stopPropagation(); fetchZidStoreBalance()"><i class="fas fa-rotate"></i> Cek Saldo</button></div></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed #d4d4d8;"><button type="button" class="btn" style="background:#fff;border:1px solid #d4d4d8;color:#18181b;border-radius:10px;font-weight:800;font-size:10.5px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openZidStoreAccessModal()"><i class="fas fa-key"></i> Akses</button><button type="button" class="btn" style="background:#f4f4f5;border:1px solid #d4d4d8;color:#18181b;border-radius:10px;font-weight:800;font-size:10.5px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openDigitalMenuModal('zidstore')"><i class="fas fa-sliders"></i> Menu (${zidMenuOn}/${ADMIN_ZIDSTORE_MENU_ITEMS.length})</button><button type="button" class="btn" style="background:#fff;border:1px solid #d4d4d8;color:#18181b;border-radius:10px;font-weight:800;font-size:10.5px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openZidStorePriceModal()"><i class="fas fa-tags"></i> Harga</button></div></div>`;
   }
   let homeDigiIpsExpanded = false;
   function parseDigiIpTokens(rawIp) {
@@ -1074,17 +1074,17 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
   function renderHomeDigiIpChipsHtml(rawIp) {
     const list = parseDigiIpTokens(rawIp);
     if (!list.length) {
-      return `<span style="font-size:10px;font-weight:700;color:#64748b;display:inline-flex;align-items:center;gap:4px;"><i class="fas fa-network-wired" style="color:#1d4ed8;"></i> Belum diset</span>`;
+      return `<span style="font-size:10px;font-weight:700;color:#52525b;display:inline-flex;align-items:center;gap:4px;"><i class="fas fa-network-wired" style="color:#18181b;"></i> Belum diset</span>`;
     }
     const maxPreview = 2;
     const shown = homeDigiIpsExpanded ? list : list.slice(0, maxPreview);
     const hiddenCount = list.length - shown.length;
-    const pillStyle = "display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;font-family:monospace;color:#1d4ed8;background:#fff;border:1px solid #bfdbfe;border-radius:7px;padding:2px 7px;line-height:1.3;max-width:100%;overflow-wrap:anywhere;";
+    const pillStyle = "display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;font-family:monospace;color:#18181b;background:#fff;border:1px solid #d4d4d8;border-radius:7px;padding:2px 7px;line-height:1.3;max-width:100%;overflow-wrap:anywhere;";
     const pills = shown.map((ip, idx) =>
-      `<span style="${pillStyle}">${idx === 0 ? '<i class="fas fa-network-wired" style="font-size:9px;color:#2563eb;flex-shrink:0;"></i>' : ''}<span>${esc(ip)}</span></span>`
+      `<span style="${pillStyle}">${idx === 0 ? '<i class="fas fa-network-wired" style="font-size:9px;color:#18181b;flex-shrink:0;"></i>' : ''}<span>${esc(ip)}</span></span>`
     ).join("");
     const toggleBtn = list.length > maxPreview
-      ? `<button type="button" onclick="event.stopPropagation(); toggleHomeDigiIpExpand()" style="font-size:10px;font-weight:800;color:#065f46;background:#dcfce7;border:1px solid #86efac;border-radius:7px;padding:2px 7px;cursor:pointer;line-height:1.3;">${homeDigiIpsExpanded ? 'Ringkas' : `+${hiddenCount} IP`}</button>`
+      ? `<button type="button" onclick="event.stopPropagation(); toggleHomeDigiIpExpand()" style="font-size:10px;font-weight:800;color:#18181b;background:#f4f4f5;border:1px solid #d4d4d8;border-radius:7px;padding:2px 7px;cursor:pointer;line-height:1.3;">${homeDigiIpsExpanded ? 'Ringkas' : `+${hiddenCount} IP`}</button>`
       : "";
     return pills + toggleBtn;
   }
@@ -1107,9 +1107,9 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     const ppobMenuOn = ADMIN_PPOB_MENU_ITEMS.filter(it => ppobMenuMap[it.key]).length;
     const isOpen = Boolean(state.adminHomeCardOpen?.digi);
     if (!isOpen) {
-      return `<div class="card pad mb" onclick="toggleAdminHomeCard('digi')" style="background:#ecfdf5;border:1.5px solid #86efac;border-radius:16px;margin:8px 0;padding:10px 13px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:34px;height:34px;border-radius:10px;background:#059669;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-wallet" style="font-size:15px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:9.5px;color:#065f46;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO DIGIFLAZZ (PPOB)</div><div class="val num" style="font-size:15px;font-weight:900;color:#047857;line-height:1.15;margin-top:1px;">${rp(deposit)}</div></div></div><span class="chip" style="background:#fff;border:1px solid #86efac;color:#059669;font-size:10px;font-weight:800;padding:4px 9px;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">Buka <i class="fas fa-chevron-down"></i></span></div>`;
+      return `<div class="card pad mb" onclick="toggleAdminHomeCard('digi')" style="background:#f4f4f5;border:1.5px solid #d4d4d8;border-radius:16px;margin:8px 0;padding:10px 13px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:34px;height:34px;border-radius:10px;background:#18181b;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-wallet" style="font-size:15px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:9.5px;color:#18181b;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO DIGIFLAZZ (PPOB)</div><div class="val num" style="font-size:15px;font-weight:900;color:#18181b;line-height:1.15;margin-top:1px;">${rp(deposit)}</div></div></div><span class="chip" style="background:#fff;border:1px solid #d4d4d8;color:#18181b;font-size:10px;font-weight:800;padding:4px 9px;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">Buka <i class="fas fa-chevron-down"></i></span></div>`;
     }
-    return `<div class="card pad mb" style="background:#ecfdf5;border:1.5px solid #86efac;border-radius:18px;margin:8px 0;padding:12px 13px;"><div onclick="toggleAdminHomeCard('digi')" style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;cursor:pointer;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:40px;height:40px;border-radius:12px;background:#059669;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 8px rgba(5,150,105,0.28);"><i class="fas fa-wallet" style="font-size:18px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:10px;color:#065f46;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO DIGIFLAZZ (PPOB)</div><div class="val num" id="homeDigiBalance" style="font-size:20px;font-weight:900;color:#047857;line-height:1.15;margin-top:2px;">${rp(deposit)}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:10px;"><span id="homeDigiTime" style="color:#059669;font-weight:600;">Update: ${timeStr}</span></div></div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;"><span class="chip" style="background:#fff;border:1px solid #86efac;color:#059669;font-size:9.5px;font-weight:800;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;">Tutup <i class="fas fa-chevron-up"></i></span><button id="btnCheckHomeDigi" type="button" class="btn" style="background:#059669;color:#fff;border-radius:11px;font-weight:800;font-size:11px;padding:7px 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;" onclick="event.stopPropagation(); fetchDigiflazzBalance()"><i class="fas fa-rotate"></i> Cek Saldo</button></div></div><div id="homeDigiIp" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;">${renderHomeDigiIpChipsHtml(activeIp)}</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px;padding-top:9px;border-top:1px dashed #86efac;"><button type="button" class="btn" style="background:#fff;border:1px solid #86efac;color:#059669;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openPpobAccessModal()"><i class="fas fa-bolt"></i> Akses</button><button type="button" class="btn" style="background:#dcfce7;border:1px solid #4ade80;color:#065f46;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openDigitalMenuModal('ppob')"><i class="fas fa-sliders"></i> Menu (${ppobMenuOn}/${ADMIN_PPOB_MENU_ITEMS.length})</button><button type="button" class="btn" style="background:#fff;border:1px solid #86efac;color:#065f46;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openPpobPriceModal()"><i class="fas fa-tags"></i> Harga</button><button type="button" class="btn" style="background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openPpobIpModal()"><i class="fas fa-network-wired"></i> Setting IP</button></div></div>`;
+    return `<div class="card pad mb" style="background:#f4f4f5;border:1.5px solid #d4d4d8;border-radius:18px;margin:8px 0;padding:12px 13px;"><div onclick="toggleAdminHomeCard('digi')" style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;cursor:pointer;"><div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;"><div style="width:40px;height:40px;border-radius:12px;background:#18181b;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 3px 8px rgba(5,150,105,0.28);"><i class="fas fa-wallet" style="font-size:18px;"></i></div><div style="min-width:0;flex:1;"><div style="font-size:10px;color:#18181b;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">SALDO DIGIFLAZZ (PPOB)</div><div class="val num" id="homeDigiBalance" style="font-size:20px;font-weight:900;color:#18181b;line-height:1.15;margin-top:2px;">${rp(deposit)}</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:10px;"><span id="homeDigiTime" style="color:#18181b;font-weight:600;">Update: ${timeStr}</span></div></div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;"><span class="chip" style="background:#fff;border:1px solid #d4d4d8;color:#18181b;font-size:9.5px;font-weight:800;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;">Tutup <i class="fas fa-chevron-up"></i></span><button id="btnCheckHomeDigi" type="button" class="btn" style="background:#18181b;color:#fff;border-radius:11px;font-weight:800;font-size:11px;padding:7px 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;" onclick="event.stopPropagation(); fetchDigiflazzBalance()"><i class="fas fa-rotate"></i> Cek Saldo</button></div></div><div id="homeDigiIp" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;">${renderHomeDigiIpChipsHtml(activeIp)}</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px;padding-top:9px;border-top:1px dashed #d4d4d8;"><button type="button" class="btn" style="background:#fff;border:1px solid #d4d4d8;color:#18181b;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openPpobAccessModal()"><i class="fas fa-bolt"></i> Akses</button><button type="button" class="btn" style="background:#f4f4f5;border:1px solid #d4d4d8;color:#18181b;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openDigitalMenuModal('ppob')"><i class="fas fa-sliders"></i> Menu (${ppobMenuOn}/${ADMIN_PPOB_MENU_ITEMS.length})</button><button type="button" class="btn" style="background:#fff;border:1px solid #d4d4d8;color:#18181b;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openPpobPriceModal()"><i class="fas fa-tags"></i> Harga</button><button type="button" class="btn" style="background:#f4f4f5;border:1px solid #d4d4d8;color:#18181b;border-radius:10px;font-weight:800;font-size:11px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;" onclick="event.stopPropagation(); openPpobIpModal()"><i class="fas fa-network-wired"></i> Setting IP</button></div></div>`;
   }
 function isTxAfterLatestWithdrawal(t){
   const dk=String(t.dateKey||"").slice(0,10);
@@ -1130,13 +1130,13 @@ function isTxAfterLatestWithdrawal(t){
   if(latestMs===0)return false;
   return Number(t.createdAtMs||t.updatedAtMs||0)>latestMs;
 }
-function renderTxList(list,withActions=true){if(!list.length)return`<div class="empty">Belum ada transaksi</div>`;return`<div class="list">${list.map(t=>`<div class="item" ${isTxAfterLatestWithdrawal(t)?'style="border:1px solid #ff4d4d !important;box-shadow:0 0 5px rgba(255,77,77,0.2) !important;"':''}><div class="ico"><i class="fas fa-receipt"></i></div><div class="grow"><div class="name">${esc(t.note||"Transaksi")}</div><div class="meta">${esc(t.name||userName(t.user))} - ${txTimeLabel(t)} - ${txPaymentLabel(t)}</div><div style="margin-top:5px">${txPaymentBadge(t)}</div></div><div class="right"><div class="amt num">${rp(t.amount)}</div>${withActions?`<div class="miniBtns" style="margin-top:6px"><button class="btn green" onclick="printReceiptFromTx('${esc(t.id)}')" title="Cetak"><i class="fas fa-print"></i></button><button class="btn" onclick="editTransaction('${esc(t.id)}')" title="Edit"><i class="fas fa-pen"></i></button><button class="btn red" onclick="deleteTransaction('${esc(t.id)}')" title="Hapus"><i class="fas fa-trash"></i></button></div>`:""}</div></div>`).join("")}</div>`}function renderTrx(){
+function renderTxList(list,withActions=true){if(!list.length)return`<div class="empty">Belum ada transaksi</div>`;return`<div class="list">${list.map(t=>`<div class="item" ${isTxAfterLatestWithdrawal(t)?'style="border:1.5px solid #18181b !important;box-shadow:none !important;"':''}><div class="ico"><i class="fas fa-receipt"></i></div><div class="grow"><div class="name">${esc(t.note||"Transaksi")}</div><div class="meta">${esc(t.name||userName(t.user))} - ${txTimeLabel(t)} - ${txPaymentLabel(t)}</div><div style="margin-top:5px">${txPaymentBadge(t)}</div></div><div class="right"><div class="amt num">${rp(t.amount)}</div>${withActions?`<div class="miniBtns" style="margin-top:6px"><button class="btn green" onclick="printReceiptFromTx('${esc(t.id)}')" title="Cetak"><i class="fas fa-print"></i></button><button class="btn" onclick="editTransaction('${esc(t.id)}')" title="Edit"><i class="fas fa-pen"></i></button><button class="btn red" onclick="deleteTransaction('${esc(t.id)}')" title="Hapus"><i class="fas fa-trash"></i></button></div>`:""}</div></div>`).join("")}</div>`}function renderTrx(){
   const list=todayTx(),total=list.reduce((s,t)=>s+Number(t.amount||0),0);
   const ppobList=list.filter(t=>t.isPpob===true||t.type==='ppob'||t.category==='ppob');
   const ppobOmset=ppobList.reduce((s,t)=>s+Number(t.amount||t.price_sell||0),0);
   const ppobModal=ppobList.reduce((s,t)=>s+Number(t.price_modal||0),0);
   const ppobProfit=ppobList.reduce((s,t)=>s+Number(t.profit||Math.max(0,(t.amount||t.price_sell||0)-(t.price_modal||0))),0);
-  const ppobCard=ppobList.length?`<div class="card pad mb" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:16px;"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:30px;height:30px;border-radius:8px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-bolt"></i></div><div><div style="font-weight:800;font-size:13px;color:#166534;">PRODUK DIGITAL (PPOB) HARI INI</div><div class="meta" style="font-size:11px;">${ppobList.length} transaksi • Non-bonus staf</div></div></div><span class="chip ok" style="font-size:10px;">Laba Bersih</span></div><div class="grid3" style="gap:8px;text-align:center;"><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Omzet PPOB</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">${rp(ppobOmset)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Modal Digiflazz</div><div class="amt num" style="font-size:13.5px;color:#dc2626;">${rp(ppobModal)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#16a34a;font-weight:900;">${rp(ppobProfit)}</div></div></div></div>`:"";
+  const ppobCard=ppobList.length?`<div class="card pad mb" style="background:#f4f4f5;border:1.5px solid #d4d4d8;border-radius:16px;"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:30px;height:30px;border-radius:8px;background:#18181b;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-bolt"></i></div><div><div style="font-weight:800;font-size:13px;color:#18181b;">PRODUK DIGITAL (PPOB) HARI INI</div><div class="meta" style="font-size:11px;">${ppobList.length} transaksi • Non-bonus staf</div></div></div><span class="chip ok" style="font-size:10px;">Laba Bersih</span></div><div class="grid3" style="gap:8px;text-align:center;"><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;"><div class="tiny" style="color:var(--muted);">Omzet PPOB</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">${rp(ppobOmset)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;"><div class="tiny" style="color:var(--muted);">Modal Digiflazz</div><div class="amt num" style="font-size:13.5px;color:#18181b;">${rp(ppobModal)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#18181b;font-weight:900;">${rp(ppobProfit)}</div></div></div></div>`:"";
   const printAll=list.length?`<div class="card pad mb trx-print-card"><button class="btn primary full" onclick="printTodayTransactions()"><i class="fas fa-print"></i> Cetak Semua Transaksi Hari Ini</button><div class="meta" style="margin-top:6px">Cetak ${list.length} transaksi hari ini dalam 1 struk.</div></div>`:"";
   return`<div class="wrap">${header("Transaksi","Riwayat hari ini - cetak simpan batal")}<div class="card pad mb"><div class="grid2"><div><div class="tiny">Total Hari Ini</div><div class="amt num">${rp(total)}</div></div><div><div class="tiny">Jumlah Data</div><div class="amt num">${list.length}</div></div></div></div>${ppobCard}${printAll}${renderTxList(list,true)}</div>`
 };
@@ -1222,15 +1222,15 @@ function monthlyStaffPayrollRows(){if(!state.monthlyLoaded)return[];const mk=mon
     const pending = pendingBonusWithdrawalRows();
     if (!pending.length) return "";
     return `
-      <div class="card pad mb" style="background:linear-gradient(135deg, #fef3c7, #fffbeb);border:1.5px solid #f59e0b;cursor:pointer;margin-bottom:12px;" onclick="go('bonus')">
+      <div class="card pad mb" style="background:#f4f4f5;border:1.5px solid #18181b;cursor:pointer;margin-bottom:12px;" onclick="go('bonus')">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div style="display:flex;align-items:center;gap:10px;">
-            <div style="width:42px;height:42px;border-radius:12px;background:#fde68a;display:flex;align-items:center;justify-content:center;color:#b45309;font-size:20px;flex-shrink:0;">
+            <div style="width:42px;height:42px;border-radius:12px;background:#d4d4d8;display:flex;align-items:center;justify-content:center;color:#18181b;font-size:20px;flex-shrink:0;">
               <i class="fas fa-bell"></i>
             </div>
             <div>
-              <div style="font-size:13.5px;font-weight:900;color:#92400e;">PERMINTAAN WITHDRAW BONUS</div>
-              <div style="font-size:11.5px;color:#b45309;"><b>${pending.length} staf</b> menunggu persetujuan ambil uang laci</div>
+              <div style="font-size:13.5px;font-weight:900;color:#18181b;">PERMINTAAN WITHDRAW BONUS</div>
+              <div style="font-size:11.5px;color:#18181b;"><b>${pending.length} staf</b> menunggu persetujuan ambil uang laci</div>
             </div>
           </div>
           <span class="chip warn" style="font-weight:900;font-size:11px;padding:4px 10px;">Review Sekarang &rsaquo;</span>
@@ -1258,24 +1258,24 @@ function monthlyStaffPayrollRows(){if(!state.monthlyLoaded)return[];const mk=mon
       const laciAman = sisaLaciSetelah >= 500000;
 
       return `
-        <div class="item" style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:14px;padding:12px 14px;margin-bottom:8px;">
-          <div class="ico" style="background:#fde68a;color:#b45309;font-size:18px;">
+        <div class="item" style="background:#f4f4f5;border:1.5px solid #d4d4d8;border-radius:14px;padding:12px 14px;margin-bottom:8px;">
+          <div class="ico" style="background:#d4d4d8;color:#18181b;font-size:18px;">
             <i class="fas fa-hand-holding-dollar"></i>
           </div>
           <div class="grow" style="min-width:0;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span style="font-size:14px;font-weight:900;color:#0f172a;">${esc(name)}</span>
+              <span style="font-size:14px;font-weight:900;color:#18181b;">${esc(name)}</span>
               <span style="font-size:11px;color:var(--muted);">@${esc(username)}</span>
               <span class="chip warn" style="font-size:9.5px;padding:2px 6px;">Menunggu ACC</span>
             </div>
-            <div style="font-size:11.5px;color:#78350f;margin-top:3px;">Catatan: <i>${esc(note)}</i></div>
+            <div style="font-size:11.5px;color:#18181b;margin-top:3px;">Catatan: <i>${esc(note)}</i></div>
             <div style="font-size:11px;color:var(--muted);margin-top:4px;display:flex;gap:12px;flex-wrap:wrap;">
               <span>Laci Sekarang: <b>${rp(currentCashFisik)}</b></span>
-              <span>Sisa Laci: <b style="color:${laciAman ? '#15803d' : '#dc2626'}">${rp(sisaLaciSetelah)}</b> ${laciAman ? '(Aman ≥ 500rb)' : '(Di bawah 500rb)'}</span>
+              <span>Sisa Laci: <b style="color:${laciAman ? '#18181b' : '#18181b'}">${rp(sisaLaciSetelah)}</b> ${laciAman ? '(Aman ≥ 500rb)' : '(Di bawah 500rb)'}</span>
             </div>
           </div>
           <div class="right" style="text-align:right;flex-shrink:0;">
-            <div class="amt num" style="color:#b45309;font-size:17px;font-weight:950;">Rp ${rp(raw)}</div>
+            <div class="amt num" style="color:#18181b;font-size:17px;font-weight:950;">Rp ${rp(raw)}</div>
             <div style="display:flex;gap:6px;margin-top:8px;justify-content:flex-end;">
               <button class="btn green" style="padding:6px 12px;font-size:12px;font-weight:850;border-radius:10px;" onclick="adminApproveBonusWithdrawal('${id}')" title="Setujui Permintaan">
                 <i class="fas fa-check"></i> ACC
@@ -1290,13 +1290,13 @@ function monthlyStaffPayrollRows(){if(!state.monthlyLoaded)return[];const mk=mon
     }).join("");
 
     return `
-      <div class="card pad mb" style="border:2px solid #f59e0b;background:#fffdf5;box-shadow:0 4px 16px rgba(245,158,11,0.15);margin-bottom:12px;">
+      <div class="card pad mb" style="border:2px solid #18181b;background:#fffdf5;box-shadow:0 4px 16px rgba(245,158,11,0.15);margin-bottom:12px;">
         <div class="row" style="justify-content:space-between;align-items:flex-start">
           <div>
-            <div class="title" style="color:#92400e;display:flex;align-items:center;gap:6px;">
-              <i class="fas fa-bell" style="color:#d97706"></i> Permintaan Withdraw Bonus (Menunggu ACC)
+            <div class="title" style="color:#18181b;display:flex;align-items:center;gap:6px;">
+              <i class="fas fa-bell" style="color:#18181b"></i> Permintaan Withdraw Bonus (Menunggu ACC)
             </div>
-            <div class="meta" style="color:#b45309;">Staf mengajukan ambil uang laci dan belum mengambil uangnya sebelum di-ACC.</div>
+            <div class="meta" style="color:#18181b;">Staf mengajukan ambil uang laci dan belum mengambil uangnya sebelum di-ACC.</div>
           </div>
           <span class="chip warn" style="font-weight:900;">${pending.length} Permintaan</span>
         </div>
@@ -1681,14 +1681,14 @@ function monthlyStaffPayrollRows(){if(!state.monthlyLoaded)return[];const mk=mon
   function renderUniversalWithdrawalBonusCard() {
     const isWdEnabled = state.bonusSettings?.withdrawalBonusEnabled !== false;
     return `
-      <div class="card pad mb" style="border:1.5px solid ${isWdEnabled ? 'var(--line)' : '#fca5a5'};background:${isWdEnabled ? 'var(--card)' : '#fff5f5'};">
+      <div class="card pad mb" style="border:1.5px solid ${isWdEnabled ? 'var(--line)' : '#d4d4d8'};background:${isWdEnabled ? 'var(--card)' : '#fff5f5'};">
         <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px;">
           <div class="grow">
-            <div class="title" style="display:flex;align-items:center;gap:6px;color:${isWdEnabled ? 'var(--text)' : '#991b1b'};">
-              <i class="fas fa-hand-holding-dollar" style="color:${isWdEnabled ? 'var(--success)' : '#dc2626'}"></i>
+            <div class="title" style="display:flex;align-items:center;gap:6px;color:${isWdEnabled ? 'var(--text)' : '#18181b'};">
+              <i class="fas fa-hand-holding-dollar" style="color:${isWdEnabled ? 'var(--success)' : '#18181b'}"></i>
               Tombol Withdraw Bonus Kasir
             </div>
-            <div class="meta" style="margin-top:3px;color:${isWdEnabled ? 'var(--muted)' : '#7f1d1d'};">
+            <div class="meta" style="margin-top:3px;color:${isWdEnabled ? 'var(--muted)' : '#18181b'};">
               Kontrol universal untuk memunculkan / menyembunyikan tombol penarikan bonus di aplikasi kasir staf.
             </div>
           </div>
@@ -1776,12 +1776,12 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
   window.resetUserDevice=async(username)=>{const safeUsername=cleanUser(username);if(!safeUsername)return toast("Pilih user dulu!",true);const user=userBy(safeUsername);if(!user)return toast("User tidak ditemukan!",true);if(userDeviceExempt(user))return toast("Karyawan harian bebas login di perangkat mana saja");if(!userDeviceLocked(user))return toast("Device user ini belum terkunci");const pin=await askPin(`Reset device untuk ${user.name||safeUsername} (@${safeUsername})?\n\nSetelah direset, session staff di HP lama akan otomatis keluar, lalu staff bisa login ulang di perangkat barunya.\n\nMasukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) return;setBusy(true);try{const payload={deviceId:"",deviceLocked:false,deviceUser:"",deviceApp:"",deviceLabel:"",deviceUserAgent:"",devicePlatform:"",deviceLockedAt:null,deviceLockedAtMs:0,deviceLastLoginAt:null,deviceLastLoginAtMs:0,deviceResetAt:serverTimestamp(),deviceResetAtMs:Date.now(),deviceResetBy:state.user.username,deviceResetByName:state.user.name||state.user.username};await setDoc(doc(db,"users",safeUsername),payload,{merge:true});localMerge("users",safeUsername,payload);finishLocalWrite();closeModal("userModal");render();toast("✓ Device user direset")}catch(e){console.error(e);toast("Gagal reset device user",true)}finally{setBusy(false)}};
   function renderTeam(){
     const list = state.users.slice().sort((a,b) => (String(a.name||"").trim()||a.username).localeCompare(String(b.name||"").trim()||b.username));
-    return `<div class="wrap">${header("User","Manajemen user simple")}<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"><button class="btn primary full" onclick="openUserModal()">Tambah User</button><button class="btn full" style="background:linear-gradient(135deg,#059669,#0f766e);color:#fff;border-radius:12px;font-weight:800;display:flex;align-items:center;justify-content:center;" onclick="openRamadhanAccessModal()">Kelola Mode Ramadhan (Multi-Trx + QR DeX)</button><button class="btn full" style="background:#ea580c;color:#fff;border-radius:12px;font-weight:800;display:flex;align-items:center;justify-content:center;" onclick="openFastCashierAccessModal()">Kelola Akses Kasir Cepat (Toko Ramai)</button><button class="btn full" style="background:#0284c7;color:#fff;border-radius:12px;font-weight:800;display:flex;align-items:center;justify-content:center;" onclick="openQrisAccessModal()">Kelola Akses QRIS Kasir</button></div><div class="list">${list.map(u => {
+    return `<div class="wrap">${header("User","Manajemen user simple")}<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"><button class="btn primary full" onclick="openUserModal()">Tambah User</button><button class="btn full" style="background:#18181b;color:#fff;border-radius:12px;font-weight:800;display:flex;align-items:center;justify-content:center;" onclick="openRamadhanAccessModal()">Kelola Mode Ramadhan (Multi-Trx + QR DeX)</button><button class="btn full" style="background:#18181b;color:#fff;border-radius:12px;font-weight:800;display:flex;align-items:center;justify-content:center;" onclick="openFastCashierAccessModal()">Kelola Akses Kasir Cepat (Toko Ramai)</button><button class="btn full" style="background:#18181b;color:#fff;border-radius:12px;font-weight:800;display:flex;align-items:center;justify-content:center;" onclick="openQrisAccessModal()">Kelola Akses QRIS Kasir</button></div><div class="list">${list.map(u => {
       const displayName = String(u.name || "").trim() || u.username;
       const roleLabel = `${esc(u.role||"staff")}${isDummyUser(u) ? " • TRIAL" : ""}`;
-      return `<div class="item user-card"><div class="user-card-head"><div class="ico"><i class="fas fa-user"></i></div><div class="grow"><div class="name">${esc(displayName)}</div><div class="meta user-meta"><span class="user-meta-role">@${esc(u.username)} &bull; ${roleLabel}</span>${u.lastPublicIp ? `<span class="user-ip">IP: ${esc(u.lastPublicIp)}</span>` : ""}</div></div><div class="user-actions"><button class="btn" onclick="editUser('${esc(u.username)}')"><i class="fas fa-pen"></i></button></div></div><div class="user-chips"><span class="chip ${isActive(u)?"ok":"bad"}">${isActive(u)?"Aktif":"Off"}</span>${isDummyUser(u) ? `<span class="chip warn">Dummy</span>` : ""}${(u.ramadhanAccess&&String(u.role||"staff").toLowerCase()==="staff") ? `<span class="chip" style="background:rgba(5,150,105,0.16);color:#047857;font-weight:800;border:1px solid rgba(5,150,105,0.35);">RAMADHAN</span>` : ""}${u.fastCashierAccess ? `<span class="chip" style="background:rgba(234,88,12,0.15);color:#ea580c;font-weight:800;border:1px solid rgba(234,88,12,0.3);">CEPAT</span>` : ""}${u.qrisAccess ? `<span class="chip" style="background:rgba(2,132,199,0.15);color:#0284c7;font-weight:800;border:1px solid rgba(2,132,199,0.3);">QRIS</span>` : ""}${u.ppobAccess ? `<span class="chip" style="background:rgba(5,150,105,0.15);color:#059669;font-weight:800;border:1px solid rgba(5,150,105,0.3);">PPOB</span>` : ""}${u.zidstoreAccess ? `<span class="chip" style="background:rgba(79,70,229,0.15);color:#4f46e5;font-weight:800;border:1px solid rgba(79,70,229,0.3);">ZIDSTORE</span>` : ""}</div></div>`;
+      return `<div class="item user-card"><div class="user-card-head"><div class="ico"><i class="fas fa-user"></i></div><div class="grow"><div class="name">${esc(displayName)}</div><div class="meta user-meta"><span class="user-meta-role">@${esc(u.username)} &bull; ${roleLabel}</span>${u.lastPublicIp ? `<span class="user-ip">IP: ${esc(u.lastPublicIp)}</span>` : ""}</div></div><div class="user-actions"><button class="btn" onclick="editUser('${esc(u.username)}')"><i class="fas fa-pen"></i></button></div></div><div class="user-chips"><span class="chip ${isActive(u)?"ok":"bad"}">${isActive(u)?"Aktif":"Off"}</span>${isDummyUser(u) ? `<span class="chip warn">Dummy</span>` : ""}${(u.ramadhanAccess&&String(u.role||"staff").toLowerCase()==="staff") ? `<span class="chip" style="background:rgba(5,150,105,0.16);color:#18181b;font-weight:800;border:1px solid rgba(5,150,105,0.35);">RAMADHAN</span>` : ""}${u.fastCashierAccess ? `<span class="chip" style="background:rgba(234,88,12,0.15);color:#18181b;font-weight:800;border:1px solid rgba(234,88,12,0.3);">CEPAT</span>` : ""}${u.qrisAccess ? `<span class="chip" style="background:rgba(2,132,199,0.15);color:#18181b;font-weight:800;border:1px solid rgba(2,132,199,0.3);">QRIS</span>` : ""}${u.ppobAccess ? `<span class="chip" style="background:rgba(5,150,105,0.15);color:#18181b;font-weight:800;border:1px solid rgba(5,150,105,0.3);">PPOB</span>` : ""}${u.zidstoreAccess ? `<span class="chip" style="background:rgba(79,70,229,0.15);color:#18181b;font-weight:800;border:1px solid rgba(79,70,229,0.3);">ZIDSTORE</span>` : ""}</div></div>`;
     }).join("") || `<div class="empty">Belum ada user</div>`}</div></div>`;
-  }function syncUserRamadhanCheckboxByRole(){const roleEl=$("uRole"),cb=$("uRamadhanAccess"),wrap=$("uRamadhanAccessWrap");if(!roleEl||!cb)return;const isStaffRole=String(roleEl.value||"staff").toLowerCase()==="staff";if(!isStaffRole)cb.checked=false;cb.disabled=!isStaffRole;if(wrap)wrap.style.opacity=isStaffRole?"1":"0.48"}if($("uRole")&&!$("uRole").dataset.rmdBound){$("uRole").dataset.rmdBound="1";$("uRole").addEventListener("change",syncUserRamadhanCheckboxByRole)}window.openUserModal=()=>{$("userTitle").textContent="Tambah User";$("uUsername").disabled=false;$("uUsername").value="";$("uName").value="";$("uPin").value="";$("uRole").value="staff";$("uActive").value="true";if($("uDummy"))$("uDummy").checked=false;if($("uQrisAccess"))$("uQrisAccess").checked=false;if($("uFastCashierAccess"))$("uFastCashierAccess").checked=false;if($("uRamadhanAccess"))$("uRamadhanAccess").checked=false;syncUserRamadhanCheckboxByRole();if($("uPpobAccess"))$("uPpobAccess").checked=false;if($("uZidstoreAccess"))$("uZidstoreAccess").checked=false;if($("uDeviceLockContainer"))$("uDeviceLockContainer").innerHTML="";modal("userModal")};window.editUser=username=>{const u=userBy(username);if(!u)return;$("userTitle").textContent="Edit User";$("uUsername").value=u.username;$("uUsername").disabled=true;$("uName").value=u.name||"";$("uPin").value=u.pin||"";$("uRole").value=u.role||"staff";$("uActive").value=String(isActive(u));if($("uDummy"))$("uDummy").checked=isDummyUser(u);if($("uQrisAccess"))$("uQrisAccess").checked=u.qrisAccess===true;if($("uFastCashierAccess"))$("uFastCashierAccess").checked=u.fastCashierAccess===true;if($("uRamadhanAccess"))$("uRamadhanAccess").checked=String(u.role||"staff").toLowerCase()==="staff"&&u.ramadhanAccess===true;syncUserRamadhanCheckboxByRole();if($("uPpobAccess"))$("uPpobAccess").checked=u.ppobAccess===true;if($("uZidstoreAccess"))$("uZidstoreAccess").checked=u.zidstoreAccess===true;if($("uDeviceLockContainer")){if(String(u.role||"staff").toLowerCase()==="admin"){$("uDeviceLockContainer").innerHTML=""}else{const exempt=userDeviceExempt(u);const locked=userDeviceLocked(u);const statusColor=exempt?"var(--primary)":(locked?"var(--success)":"var(--warning)");const statusIcon=exempt?"fa-person-walking-arrow-right":(locked?"fa-lock":"fa-unlock");$("uDeviceLockContainer").innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border:1px solid var(--border);border-radius:12px;background:rgba(245,158,11,.10);margin-top:12px"><div style="min-width:0;flex:1"><div style="font-size:12px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Kunci Perangkat</div><div style="font-size:10px;color:${statusColor};margin-top:3px"><i class="fas ${statusIcon}"></i> ${esc(userDeviceStatusText(u))}</div></div><button type="button" onclick="resetUserDevice('${esc(username)}')" class="btn ${locked?'red':''}" style="padding:8px 10px;font-size:10.5px;border-radius:11px;white-space:nowrap" ${locked?"":"disabled"}><i class="fas ${exempt?'fa-check':'fa-rotate-left'}"></i> ${exempt?'Bebas':'Reset'}</button></div>`}}modal("userModal")};window.saveUser=async()=>{const username=cleanUser($("uUsername").value),name=String($("uName").value||username).trim(),pin=String($("uPin").value||"").trim(),role=$("uRole").value,active=$("uActive").value==="true",dummyMode=$("uDummy")?.checked===true,qrisAccess=$("uQrisAccess")?.checked===true,fastCashierAccess=$("uFastCashierAccess")?.checked===true,ramadhanAccess=(String(role||"staff").toLowerCase()==="staff"&&$("uRamadhanAccess")?.checked===true),ppobAccess=$("uPpobAccess")?.checked===true,zidstoreAccess=$("uZidstoreAccess")?.checked===true;if(!username||!pin)return toast("Username & PIN wajib",true);setBusy(true);try{const existing=userBy(username)||{};const userPayload={username,name,pin,role,active,qrisAccess,fastCashierAccess,ramadhanAccess,ppobAccess,zidstoreAccess,isDummy:dummyMode,trialMode:dummyMode,accountType:dummyMode?"dummy":"normal",excludeFromReports:dummyMode,trialTargetAmount:dummyMode?Number(existing.trialTargetAmount||10000):0,trialBonusAmount:dummyMode?Number(existing.trialBonusAmount||1000):0,updatedAt:serverTimestamp(),updatedAtMs:Date.now(),updatedBy:state.user.username};await setDoc(doc(db,"users",username),userPayload,{merge:true});localUpsert("users",{id:username,...existing,...userPayload});closeModal("userModal");finishLocalWrite();toast(dummyMode?"User dummy tersimpan":"User tersimpan")}catch(e){toast(e.message||"Gagal simpan user",true)}finally{setBusy(false)}};window.openRamadhanAccessModal=()=>{renderRamadhanAccessList();modal("ramadhanAccessModal");refreshAdminRamadhanPending();};function renderRamadhanAccessList(){const listEl=$("ramadhanAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"staff").toLowerCase()==="staff");if(!list.length){listEl.innerHTML=`<div class="empty">Belum ada user dengan Mode Staff</div>`;return;}listEl.innerHTML=list.map(u=>{const has=u.ramadhanAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f8fafc);border:1.5px solid var(--line,#e2e8f0);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#0f172a);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?`<span class="chip" style="background:#059669;color:#fff;font-size:9.5px;padding:2px 6px;">🌙 RAMADHAN ON</span>`:`<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>`}</div><div style="font-size:11px;color:var(--muted,#64748b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="background:${has?'':'#059669'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleRamadhanAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-moon'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.toggleRamadhanAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);if(String(u.role||"staff").toLowerCase()!=="staff")return toast("Mode Ramadhan khusus untuk user dengan Mode Staff",true);const willEnable=!(u.ramadhanAccess===true);setBusy(true);try{const patch={ramadhanAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Mode Ramadhan ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderRamadhanAccessList();render()}catch(e){console.error(e);toast("Gagal ubah Mode Ramadhan: "+(e.message||e),true)}finally{setBusy(false)}};window.refreshAdminRamadhanPending=async()=>{const box=$("ramadhanPendingList");if(!box)return;box.innerHTML=`<div style="color:var(--muted);font-size:12px;">Memeriksa QR pending...</div>`;try{const token=getAdminSessionToken();if(!token){box.innerHTML=`<div class="meta">Sesi login admin perlu refresh.</div>`;return;}const res=await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-deposit-status`,{headers:{Authorization:`Bearer ${token}`}});const data=await res.json().catch(()=>null);if(!res.ok||!data?.ok){box.innerHTML=`<div class="meta" style="color:var(--danger)">${esc(data?.error||"Gagal memuat status QR Ramadhan")}</div>`;return;}const pending=Array.isArray(data.pendingDeposits)?data.pendingDeposits:[];if(!pending.length){box.innerHTML=`<div style="padding:10px 12px;border-radius:12px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);font-size:12px;color:#047857;font-weight:700;">Tidak ada QR setoran yang menunggu scan DeX.</div>`;return;}box.innerHTML=pending.map(p=>{const jam=p.createdAtMs?new Date(Number(p.createdAtMs)).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'}):'-';return`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);"><div style="min-width:0;flex:1;"><div style="font-size:12.5px;font-weight:800;color:var(--text-main);">${esc(p.staffName||p.username)} &bull; ${rp(p.grandTotal||0)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">${Number(p.itemCount||0)} trx (Tunai ${rp(p.cashTotal||0)}${Number(p.edcTotal||0)>0?` + EDC ${rp(p.edcTotal)}`:''}) &bull; ${esc(jam)}</div></div><button type="button" class="btn red" style="padding:6px 10px;font-size:11px;border-radius:9px;white-space:nowrap;" onclick="cancelAdminRamadhanDeposit('${esc(p.depositId)}')">Batalkan QR</button></div>`;}).join("");}catch(e){box.innerHTML=`<div class="meta" style="color:var(--danger)">Error: ${esc(e?.message||e)}</div>`;}};window.cancelAdminRamadhanDeposit=async depositId=>{if(!confirm("Batalkan QR setoran pending ini? Staff harus klik Buat QR Setoran lagi di HP-nya."))return;const token=getAdminSessionToken();if(!token)return toast("Login ulang admin dulu",true);setBusy(true);try{const res=await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-deposit-cancel`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({depositId})});const data=await res.json().catch(()=>null);if(!res.ok||!data?.ok)throw new Error(data?.error||"Gagal batal QR");toast("QR setoran dibatalkan");refreshAdminRamadhanPending();}catch(e){toast(e.message||"Gagal batal QR",true);}finally{setBusy(false);}};window.openFastCashierAccessModal=()=>{renderFastCashierAccessList();modal("fastCashierAccessModal")};function renderFastCashierAccessList(){const listEl=$("fastCashierAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"").toLowerCase()!=="admin");if(!list.length){listEl.innerHTML=`<div class="empty">Belum ada user staff</div>`;return;}listEl.innerHTML=list.map(u=>{const has=u.fastCashierAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f8fafc);border:1.5px solid var(--line,#e2e8f0);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#0f172a);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?`<span class="chip" style="background:#ea580c;color:#fff;font-size:9.5px;padding:2px 6px;">⚡ CEPAT ON</span>`:`<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>`}</div><div style="font-size:11px;color:var(--muted,#64748b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="background:${has?'':'#ea580c'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleFastCashierAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-bolt'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.toggleFastCashierAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);const willEnable=!(u.fastCashierAccess===true);setBusy(true);try{const patch={fastCashierAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Akses Kasir Cepat ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderFastCashierAccessList();render()}catch(e){console.error(e);toast("Gagal ubah akses Kasir Cepat: "+(e.message||e),true)}finally{setBusy(false)}};window.openQrisAccessModal=()=>{renderQrisAccessList();modal("qrisAccessModal")};function renderQrisAccessList(){const listEl=$("qrisAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"").toLowerCase()!=="admin");if(!list.length){listEl.innerHTML=`<div class="empty">Belum ada user staff</div>`;return;}listEl.innerHTML=list.map(u=>{const has=u.qrisAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f8fafc);border:1.5px solid var(--line,#e2e8f0);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#0f172a);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?`<span class="chip" style="background:#0284c7;color:#fff;font-size:9.5px;padding:2px 6px;">QRIS ON</span>`:`<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>`}</div><div style="font-size:11px;color:var(--muted,#64748b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleQrisAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-check'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.toggleQrisAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);const willEnable=!(u.qrisAccess===true);setBusy(true);try{const patch={qrisAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Akses QRIS ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderQrisAccessList();render()}catch(e){console.error(e);toast("Gagal ubah akses QRIS: "+(e.message||e),true)}finally{setBusy(false)}};window.openPpobAccessModal=()=>{renderPpobAccessList();modal("ppobAccessModal")};function renderPpobAccessList(){const listEl=$("ppobAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"").toLowerCase()!=="admin");if(!list.length){listEl.innerHTML='<div class="empty">Belum ada user staff</div>';return;}listEl.innerHTML=list.map(u=>{const has=u.ppobAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f8fafc);border:1.5px solid var(--line,#e2e8f0);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#0f172a);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?'<span class="chip" style="background:#059669;color:#fff;font-size:9.5px;padding:2px 6px;">⚡ PPOB ON</span>':'<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>'}</div><div style="font-size:11px;color:var(--muted,#64748b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="background:${has?'':'#059669'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="togglePpobAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-bolt'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.togglePpobAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);const willEnable=!(u.ppobAccess===true);setBusy(true);try{const patch={ppobAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Akses PPOB ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderPpobAccessList();render()}catch(e){console.error(e);toast("Gagal ubah akses PPOB: "+(e.message||e),true)}finally{setBusy(false)}};
+  }function syncUserRamadhanCheckboxByRole(){const roleEl=$("uRole"),cb=$("uRamadhanAccess"),wrap=$("uRamadhanAccessWrap");if(!roleEl||!cb)return;const isStaffRole=String(roleEl.value||"staff").toLowerCase()==="staff";if(!isStaffRole)cb.checked=false;cb.disabled=!isStaffRole;if(wrap)wrap.style.opacity=isStaffRole?"1":"0.48"}if($("uRole")&&!$("uRole").dataset.rmdBound){$("uRole").dataset.rmdBound="1";$("uRole").addEventListener("change",syncUserRamadhanCheckboxByRole)}window.openUserModal=()=>{$("userTitle").textContent="Tambah User";$("uUsername").disabled=false;$("uUsername").value="";$("uName").value="";$("uPin").value="";$("uRole").value="staff";$("uActive").value="true";if($("uDummy"))$("uDummy").checked=false;if($("uQrisAccess"))$("uQrisAccess").checked=false;if($("uFastCashierAccess"))$("uFastCashierAccess").checked=false;if($("uRamadhanAccess"))$("uRamadhanAccess").checked=false;syncUserRamadhanCheckboxByRole();if($("uPpobAccess"))$("uPpobAccess").checked=false;if($("uZidstoreAccess"))$("uZidstoreAccess").checked=false;if($("uDeviceLockContainer"))$("uDeviceLockContainer").innerHTML="";modal("userModal")};window.editUser=username=>{const u=userBy(username);if(!u)return;$("userTitle").textContent="Edit User";$("uUsername").value=u.username;$("uUsername").disabled=true;$("uName").value=u.name||"";$("uPin").value=u.pin||"";$("uRole").value=u.role||"staff";$("uActive").value=String(isActive(u));if($("uDummy"))$("uDummy").checked=isDummyUser(u);if($("uQrisAccess"))$("uQrisAccess").checked=u.qrisAccess===true;if($("uFastCashierAccess"))$("uFastCashierAccess").checked=u.fastCashierAccess===true;if($("uRamadhanAccess"))$("uRamadhanAccess").checked=String(u.role||"staff").toLowerCase()==="staff"&&u.ramadhanAccess===true;syncUserRamadhanCheckboxByRole();if($("uPpobAccess"))$("uPpobAccess").checked=u.ppobAccess===true;if($("uZidstoreAccess"))$("uZidstoreAccess").checked=u.zidstoreAccess===true;if($("uDeviceLockContainer")){if(String(u.role||"staff").toLowerCase()==="admin"){$("uDeviceLockContainer").innerHTML=""}else{const exempt=userDeviceExempt(u);const locked=userDeviceLocked(u);const statusColor=exempt?"var(--primary)":(locked?"var(--success)":"var(--warning)");const statusIcon=exempt?"fa-person-walking-arrow-right":(locked?"fa-lock":"fa-unlock");$("uDeviceLockContainer").innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border:1px solid var(--border);border-radius:12px;background:rgba(245,158,11,.10);margin-top:12px"><div style="min-width:0;flex:1"><div style="font-size:12px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Kunci Perangkat</div><div style="font-size:10px;color:${statusColor};margin-top:3px"><i class="fas ${statusIcon}"></i> ${esc(userDeviceStatusText(u))}</div></div><button type="button" onclick="resetUserDevice('${esc(username)}')" class="btn ${locked?'red':''}" style="padding:8px 10px;font-size:10.5px;border-radius:11px;white-space:nowrap" ${locked?"":"disabled"}><i class="fas ${exempt?'fa-check':'fa-rotate-left'}"></i> ${exempt?'Bebas':'Reset'}</button></div>`}}modal("userModal")};window.saveUser=async()=>{const username=cleanUser($("uUsername").value),name=String($("uName").value||username).trim(),pin=String($("uPin").value||"").trim(),role=$("uRole").value,active=$("uActive").value==="true",dummyMode=$("uDummy")?.checked===true,qrisAccess=$("uQrisAccess")?.checked===true,fastCashierAccess=$("uFastCashierAccess")?.checked===true,ramadhanAccess=(String(role||"staff").toLowerCase()==="staff"&&$("uRamadhanAccess")?.checked===true),ppobAccess=$("uPpobAccess")?.checked===true,zidstoreAccess=$("uZidstoreAccess")?.checked===true;if(!username||!pin)return toast("Username & PIN wajib",true);setBusy(true);try{const existing=userBy(username)||{};const userPayload={username,name,pin,role,active,qrisAccess,fastCashierAccess,ramadhanAccess,ppobAccess,zidstoreAccess,isDummy:dummyMode,trialMode:dummyMode,accountType:dummyMode?"dummy":"normal",excludeFromReports:dummyMode,trialTargetAmount:dummyMode?Number(existing.trialTargetAmount||10000):0,trialBonusAmount:dummyMode?Number(existing.trialBonusAmount||1000):0,updatedAt:serverTimestamp(),updatedAtMs:Date.now(),updatedBy:state.user.username};await setDoc(doc(db,"users",username),userPayload,{merge:true});localUpsert("users",{id:username,...existing,...userPayload});closeModal("userModal");finishLocalWrite();toast(dummyMode?"User dummy tersimpan":"User tersimpan")}catch(e){toast(e.message||"Gagal simpan user",true)}finally{setBusy(false)}};window.openRamadhanAccessModal=()=>{renderRamadhanAccessList();modal("ramadhanAccessModal");refreshAdminRamadhanPending();};function renderRamadhanAccessList(){const listEl=$("ramadhanAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"staff").toLowerCase()==="staff");if(!list.length){listEl.innerHTML=`<div class="empty">Belum ada user dengan Mode Staff</div>`;return;}listEl.innerHTML=list.map(u=>{const has=u.ramadhanAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?`<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">🌙 RAMADHAN ON</span>`:`<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>`}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="background:${has?'':'#18181b'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleRamadhanAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-moon'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.toggleRamadhanAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);if(String(u.role||"staff").toLowerCase()!=="staff")return toast("Mode Ramadhan khusus untuk user dengan Mode Staff",true);const willEnable=!(u.ramadhanAccess===true);setBusy(true);try{const patch={ramadhanAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Mode Ramadhan ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderRamadhanAccessList();render()}catch(e){console.error(e);toast("Gagal ubah Mode Ramadhan: "+(e.message||e),true)}finally{setBusy(false)}};window.refreshAdminRamadhanPending=async()=>{const box=$("ramadhanPendingList");if(!box)return;box.innerHTML=`<div style="color:var(--muted);font-size:12px;">Memeriksa QR pending...</div>`;try{const token=getAdminSessionToken();if(!token){box.innerHTML=`<div class="meta">Sesi login admin perlu refresh.</div>`;return;}const res=await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-deposit-status`,{headers:{Authorization:`Bearer ${token}`}});const data=await res.json().catch(()=>null);if(!res.ok||!data?.ok){box.innerHTML=`<div class="meta" style="color:var(--danger)">${esc(data?.error||"Gagal memuat status QR Ramadhan")}</div>`;return;}const pending=Array.isArray(data.pendingDeposits)?data.pendingDeposits:[];if(!pending.length){box.innerHTML=`<div style="padding:10px 12px;border-radius:12px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);font-size:12px;color:#18181b;font-weight:700;">Tidak ada QR setoran yang menunggu scan DeX.</div>`;return;}box.innerHTML=pending.map(p=>{const jam=p.createdAtMs?new Date(Number(p.createdAtMs)).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'}):'-';return`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);"><div style="min-width:0;flex:1;"><div style="font-size:12.5px;font-weight:800;color:var(--text-main);">${esc(p.staffName||p.username)} &bull; ${rp(p.grandTotal||0)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">${Number(p.itemCount||0)} trx (Tunai ${rp(p.cashTotal||0)}${Number(p.edcTotal||0)>0?` + EDC ${rp(p.edcTotal)}`:''}) &bull; ${esc(jam)}</div></div><button type="button" class="btn red" style="padding:6px 10px;font-size:11px;border-radius:9px;white-space:nowrap;" onclick="cancelAdminRamadhanDeposit('${esc(p.depositId)}')">Batalkan QR</button></div>`;}).join("");}catch(e){box.innerHTML=`<div class="meta" style="color:var(--danger)">Error: ${esc(e?.message||e)}</div>`;}};window.cancelAdminRamadhanDeposit=async depositId=>{if(!confirm("Batalkan QR setoran pending ini? Staff harus klik Buat QR Setoran lagi di HP-nya."))return;const token=getAdminSessionToken();if(!token)return toast("Login ulang admin dulu",true);setBusy(true);try{const res=await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-deposit-cancel`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({depositId})});const data=await res.json().catch(()=>null);if(!res.ok||!data?.ok)throw new Error(data?.error||"Gagal batal QR");toast("QR setoran dibatalkan");refreshAdminRamadhanPending();}catch(e){toast(e.message||"Gagal batal QR",true);}finally{setBusy(false);}};window.openFastCashierAccessModal=()=>{renderFastCashierAccessList();modal("fastCashierAccessModal")};function renderFastCashierAccessList(){const listEl=$("fastCashierAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"").toLowerCase()!=="admin");if(!list.length){listEl.innerHTML=`<div class="empty">Belum ada user staff</div>`;return;}listEl.innerHTML=list.map(u=>{const has=u.fastCashierAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?`<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">⚡ CEPAT ON</span>`:`<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>`}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="background:${has?'':'#18181b'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleFastCashierAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-bolt'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.toggleFastCashierAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);const willEnable=!(u.fastCashierAccess===true);setBusy(true);try{const patch={fastCashierAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Akses Kasir Cepat ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderFastCashierAccessList();render()}catch(e){console.error(e);toast("Gagal ubah akses Kasir Cepat: "+(e.message||e),true)}finally{setBusy(false)}};window.openQrisAccessModal=()=>{renderQrisAccessList();modal("qrisAccessModal")};function renderQrisAccessList(){const listEl=$("qrisAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"").toLowerCase()!=="admin");if(!list.length){listEl.innerHTML=`<div class="empty">Belum ada user staff</div>`;return;}listEl.innerHTML=list.map(u=>{const has=u.qrisAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?`<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">QRIS ON</span>`:`<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>`}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleQrisAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-check'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.toggleQrisAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);const willEnable=!(u.qrisAccess===true);setBusy(true);try{const patch={qrisAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Akses QRIS ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderQrisAccessList();render()}catch(e){console.error(e);toast("Gagal ubah akses QRIS: "+(e.message||e),true)}finally{setBusy(false)}};window.openPpobAccessModal=()=>{renderPpobAccessList();modal("ppobAccessModal")};function renderPpobAccessList(){const listEl=$("ppobAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"").toLowerCase()!=="admin");if(!list.length){listEl.innerHTML='<div class="empty">Belum ada user staff</div>';return;}listEl.innerHTML=list.map(u=>{const has=u.ppobAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?'<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">⚡ PPOB ON</span>':'<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>'}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="background:${has?'':'#18181b'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="togglePpobAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-bolt'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.togglePpobAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);const willEnable=!(u.ppobAccess===true);setBusy(true);try{const patch={ppobAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Akses PPOB ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderPpobAccessList();render()}catch(e){console.error(e);toast("Gagal ubah akses PPOB: "+(e.message||e),true)}finally{setBusy(false)}};
 
   // ===== ADMIN PPOB PRICE & IP MANAGEMENT =====
   let adminPpobPriceState = {
@@ -2125,7 +2125,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       .sort((a, b) => getLastSeenMs(b) - getLastSeenMs(a));
 
     if (!staffRows.length) {
-      box.innerHTML = `<div style="font-size:11.5px;color:#64748b;text-align:center;padding:8px;">Belum ada akun staf aktif</div>`;
+      box.innerHTML = `<div style="font-size:11.5px;color:#52525b;text-align:center;padding:8px;">Belum ada akun staf aktif</div>`;
       return;
     }
 
@@ -2151,41 +2151,41 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       const net = String(u.lastIpNetworkType || "").toUpperCase();
 
       const apkBadgeHtml = isApkLatest
-        ? `<span class="chip" style="background:#059669;color:#fff;font-size:8.5px;padding:1px 6px;">APK v${esc(apkName || targetApkMeta.versionName)} &check;</span>`
+        ? `<span class="chip" style="background:#18181b;color:#fff;font-size:8.5px;padding:1px 6px;">APK v${esc(apkName || targetApkMeta.versionName)} &check;</span>`
         : (apkName || apkCode > 0)
-          ? `<span class="chip" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:8.5px;padding:1px 6px;">APK v${esc(apkName || String(apkCode))} Lama</span>`
+          ? `<span class="chip" style="background:#f4f4f5;color:#18181b;border:1px solid #d4d4d8;font-size:8.5px;padding:1px 6px;">APK v${esc(apkName || String(apkCode))} Lama</span>`
           : apkV3
-            ? `<span class="chip" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:8.5px;padding:1px 6px;">APK V3 Lama</span>`
-            : `<span class="chip" style="background:#f1f5f9;color:#64748b;font-size:8.5px;padding:1px 6px;">Belum APK</span>`;
+            ? `<span class="chip" style="background:#f4f4f5;color:#18181b;border:1px solid #d4d4d8;font-size:8.5px;padding:1px 6px;">APK V3 Lama</span>`
+            : `<span class="chip" style="background:#f4f4f5;color:#52525b;font-size:8.5px;padding:1px 6px;">Belum APK</span>`;
 
       const webBadgeHtml = isWebLatest
-        ? `<span class="chip" style="background:#dcfce7;color:#166534;border:1px solid #86efac;font-size:8.5px;padding:1px 6px;">GitHub ${esc(webVer)} &check;</span>`
+        ? `<span class="chip" style="background:#f4f4f5;color:#18181b;border:1px solid #d4d4d8;font-size:8.5px;padding:1px 6px;">GitHub ${esc(webVer)} &check;</span>`
         : webVer
-          ? `<span class="chip" style="background:#ffedd5;color:#9a3412;border:1px solid #fdba74;font-size:8.5px;padding:1px 6px;">GitHub ${esc(webVer)} Lama</span>`
-          : `<span class="chip" style="background:#f1f5f9;color:#64748b;font-size:8.5px;padding:1px 6px;">GitHub Belum</span>`;
+          ? `<span class="chip" style="background:#f4f4f5;color:#18181b;border:1px solid #d4d4d8;font-size:8.5px;padding:1px 6px;">GitHub ${esc(webVer)} Lama</span>`
+          : `<span class="chip" style="background:#f4f4f5;color:#52525b;font-size:8.5px;padding:1px 6px;">GitHub Belum</span>`;
 
       return `
-        <div style="background:#fff;border:1px solid ${(isApkLatest && isWebLatest) ? '#22c55e' : (ip ? '#86efac' : '#e2e8f0')};border-radius:10px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="background:#fff;border:1px solid ${(isApkLatest && isWebLatest) ? '#18181b' : (ip ? '#d4d4d8' : '#d4d4d8')};border-radius:10px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
           <div style="min-width:0;flex:1;">
-            <div style="font-size:12.5px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <div style="font-size:12.5px;font-weight:800;color:#18181b;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
               <span>${esc(u.name || u.username)}</span>
-              ${net && net !== 'ONLINE' ? `<span class="chip" style="background:#e0f2fe;color:#0369a1;font-size:8.5px;padding:1px 5px;">${esc(net)}</span>` : ''}
+              ${net && net !== 'ONLINE' ? `<span class="chip" style="background:#f4f4f5;color:#18181b;font-size:8.5px;padding:1px 5px;">${esc(net)}</span>` : ''}
             </div>
             <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:4px;">
               ${apkBadgeHtml}
               ${webBadgeHtml}
             </div>
-            <div style="font-size:12px;font-weight:900;font-family:monospace;color:${ip ? '#047857' : '#94a3b8'};margin-top:3px;">
+            <div style="font-size:12px;font-weight:900;font-family:monospace;color:${ip ? '#18181b' : '#71717a'};margin-top:3px;">
               ${ip ? esc(ip) : 'Belum buka kasir terbaru'}
             </div>
-            <div style="font-size:9.5px;color:#64748b;margin-top:1px;">${esc(timeLbl)}</div>
+            <div style="font-size:9.5px;color:#52525b;margin-top:1px;">${esc(timeLbl)}</div>
           </div>
           ${ip ? `
             <div style="display:flex;gap:4px;flex-shrink:0;">
-              <button type="button" class="btn" style="background:#eff6ff;border:1px solid #93c5fd;color:#1d4ed8;font-size:10.5px;font-weight:800;padding:5px 8px;border-radius:8px;" onclick="copySingleStaffIp('${esc(ip)}')" title="Salin IP">
+              <button type="button" class="btn" style="background:#f4f4f5;border:1px solid #d4d4d8;color:#18181b;font-size:10.5px;font-weight:800;padding:5px 8px;border-radius:8px;" onclick="copySingleStaffIp('${esc(ip)}')" title="Salin IP">
                 <i class="fas fa-copy"></i>
               </button>
-              <button type="button" class="btn" style="background:#ecfdf5;border:1px solid #86efac;color:#065f46;font-size:10.5px;font-weight:800;padding:5px 8px;border-radius:8px;" onclick="useSingleStaffIp('${esc(ip)}')">
+              <button type="button" class="btn" style="background:#f4f4f5;border:1px solid #d4d4d8;color:#18181b;font-size:10.5px;font-weight:800;padding:5px 8px;border-radius:8px;" onclick="useSingleStaffIp('${esc(ip)}')">
                 Pakai
               </button>
             </div>
@@ -2195,7 +2195,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     }).join("");
 
     const summaryHtml = `
-      <div style="background:#ecfdf5;border:1px dashed #34d399;border-radius:10px;padding:7px 10px;font-size:10.5px;color:#065f46;line-height:1.45;">
+      <div style="background:#f4f4f5;border:1px dashed #d4d4d8;border-radius:10px;padding:7px 10px;font-size:10.5px;color:#18181b;line-height:1.45;">
         <div><b>Target Terbaru:</b> APK <b>v${esc(targetApkMeta.versionName)}</b> (code ${esc(String(targetApkMeta.versionCode))}) &bull; GitHub <b>${esc(targetWebVer)}</b></div>
         <div style="margin-top:2px;">Update penuh: <b>${fullUpdatedCount}/${staffRows.length}</b> &bull; APK v${esc(targetApkMeta.versionName)}: <b>${apkUpdatedCount}/${staffRows.length}</b> &bull; GitHub: <b>${webUpdatedCount}/${staffRows.length}</b> staf</div>
       </div>
@@ -2260,20 +2260,20 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
 
     if (btnStb) {
       const active = selectedPpobMode === "stb";
-      btnStb.style.background = active ? "#059669" : "#fff";
-      btnStb.style.color = active ? "#fff" : "#334155";
-      btnStb.style.border = active ? "1.5px solid #059669" : "1.5px solid #cbd5e1";
+      btnStb.style.background = active ? "#18181b" : "#fff";
+      btnStb.style.color = active ? "#fff" : "#52525b";
+      btnStb.style.border = active ? "1.5px solid #18181b" : "1.5px solid #d4d4d8";
     }
     if (btnMan) {
       const active = selectedPpobMode === "manual";
-      btnMan.style.background = active ? "#2563eb" : "#fff";
-      btnMan.style.color = active ? "#fff" : "#334155";
-      btnMan.style.border = active ? "1.5px solid #2563eb" : "1.5px solid #cbd5e1";
+      btnMan.style.background = active ? "#18181b" : "#fff";
+      btnMan.style.color = active ? "#fff" : "#52525b";
+      btnMan.style.border = active ? "1.5px solid #18181b" : "1.5px solid #d4d4d8";
     }
     if (pill) {
       pill.textContent = selectedPpobMode === "stb" ? "Mode STB Aktif" : "Mode IP Manual";
-      pill.style.background = selectedPpobMode === "stb" ? "#dcfce7" : "#dbeafe";
-      pill.style.color = selectedPpobMode === "stb" ? "#166534" : "#1d4ed8";
+      pill.style.background = selectedPpobMode === "stb" ? "#f4f4f5" : "#f4f4f5";
+      pill.style.color = selectedPpobMode === "stb" ? "#18181b" : "#18181b";
     }
     if (hint) {
       const stbIsp = String(s.stbPublicIp || lastDetectedPpobInfo.publicIp || "").trim();
@@ -2632,9 +2632,9 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     if (txtIp) txtIp.textContent = "Mendeteksi...";
     if (badge) {
       badge.style.background = "#fff";
-      badge.style.borderColor = "#bfdbfe";
-      badge.style.color = "#334155";
-      badge.innerHTML = '<i class="fas fa-circle-notch fa-spin" style="color:#2563eb;"></i> Mengecek IP publik & koneksi Digiflazz...';
+      badge.style.borderColor = "#d4d4d8";
+      badge.style.color = "#52525b";
+      badge.innerHTML = '<i class="fas fa-circle-notch fa-spin" style="color:#18181b;"></i> Mengecek IP publik & koneksi Digiflazz...';
     }
 
     try {
@@ -2666,19 +2666,19 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
 
         if (proxyInfo.digiConnected) {
           if (badge) {
-            badge.style.background = "#ecfdf5";
-            badge.style.borderColor = "#86efac";
-            badge.style.color = "#065f46";
-            badge.innerHTML = `<i class="fas fa-circle-check" style="color:#059669;"></i> <b>TERHUBUNG KE DIGIFLAZZ!</b><br>IP Server Proxy (<code>${esc(pubIp)}</code>) sudah cocok di Digiflazz.${!isSameAsSaved ? '<br><span style="color:#b45309;">💡 Klik <b>Pakai IP Terdeteksi</b> & <b>Simpan IP</b> agar di Admin Only juga sama.</span>' : ''}`;
+            badge.style.background = "#f4f4f5";
+            badge.style.borderColor = "#d4d4d8";
+            badge.style.color = "#18181b";
+            badge.innerHTML = `<i class="fas fa-circle-check" style="color:#18181b;"></i> <b>TERHUBUNG KE DIGIFLAZZ!</b><br>IP Server Proxy (<code>${esc(pubIp)}</code>) sudah cocok di Digiflazz.${!isSameAsSaved ? '<br><span style="color:#18181b;">💡 Klik <b>Pakai IP Terdeteksi</b> & <b>Simpan IP</b> agar di Admin Only juga sama.</span>' : ''}`;
           }
           if (!silent) toast(`✓ Terhubung! IP Aktif: ${pubIp}`);
         } else {
           const digiIp = proxyInfo.detectedByDigiIp || pubIp;
           if (badge) {
-            badge.style.background = "#fef2f2";
-            badge.style.borderColor = "#fca5a5";
-            badge.style.color = "#991b1b";
-            badge.innerHTML = `<i class="fas fa-triangle-exclamation" style="color:#dc2626;"></i> <b>IP BERUBAH / BELUM DI-WHITELIST DIGIFLAZZ!</b><br>Pesan Digiflazz: <i>"${esc(proxyInfo.digiMessage)}"</i><br>👉 Klik <b>Salin IP</b> (<code>${esc(digiIp)}</code>) &rarr; tempel di Web Digiflazz &rarr; klik <b>Pakai IP Terdeteksi</b> lalu <b>Simpan IP</b>.`;
+            badge.style.background = "#f4f4f5";
+            badge.style.borderColor = "#d4d4d8";
+            badge.style.color = "#18181b";
+            badge.innerHTML = `<i class="fas fa-triangle-exclamation" style="color:#18181b;"></i> <b>IP BERUBAH / BELUM DI-WHITELIST DIGIFLAZZ!</b><br>Pesan Digiflazz: <i>"${esc(proxyInfo.digiMessage)}"</i><br>👉 Klik <b>Salin IP</b> (<code>${esc(digiIp)}</code>) &rarr; tempel di Web Digiflazz &rarr; klik <b>Pakai IP Terdeteksi</b> lalu <b>Simpan IP</b>.`;
           }
           if (!silent) toast(`⚠️ IP berubah jadi ${digiIp}! Samakan di Digiflazz & Simpan`, true);
         }
@@ -2703,10 +2703,10 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
 
       if (txtIp) txtIp.textContent = deviceIp || "Tidak terdeteksi";
       if (badge) {
-        badge.style.background = "#fffbeb";
-        badge.style.borderColor = "#fde68a";
-        badge.style.color = "#92400e";
-        badge.innerHTML = `<i class="fas fa-circle-info" style="color:#d97706;"></i> <b>Mode Jarak Jauh (HP):</b> IP jaringan perangkat ini adalah <code>${esc(deviceIp || "-")}</code>. Proxy lokal PC belum terjangkau langsung dari perangkat ini, tapi pengaturan IP yang kamu simpan di bawah tetap langsung tersinkron ke database pusat untuk semua Kasir & Admin.`;
+        badge.style.background = "#f4f4f5";
+        badge.style.borderColor = "#d4d4d8";
+        badge.style.color = "#18181b";
+        badge.innerHTML = `<i class="fas fa-circle-info" style="color:#18181b;"></i> <b>Mode Jarak Jauh (HP):</b> IP jaringan perangkat ini adalah <code>${esc(deviceIp || "-")}</code>. Proxy lokal PC belum terjangkau langsung dari perangkat ini, tapi pengaturan IP yang kamu simpan di bawah tetap langsung tersinkron ke database pusat untuk semua Kasir & Admin.`;
       }
       if (!silent && deviceIp) toast(`IP perangkat saat ini: ${deviceIp}`);
     } catch (err) {
@@ -2816,10 +2816,10 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       const badge = $("ppobDigiConnBadge");
       if (!connectedProxy) {
         if (badge) {
-          badge.style.background = "#fffbeb";
-          badge.style.borderColor = "#fde68a";
-          badge.style.color = "#92400e";
-          badge.innerHTML = `<i class="fas fa-circle-exclamation" style="color:#d97706;"></i> Server Proxy tidak terjangkau langsung dari browser ini (pastikan <code>node ppob_proxy.js</code> menyala atau satu jaringan). Kamu tetap bisa klik <b>Simpan IP</b> untuk menyamakan data IP.`;
+          badge.style.background = "#f4f4f5";
+          badge.style.borderColor = "#d4d4d8";
+          badge.style.color = "#18181b";
+          badge.innerHTML = `<i class="fas fa-circle-exclamation" style="color:#18181b;"></i> Server Proxy tidak terjangkau langsung dari browser ini (pastikan <code>node ppob_proxy.js</code> menyala atau satu jaringan). Kamu tetap bisa klik <b>Simpan IP</b> untuk menyamakan data IP.`;
         }
         return toast("Proxy belum terjangkau dari browser ini, pastikan proxy aktif", true);
       }
@@ -2827,19 +2827,19 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       const d = balanceResult?.data?.data || balanceResult?.data || {};
       if (typeof d.deposit === "number") {
         if (badge) {
-          badge.style.background = "#ecfdf5";
-          badge.style.borderColor = "#86efac";
-          badge.style.color = "#065f46";
-          badge.innerHTML = `<i class="fas fa-circle-check" style="color:#059669;"></i> <b>TES BERHASIL!</b> Proxy (${esc(connectedProxy)}) & Digiflazz terhubung normal. Saldo: <b>${rp(d.deposit)}</b>.`;
+          badge.style.background = "#f4f4f5";
+          badge.style.borderColor = "#d4d4d8";
+          badge.style.color = "#18181b";
+          badge.innerHTML = `<i class="fas fa-circle-check" style="color:#18181b;"></i> <b>TES BERHASIL!</b> Proxy (${esc(connectedProxy)}) & Digiflazz terhubung normal. Saldo: <b>${rp(d.deposit)}</b>.`;
         }
         toast(`✓ Koneksi Sukses! Saldo Digiflazz: ${rp(d.deposit)}`);
       } else {
         const msg = String(d.message || "Gagal koneksi ke Digiflazz");
         if (badge) {
-          badge.style.background = "#fef2f2";
-          badge.style.borderColor = "#fca5a5";
-          badge.style.color = "#991b1b";
-          badge.innerHTML = `<i class="fas fa-triangle-exclamation" style="color:#dc2626;"></i> <b>Proxy aktif, tapi ditolak Digiflazz:</b><br><i>"${esc(msg)}"</i><br>Pastikan IP tersebut sudah ditambahkan pada menu IP Static di Digiflazz!`;
+          badge.style.background = "#f4f4f5";
+          badge.style.borderColor = "#d4d4d8";
+          badge.style.color = "#18181b";
+          badge.innerHTML = `<i class="fas fa-triangle-exclamation" style="color:#18181b;"></i> <b>Proxy aktif, tapi ditolak Digiflazz:</b><br><i>"${esc(msg)}"</i><br>Pastikan IP tersebut sudah ditambahkan pada menu IP Static di Digiflazz!`;
         }
         toast(`⚠️ Digiflazz menolak: ${msg}`, true);
       }
@@ -2949,7 +2949,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       if (btn) {
         if (t === tab) {
           btn.className = "btn primary";
-          btn.style.background = "#059669";
+          btn.style.background = "#18181b";
           btn.style.color = "#fff";
           btn.style.border = "none";
         } else {
@@ -3002,7 +3002,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       const modal = Number(modalEl.getAttribute("data-modal") || 0);
       const profit = n > 0 ? (n - modal) : (calculateAdminPreviewPrice(modal, sku) - modal);
       badge.textContent = `Untung: ${rp(profit)}`;
-      badge.style.color = profit > 0 ? "#059669" : "#dc2626";
+      badge.style.color = profit > 0 ? "#18181b" : "#18181b";
     }
   };
 
@@ -3059,14 +3059,14 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
             count: allProducts.filter(p => getAdminPpobCategoryTab(p) === t && matchesAdminPpobSearch(p, q)).length
           }))
           .filter(m => m.count > 0);
-        listEl.innerHTML = `<div class="empty"><div>Tidak ada produk di tab <b>${esc(ADMIN_PPOB_TAB_LABELS[tab] || tab)}</b> yang cocok dengan "<b>${esc(rawQ)}</b>"</div>${otherMatches.length ? `<div style="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;"><span style="font-size:11px;color:var(--muted);">Ditemukan di tab lain:</span>${otherMatches.map(m => `<button type="button" class="btn" onclick="switchAdminPriceTab('${m.tab}')" style="font-size:11px;font-weight:800;padding:4px 9px;border-radius:8px;background:#ecfdf5;border:1px solid #86efac;color:#059669;">${esc(m.label)} (${m.count})</button>`).join('')}</div>` : ''}</div>`;
+        listEl.innerHTML = `<div class="empty"><div>Tidak ada produk di tab <b>${esc(ADMIN_PPOB_TAB_LABELS[tab] || tab)}</b> yang cocok dengan "<b>${esc(rawQ)}</b>"</div>${otherMatches.length ? `<div style="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;"><span style="font-size:11px;color:var(--muted);">Ditemukan di tab lain:</span>${otherMatches.map(m => `<button type="button" class="btn" onclick="switchAdminPriceTab('${m.tab}')" style="font-size:11px;font-weight:800;padding:4px 9px;border-radius:8px;background:#f4f4f5;border:1px solid #d4d4d8;color:#18181b;">${esc(m.label)} (${m.count})</button>`).join('')}</div>` : ''}</div>`;
       } else {
         listEl.innerHTML = `<div class="empty">${tab === "data" ? 'Belum ada produk Paket Data. Klik tombol "Tarik Produk" di atas untuk menyinkronkan dari Digiflazz.' : 'Tidak ada produk dalam kategori ini'}</div>`;
       }
       return;
     }
 
-    const headInfo = `<div style="font-size:11px;color:${q ? '#059669' : 'var(--muted)'};font-weight:700;padding:2px;">${q ? `Ditemukan ${items.length} dari ${tabItems.length} produk di tab ${esc(ADMIN_PPOB_TAB_LABELS[tab] || tab)}` : `Menampilkan ${items.length} produk`}</div>`;
+    const headInfo = `<div style="font-size:11px;color:${q ? '#18181b' : 'var(--muted)'};font-weight:700;padding:2px;">${q ? `Ditemukan ${items.length} dari ${tabItems.length} produk di tab ${esc(ADMIN_PPOB_TAB_LABELS[tab] || tab)}` : `Menampilkan ${items.length} produk`}</div>`;
 
     listEl.innerHTML = headInfo + items.map(p => {
       const modal = Number(p.price || 0);
@@ -3075,15 +3075,15 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       const profit = previewPrice - modal;
 
       return `
-        <div style="background:var(--bg,#f8fafc);border:1.5px solid var(--line,#e2e8f0);border-radius:12px;padding:10px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+        <div style="background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:12px;padding:10px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
           <div style="min-width:0;flex:1;">
-            <div style="font-size:13px;font-weight:800;color:var(--text-main,#0f172a);">${esc(p.name)}</div>
+            <div style="font-size:13px;font-weight:800;color:var(--text-main,#18181b);">${esc(p.name)}</div>
             <div id="modalPrice_${esc(p.sku)}" data-modal="${modal}" style="font-size:11px;color:var(--muted);margin-top:2px;">
-              ${esc(p.brand)} &bull; ${esc(p.sku)} &bull; Modal: <b style="color:#0f172a;">${rp(modal)}</b>
+              ${esc(p.brand)} &bull; ${esc(p.sku)} &bull; Modal: <b style="color:#18181b;">${rp(modal)}</b>
             </div>
-            ${p.desc ? `<div style="font-size:10.5px;color:#475569;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:5px 8px;margin-top:5px;white-space:pre-line;line-height:1.35;">${esc(p.desc)}</div>` : ''}
-            <div id="profitBadge_${esc(p.sku)}" style="font-size:10.5px;font-weight:800;color:${profit > 0 ? '#059669' : '#dc2626'};margin-top:4px;">
-              Untung: ${rp(profit)} ${custom ? '<span class="chip" style="font-size:9px;padding:1px 5px;background:#dbeafe;color:#1e40af;">Custom</span>' : '<span class="chip" style="font-size:9px;padding:1px 5px;background:#f1f5f9;color:#64748b;">Otomatis</span>'}
+            ${p.desc ? `<div style="font-size:10.5px;color:#52525b;background:#fff;border:1px solid #d4d4d8;border-radius:8px;padding:5px 8px;margin-top:5px;white-space:pre-line;line-height:1.35;">${esc(p.desc)}</div>` : ''}
+            <div id="profitBadge_${esc(p.sku)}" style="font-size:10.5px;font-weight:800;color:${profit > 0 ? '#18181b' : '#18181b'};margin-top:4px;">
+              Untung: ${rp(profit)} ${custom ? '<span class="chip" style="font-size:9px;padding:1px 5px;background:#f4f4f5;color:#18181b;">Custom</span>' : '<span class="chip" style="font-size:9px;padding:1px 5px;background:#f4f4f5;color:#52525b;">Otomatis</span>'}
             </div>
           </div>
           <div style="width:130px;text-align:right;flex-shrink:0;">
@@ -3241,7 +3241,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     }
     listEl.innerHTML = list.map(u => {
       const has = u.zidstoreAccess === true;
-      return `<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f8fafc);border:1.5px solid var(--line,#e2e8f0);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#0f172a);display:flex;align-items:center;gap:6px;">${esc(u.name || u.username)} ${has ? '<span class="chip" style="background:#4f46e5;color:#fff;font-size:9.5px;padding:2px 6px;">ZIDSTORE ON</span>' : '<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>'}</div><div style="font-size:11px;color:var(--muted,#64748b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role || "staff")}</div></div><button type="button" class="btn ${has ? 'red' : 'primary'}" style="background:${has ? '' : '#4f46e5'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleZidStoreAccess('${esc(u.username)}')"><i class="fas ${has ? 'fa-ban' : 'fa-store'}"></i> ${has ? 'Cabut Akses' : 'Beri Akses'}</button></div>`;
+      return `<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name || u.username)} ${has ? '<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">ZIDSTORE ON</span>' : '<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>'}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role || "staff")}</div></div><button type="button" class="btn ${has ? 'red' : 'primary'}" style="background:${has ? '' : '#18181b'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleZidStoreAccess('${esc(u.username)}')"><i class="fas ${has ? 'fa-ban' : 'fa-store'}"></i> ${has ? 'Cabut Akses' : 'Beri Akses'}</button></div>`;
     }).join("");
   }
 
@@ -3297,7 +3297,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       if (!btn) return;
       if (k === tab) {
         btn.className = "btn primary";
-        btn.style.background = "#4f46e5";
+        btn.style.background = "#18181b";
         btn.style.color = "#fff";
         btn.style.border = "none";
       } else {
@@ -3363,9 +3363,9 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     if (btnAll && btnVis) {
       if (adminZidStoreState.adminShowOnlyVisible) {
         btnAll.style.background = "var(--card,#fff)"; btnAll.style.color = "inherit"; btnAll.style.border = "1px solid var(--line)";
-        btnVis.style.background = "#4f46e5"; btnVis.style.color = "#fff"; btnVis.style.border = "none";
+        btnVis.style.background = "#18181b"; btnVis.style.color = "#fff"; btnVis.style.border = "none";
       } else {
-        btnAll.style.background = "#4f46e5"; btnAll.style.color = "#fff"; btnAll.style.border = "none";
+        btnAll.style.background = "#18181b"; btnAll.style.color = "#fff"; btnAll.style.border = "none";
         btnVis.style.background = "var(--card,#fff)"; btnVis.style.color = "inherit"; btnVis.style.border = "1px solid var(--line)";
       }
     }
@@ -3432,7 +3432,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       const modal = Number(modalEl.getAttribute("data-modal") || 0);
       const profit = n > 0 ? (n - modal) : (calculateAdminZidStorePreviewPrice(modal, code) - modal);
       badge.textContent = `Untung: ${rp(profit)}`;
-      badge.style.color = profit > 0 ? "#4f46e5" : "#dc2626";
+      badge.style.color = profit > 0 ? "#18181b" : "#18181b";
     }
   };
 
@@ -3458,7 +3458,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     }
 
     const headInfo = totalMatch > 120
-      ? `<div style="font-size:11px;color:#4f46e5;font-weight:700;padding:4px 2px;">Menampilkan 120 dari ${totalMatch} produk. Gunakan kotak pencarian di atas untuk hasil lebih spesifik.</div>`
+      ? `<div style="font-size:11px;color:#18181b;font-weight:700;padding:4px 2px;">Menampilkan 120 dari ${totalMatch} produk. Gunakan kotak pencarian di atas untuk hasil lebih spesifik.</div>`
       : `<div style="font-size:11px;color:var(--muted);font-weight:700;padding:2px;">Menampilkan ${totalMatch} produk (${visibleCountInTab} aktif di Kasir)</div>`;
 
     listEl.innerHTML = headInfo + sliced.map(p => {
@@ -3469,33 +3469,33 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       const isVisible = isAdminZidStoreCodeVisible(code);
       const previewPrice = calculateAdminZidStorePreviewPrice(modal, code, p);
       const profit = previewPrice - modal;
-      const stockInfo = p.package_code ? ` &bull; Stok: <b style="color:${Number(p.stock || 0) > 0 ? '#059669' : '#dc2626'}">${Number(p.stock || 0)}</b>` : '';
+      const stockInfo = p.package_code ? ` &bull; Stok: <b style="color:${Number(p.stock || 0) > 0 ? '#18181b' : '#18181b'}">${Number(p.stock || 0)}</b>` : '';
       const descText = String(p.description || "").trim();
       const descPreview = descText
-        ? `<details style="margin-top:5px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:4px 8px;">
-             <summary style="font-size:10.5px;font-weight:800;color:#4f46e5;cursor:pointer;">Keterangan Paket</summary>
-             <div style="font-size:10.5px;color:#475569;margin-top:4px;white-space:pre-line;line-height:1.35;">${esc(descText)}</div>
+        ? `<details style="margin-top:5px;background:#fff;border:1px solid #d4d4d8;border-radius:8px;padding:4px 8px;">
+             <summary style="font-size:10.5px;font-weight:800;color:#18181b;cursor:pointer;">Keterangan Paket</summary>
+             <div style="font-size:10.5px;color:#52525b;margin-top:4px;white-space:pre-line;line-height:1.35;">${esc(descText)}</div>
            </details>`
-        : `<div style="font-size:10px;color:#94a3b8;margin-top:3px;">Tidak ada keterangan dari pusat ZidStore</div>`;
+        : `<div style="font-size:10px;color:#71717a;margin-top:3px;">Tidak ada keterangan dari pusat ZidStore</div>`;
 
       return `
-        <div style="background:var(--bg,#f8fafc);border:1.5px solid ${isVisible ? '#c7d2fe' : 'var(--line,#e2e8f0)'};border-radius:12px;padding:10px 12px;opacity:${isVisible ? '1' : '0.72'};display:flex;flex-direction:column;gap:8px;">
+        <div style="background:var(--bg,#f4f4f5);border:1.5px solid ${isVisible ? '#d4d4d8' : 'var(--line,#d4d4d8)'};border-radius:12px;padding:10px 12px;opacity:${isVisible ? '1' : '0.72'};display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
             <div style="min-width:0;flex:1;">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span style="font-size:13px;font-weight:800;color:var(--text-main,#0f172a);">${esc(p.name)}</span>
-                ${customName ? `<span class="chip" style="font-size:9.5px;padding:1px 6px;background:#eef2ff;color:#4338ca;font-weight:800;">Kasir: ${esc(customName)}</span>` : ''}
+                <span style="font-size:13px;font-weight:800;color:var(--text-main,#18181b);">${esc(p.name)}</span>
+                ${customName ? `<span class="chip" style="font-size:9.5px;padding:1px 6px;background:#f4f4f5;color:#18181b;font-weight:800;">Kasir: ${esc(customName)}</span>` : ''}
               </div>
               <div id="zidModalPrice_${esc(code)}" data-modal="${modal}" style="font-size:11px;color:var(--muted);margin-top:2px;">
-                ${esc(p.brand || p.sub_category || 'ZidStore')} &bull; ${esc(code)} &bull; Modal: <b style="color:#0f172a;">${rp(modal)}</b>${stockInfo}
+                ${esc(p.brand || p.sub_category || 'ZidStore')} &bull; ${esc(code)} &bull; Modal: <b style="color:#18181b;">${rp(modal)}</b>${stockInfo}
               </div>
-              <div id="zidProfitBadge_${esc(code)}" style="font-size:10.5px;font-weight:800;color:${profit > 0 ? '#4f46e5' : '#dc2626'};margin-top:2px;">
-                Untung: ${rp(profit)} ${custom ? '<span class="chip" style="font-size:9px;padding:1px 5px;background:#dbeafe;color:#1e40af;">Custom</span>' : '<span class="chip" style="font-size:9px;padding:1px 5px;background:#f1f5f9;color:#64748b;">Otomatis</span>'}
+              <div id="zidProfitBadge_${esc(code)}" style="font-size:10.5px;font-weight:800;color:${profit > 0 ? '#18181b' : '#18181b'};margin-top:2px;">
+                Untung: ${rp(profit)} ${custom ? '<span class="chip" style="font-size:9px;padding:1px 5px;background:#f4f4f5;color:#18181b;">Custom</span>' : '<span class="chip" style="font-size:9px;padding:1px 5px;background:#f4f4f5;color:#52525b;">Otomatis</span>'}
               </div>
               ${descPreview}
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">
-              <button type="button" data-code="${esc(code)}" onclick="toggleAdminZidStoreVisible(this)" style="font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:999px;cursor:pointer;border:1px solid ${isVisible ? '#86efac' : '#cbd5e1'};background:${isVisible ? '#dcfce7' : '#f1f5f9'};color:${isVisible ? '#166534' : '#64748b'};white-space:nowrap;">
+              <button type="button" data-code="${esc(code)}" onclick="toggleAdminZidStoreVisible(this)" style="font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:999px;cursor:pointer;border:1px solid ${isVisible ? '#d4d4d8' : '#d4d4d8'};background:${isVisible ? '#f4f4f5' : '#f4f4f5'};color:${isVisible ? '#18181b' : '#52525b'};white-space:nowrap;">
                 ${isVisible ? 'Tampil Kasir: ON' : 'Tampil Kasir: OFF'}
               </button>
               <div style="width:125px;text-align:right;">
@@ -3641,10 +3641,10 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       isPpob,
       items: isPpob ? ADMIN_PPOB_MENU_ITEMS : ADMIN_ZIDSTORE_MENU_ITEMS,
       stateObj: isPpob ? adminPpobPriceState : adminZidStoreState,
-      accentBg: isPpob ? '#059669' : '#4f46e5',
-      softBg: isPpob ? '#dcfce7' : '#e0e7ff',
-      softBorder: isPpob ? '#4ade80' : '#818cf8',
-      softText: isPpob ? '#065f46' : '#312e81'
+      accentBg: isPpob ? '#18181b' : '#18181b',
+      softBg: isPpob ? '#f4f4f5' : '#f4f4f5',
+      softBorder: isPpob ? '#d4d4d8' : '#d4d4d8',
+      softText: isPpob ? '#18181b' : '#18181b'
     };
   }
 
@@ -3657,9 +3657,9 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     el.innerHTML = cfg.items.map(it => {
       const on = map[it.key] !== false;
       return `
-        <button type="button" onclick="toggleAdminDigitalMenu('${provider}','${it.key}')" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px;border-radius:11px;cursor:pointer;font-size:11.5px;font-weight:800;text-align:left;background:${on ? '#fff' : '#f8fafc'};color:${on ? cfg.softText : '#94a3b8'};border:1.5px solid ${on ? cfg.softBorder : '#e2e8f0'};opacity:${on ? '1' : '0.78'};">
+        <button type="button" onclick="toggleAdminDigitalMenu('${provider}','${it.key}')" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px;border-radius:11px;cursor:pointer;font-size:11.5px;font-weight:800;text-align:left;background:${on ? '#fff' : '#f4f4f5'};color:${on ? cfg.softText : '#71717a'};border:1.5px solid ${on ? cfg.softBorder : '#d4d4d8'};opacity:${on ? '1' : '0.78'};">
           <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.label)}</span>
-          <span style="flex-shrink:0;font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;background:${on ? cfg.accentBg : '#e2e8f0'};color:${on ? '#fff' : '#64748b'};">${on ? 'ON' : 'OFF'}</span>
+          <span style="flex-shrink:0;font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;background:${on ? cfg.accentBg : '#d4d4d8'};color:${on ? '#fff' : '#52525b'};">${on ? 'ON' : 'OFF'}</span>
         </button>
       `;
     }).join("");
@@ -3890,7 +3890,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
   function renderClosingStatusList(){const global=getTodayGlobalClosing(),globalSelected=state.closingTarget==="global",users=realActiveUsers().filter(u=>String(u.role||"").toLowerCase()!=="admin");const globalRow=`<div class="closing-option-row ${globalSelected?"selected":""}" onclick="setClosingTarget('global')"><div class="grow"><div class="closing-title">Semua / Global</div><div class="closing-meta">${global?"SUDAH CLOSING":"PILIH UNTUK CLOSING SEMUA USER VALID"}</div></div><div class="closing-right"><span class="chip ${global?"ok":"warn"}">${global?"Sudah Closing":"Global"}</span><span class="closing-radio ${globalSelected?"on":""}"></span></div></div>`;const userRows=users.map(u=>{const selected=cleanUser(state.closingTarget)===cleanUser(u.username),status=closingStatusLabelForUser(u),chip=closingStatusChipClass(u);return`<div class="closing-option-row ${selected?"selected":""}" onclick="setClosingTarget('${esc(u.username)}')"><div class="grow"><div class="closing-title">${esc(u.name||u.username)} (@${esc(u.username)})</div><div class="closing-meta">${esc(status)}</div></div><div class="closing-right"><span class="chip ${chip}">${esc(status.replace("HARIAN - ",""))}</span><span class="closing-radio ${selected?"on":""}"></span></div></div>`}).join("");return`<div class="closing-status-list">${globalRow}${userRows||`<div class="empty">Belum ada user closing</div>`}</div>`}
   function renderOps(){
     const target=closingTargetUser(),targetUsername=target?cleanUser(target.username):null,userClosing=targetUsername?getTodayUserClosing(targetUsername):null,globalClosing=getTodayGlobalClosing(),lockedByGlobal=!!(targetUsername&&!userClosing&&globalClosing&&!isClosingCanceledForUser(globalClosing,targetUsername)),activeClosing=targetUsername?(userClosing||(lockedByGlobal?globalClosing:null)):globalClosing,deadlineSnapshot=getClosingDeadlineSnapshot(),delay=activeClosing?Number(activeClosing.delayMinutes||0):closingDelayMinutes(now(),deadlineSnapshot),built=activeClosing?buildClosingBonusByUserForEdit(activeClosing,delay,targetUsername):buildClosingBonusByUser(delay,targetUsername),attList=state.att.filter(a=>!isDeleted(a)&&!isTrialRecord(a)&&extractDateKey(a)===state.attendanceDate),deadlineText=activeClosing?`Deadline snapshot data ini: ${formatClosingDeadline(activeClosing)}`:`Deadline closing baru: ${deadlineSnapshot.deadline}`;
-    return`<div class="wrap">${header("Ops","Closing & absen seperti admin")}${renderClosingDeadlineSettingsCard()}<div class="card pad mb"><div class="row" style="justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><div class="title">Remote Display &amp; TV</div><div class="meta">Layar DeX/HP (Wi-Fi/BT) &amp; TV via Infrared</div></div><div class="row" style="gap:6px;flex-shrink:0"><button class="btn primary" onclick="openAdminRemoteSamsung()"><i class="fas fa-desktop"></i> Remote</button><button class="btn" style="background:#0f172a;color:#fff" onclick="openAdminIrTvModal()"><i class="fas fa-power-off"></i> IR TV</button></div></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Akses Oprasional</div><div class="meta">Beri akses menu Ops & QRIS hari ini</div></div><button class="btn primary" onclick="openOpsAccessModal()"><i class="fas fa-key"></i> Beri Akses</button></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Tarik Uang Laci</div><div class="meta">Catat uang ditarik & kembalian laci</div></div><button class="btn green" onclick="openDrawerWithdrawalModal()"><i class="fas fa-money-bill-wave"></i> Tarik Uang</button></div></div>${renderStaffApkOpsCard()}<div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Closing</div><div class="meta">Target bisa Global / per user</div></div><span class="chip ${activeClosing?"ok":"warn"}">${activeClosing?"Sudah Closing":"Belum Closing"}</span></div><div class="sep"></div><select class="input mb" onchange="setClosingTarget(this.value)">${optionClosingUsers()}</select><div class="meta" style="margin:-4px 0 10px">${deadlineText}</div><div class="ops-hero mb"><div class="grid3"><div><div class="tiny">Lewat</div><div class="amt num">${delay} mnt</div></div><div><div class="tiny">Target</div><div class="amt num">${built.targetUsers.length}</div></div><div><div class="tiny">Bonus</div><div class="amt num">${rp(activeClosing?.totalBonus??built.totalBonus)}</div></div></div><div class="meta" style="margin-top:8px">${targetUsername?`Target: ${esc(target?.name||targetUsername)}${lockedByGlobal?" - terkunci global":""}`:"Global: staff yang sudah absen + harian"}</div></div><div class="grid2 mb"><button class="btn primary full" ${activeClosing?"disabled":""} onclick="handleClosingToday()"><i class="fas fa-lock"></i> Closing</button><button class="btn amber full" ${activeClosing?"":"disabled"} onclick="handleEditClosingTime()"><i class="fas fa-clock"></i> Edit Jam</button></div><button class="btn red full" ${activeClosing?"":"disabled"} onclick="handleCancelClosingToday()"><i class="fas fa-unlock"></i> Batal Closing</button></div><div class="card pad"><div class="row" style="justify-content:space-between"><div><div class="title">Absen</div><div class="meta">Tambah, edit, hapus absen pakai PIN</div></div><button class="btn green" onclick="openAdminAttendanceModal()"><i class="fas fa-plus"></i> Tambah</button></div><div class="sep"></div><div class="filter-row mb"><input class="input" type="date" value="${esc(state.attendanceDate)}" onchange="setAttendanceDate(this.value)"><button class="btn" onclick="setAttendanceDate('${dateKey()}')">Hari Ini</button></div>${renderAttendanceList(attList)}</div></div>`
+    return`<div class="wrap">${header("Ops","Closing & absen seperti admin")}${renderClosingDeadlineSettingsCard()}<div class="card pad mb"><div class="row" style="justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><div class="title">Remote Display &amp; TV</div><div class="meta">Layar DeX/HP (Wi-Fi/BT) &amp; TV via Infrared</div></div><div class="row" style="gap:6px;flex-shrink:0"><button class="btn primary" onclick="openAdminRemoteSamsung()"><i class="fas fa-desktop"></i> Remote</button><button class="btn" style="background:#18181b;color:#fff" onclick="openAdminIrTvModal()"><i class="fas fa-power-off"></i> IR TV</button></div></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Akses Oprasional</div><div class="meta">Beri akses menu Ops & QRIS hari ini</div></div><button class="btn primary" onclick="openOpsAccessModal()"><i class="fas fa-key"></i> Beri Akses</button></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Tarik Uang Laci</div><div class="meta">Catat uang ditarik & kembalian laci</div></div><button class="btn green" onclick="openDrawerWithdrawalModal()"><i class="fas fa-money-bill-wave"></i> Tarik Uang</button></div></div>${renderStaffApkOpsCard()}<div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Closing</div><div class="meta">Target bisa Global / per user</div></div><span class="chip ${activeClosing?"ok":"warn"}">${activeClosing?"Sudah Closing":"Belum Closing"}</span></div><div class="sep"></div><select class="input mb" onchange="setClosingTarget(this.value)">${optionClosingUsers()}</select><div class="meta" style="margin:-4px 0 10px">${deadlineText}</div><div class="ops-hero mb"><div class="grid3"><div><div class="tiny">Lewat</div><div class="amt num">${delay} mnt</div></div><div><div class="tiny">Target</div><div class="amt num">${built.targetUsers.length}</div></div><div><div class="tiny">Bonus</div><div class="amt num">${rp(activeClosing?.totalBonus??built.totalBonus)}</div></div></div><div class="meta" style="margin-top:8px">${targetUsername?`Target: ${esc(target?.name||targetUsername)}${lockedByGlobal?" - terkunci global":""}`:"Global: staff yang sudah absen + harian"}</div></div><div class="grid2 mb"><button class="btn primary full" ${activeClosing?"disabled":""} onclick="handleClosingToday()"><i class="fas fa-lock"></i> Closing</button><button class="btn amber full" ${activeClosing?"":"disabled"} onclick="handleEditClosingTime()"><i class="fas fa-clock"></i> Edit Jam</button></div><button class="btn red full" ${activeClosing?"":"disabled"} onclick="handleCancelClosingToday()"><i class="fas fa-unlock"></i> Batal Closing</button></div><div class="card pad"><div class="row" style="justify-content:space-between"><div><div class="title">Absen</div><div class="meta">Tambah, edit, hapus absen pakai PIN</div></div><button class="btn green" onclick="openAdminAttendanceModal()"><i class="fas fa-plus"></i> Tambah</button></div><div class="sep"></div><div class="filter-row mb"><input class="input" type="date" value="${esc(state.attendanceDate)}" onchange="setAttendanceDate(this.value)"><button class="btn" onclick="setAttendanceDate('${dateKey()}')">Hari Ini</button></div>${renderAttendanceList(attList)}</div></div>`
   }
   window.openAdminRemoteSamsung=()=>{const bridge=[window.RockyAndroid,window.Android,window.AndroidPrinter,window.AndroidPrinterBridge].find(b=>b&&(typeof b.openRemoteSamsung==="function"||typeof b.openRemoteScreen==="function"));if(bridge){if(typeof bridge.openRemoteSamsung==="function")bridge.openRemoteSamsung();else bridge.openRemoteScreen();return}toast("Fitur Remote Samsung hanya tersedia di APK AdminLite terbaru",true)};
   window.openAdminIrTvModal=()=>{if(typeof window.openSamdexIrTvModal==="function")return window.openSamdexIrTvModal();toast("Modul Remote IR TV belum termuat, coba buka ulang aplikasi",true)};
@@ -3911,7 +3911,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       const rows=[];
       snap.forEach(d=>rows.push(d.data()));
       if(!rows.length){listEl.innerHTML=`<div style="color:var(--muted);font-size:13px;">Belum ada staff yang memiliki akses</div>`;return;}
-      listEl.innerHTML=rows.map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;"><div><div style="font-size:13px;font-weight:700;">${esc(r.name||r.user)}</div><div style="font-size:11px;color:var(--muted);">@${esc(r.user)} &bull; Oleh: ${esc(r.grantedByName||r.grantedBy||'-')}</div></div><button class="btn red" style="font-size:12px;padding:6px 10px;" onclick="revokeOpsAccess('${esc(r.user)}','${esc(r.name||r.user)}')"><i class="fas fa-ban"></i> Cabut</button></div>`).join('');
+      listEl.innerHTML=rows.map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;background:#f4f4f5;border:1px solid var(--line);border-radius:10px;padding:10px 12px;"><div><div style="font-size:13px;font-weight:700;">${esc(r.name||r.user)}</div><div style="font-size:11px;color:var(--muted);">@${esc(r.user)} &bull; Oleh: ${esc(r.grantedByName||r.grantedBy||'-')}</div></div><button class="btn red" style="font-size:12px;padding:6px 10px;" onclick="revokeOpsAccess('${esc(r.user)}','${esc(r.name||r.user)}')"><i class="fas fa-ban"></i> Cabut</button></div>`).join('');
     }catch(e){listEl.innerHTML=`<div style="color:red;font-size:13px;">Gagal memuat: ${esc(e.message)}</div>`;}
   }
 
@@ -4213,15 +4213,15 @@ function openAdminLiteTxDetail(id){
         pay = isAkrab ? "ZidStore Akrab" : (isZid ? "ZidStore PPOB" : (isPpob ? "PPOB" : txPaymentLabel(t))),
         dateStr = formatIndoDateLong(extractDateKey(t));
   const stDigital = isDigital ? getAdminDigitalStatus(t) : "";
-  const stColor = stDigital === "Sukses" ? "#059669" : (stDigital === "Gagal" ? "#dc2626" : "#d97706");
+  const stColor = stDigital === "Sukses" ? "#18181b" : (stDigital === "Gagal" ? "#18181b" : "#18181b");
   const detailContent = isDigital
     ? '<div class="tiny" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>Detail ' + (isZid ? 'ZidStore' : 'PPOB Digiflazz') + '</span>' + adminDigitalStatusChip(t) + '</div>' +
       '<div style="font-size:13.5px;font-weight:800;color:var(--text-main);margin-top:4px">' + esc(String(t.product_name || t.note || "Produk Digital").replace(/^\[(PPOB|ZIDSTORE|AKRAB)\]\s*/i, "")) + '</div>' +
       '<div class="meta" style="margin-top:4px">No Tujuan: <b>' + esc(t.customer_no || "-") + '</b></div>' +
-      '<div class="meta" style="margin-top:2px">Status Pusat: <b style="color:' + stColor + '">' + esc(stDigital) + '</b>' + (stDigital !== "Sukses" ? ' <span style="font-size:10px;color:#b45309;">(Belum masuk omset/laci)</span>' : '') + '</div>' +
-      '<div class="meta" style="margin-top:2px">SN / Token: <b style="color:#059669;word-break:break-all">' + esc(t.sn || "-") + '</b></div>' +
+      '<div class="meta" style="margin-top:2px">Status Pusat: <b style="color:' + stColor + '">' + esc(stDigital) + '</b>' + (stDigital !== "Sukses" ? ' <span style="font-size:10px;color:#18181b;">(Belum masuk omset/laci)</span>' : '') + '</div>' +
+      '<div class="meta" style="margin-top:2px">SN / Token: <b style="color:#18181b;word-break:break-all">' + esc(t.sn || "-") + '</b></div>' +
       (t.message ? '<div class="meta" style="margin-top:2px">Info Server: <b>' + esc(t.message) + '</b></div>' : '') +
-      (stDigital !== "Sukses" ? '<div style="margin-top:10px"><button type="button" class="btn primary full" style="background:' + (isZid ? '#4f46e5' : '#059669') + '" onclick="checkAdminDigitalOrderStatus(\'' + esc(t.id) + '\')"><i class="fas fa-rotate"></i> Cek Status / SN ' + (isZid ? 'ZidStore' : 'Digiflazz') + '</button></div>' : '')
+      (stDigital !== "Sukses" ? '<div style="margin-top:10px"><button type="button" class="btn primary full" style="background:' + (isZid ? '#18181b' : '#18181b') + '" onclick="checkAdminDigitalOrderStatus(\'' + esc(t.id) + '\')"><i class="fas fa-rotate"></i> Cek Status / SN ' + (isZid ? 'ZidStore' : 'Digiflazz') + '</button></div>' : '')
     : '<div class="tiny">Daftar Barang</div>' + adminLiteProductDetailHtml(t.note||"Transaksi");
   const body = '<div class="card pad mb" style="box-shadow:none">' +
     '<div class="tiny">Total Bayar</div>' +
@@ -4264,18 +4264,18 @@ renderTxList = function(list, withActions=true){
     const datePrefix = state.page === "rekapTrx" && t.dateKey ? formatIndoDateShort(extractDateKey(t)) + ' ' : '';
     const ppobProdName = isDigital ? String(t.product_name || t.note || "Produk Digital").replace(/^\[(PPOB|ZIDSTORE|AKRAB)\]\s*/i, "").trim() : "";
     const amtStyle = unsettled ? 'text-decoration:line-through;opacity:0.6;' : '';
-    const borderStyle = isTxAfterLatestWithdrawal(t) ? 'border:1px solid #ff4d4d !important;' : '';
+    const borderStyle = isTxAfterLatestWithdrawal(t) ? 'border:1.5px solid #18181b !important;' : '';
 
     const provTag = 'PPOB';
-    const provBg = '#2563eb';
+    const provBg = '#18181b';
     const provBadge = '<span class="chip" style="background:' + provBg + ';color:#fff;border:none;padding:1px 6px;font-size:9px;font-weight:800;line-height:1.35;border-radius:999px;letter-spacing:0;flex-shrink:0;">' + provTag + '</span>';
     const chLower = String(t.paymentChannel || '').toLowerCase();
     const pmLower = String(t.paymentMethod || '').toLowerCase();
     const payShort = (chLower === 'qris_barcode' || t.qrisOrderId) ? 'QRIS' : ((chLower === 'edc' || pmLower === 'transfer') ? 'EDC' : 'Tunai');
     const digStatusText = awaitingPay ? 'BELUM BAYAR' : stDig.toUpperCase();
     const digStatusColor = isQrisCard
-      ? '#fef08a'
-      : (awaitingPay || stDig === "Pending" ? '#d97706' : (stDig === "Gagal" ? '#dc2626' : '#16a34a'));
+      ? '#f4f4f5'
+      : (awaitingPay || stDig === "Pending" ? '#18181b' : (stDig === "Gagal" ? '#18181b' : '#18181b'));
 
     const nameHtml = isDigital
       ? '<div class="name" onclick="openAdminLiteTxDetail(\'' + esc(t.id) + '\')" style="font-size:13px;display:flex;align-items:center;gap:5px;min-width:0;cursor:pointer;" title="' + esc(ppobProdName) + '"><span style="flex-shrink:0;">' + esc(t.name||userName(t.user)) + '</span>' + provBadge + '<span style="font-weight:600;font-size:11.5px;opacity:0.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">' + esc(ppobProdName) + '</span></div>'
@@ -4547,31 +4547,31 @@ function renderTrxDateView(){
   const ppobOmset = ppobItems.reduce((s,t)=>s+Number(t.amount||t.price_sell||0),0);
   const ppobModal = ppobItems.reduce((s,t)=>s+Number(t.price_modal||0),0);
   const ppobProfit = ppobItems.reduce((s,t)=>s+Number(t.profit||Math.max(0, (t.amount||t.price_sell||0) - (t.price_modal||0))),0);
-  const ppobDateCard = ppobItems.length ? ('<div class="card pad mb" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:16px;">' +
+  const ppobDateCard = ppobItems.length ? ('<div class="card pad mb" style="background:#f4f4f5;border:1.5px solid #d4d4d8;border-radius:16px;">' +
     '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">' +
       '<div style="display:flex;align-items:center;gap:8px;">' +
-        '<div style="width:30px;height:30px;border-radius:8px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;">' +
+        '<div style="width:30px;height:30px;border-radius:8px;background:#18181b;color:#fff;display:flex;align-items:center;justify-content:center;">' +
           '<i class="fas fa-bolt"></i>' +
         '</div>' +
         '<div>' +
-          '<div style="font-weight:800;font-size:13px;color:#166534;">PRODUK DIGITAL (PPOB) TANGGAL INI</div>' +
+          '<div style="font-weight:800;font-size:13px;color:#18181b;">PRODUK DIGITAL (PPOB) TANGGAL INI</div>' +
           '<div class="meta" style="font-size:11px;">' + ppobItems.length + ' transaksi • Non-bonus staf</div>' +
         '</div>' +
       '</div>' +
       '<span class="chip ok" style="font-size:10px;">Laba Bersih</span>' +
     '</div>' +
     '<div class="grid3" style="gap:8px;text-align:center;">' +
-      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;">' +
+      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;">' +
         '<div class="tiny" style="color:var(--muted);">Omzet PPOB</div>' +
         '<div class="amt num" style="font-size:13.5px;color:var(--text-main);">' + rp(ppobOmset) + '</div>' +
       '</div>' +
-      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;">' +
+      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;">' +
         '<div class="tiny" style="color:var(--muted);">Modal Digiflazz</div>' +
-        '<div class="amt num" style="font-size:13.5px;color:#dc2626;">' + rp(ppobModal) + '</div>' +
+        '<div class="amt num" style="font-size:13.5px;color:#18181b;">' + rp(ppobModal) + '</div>' +
       '</div>' +
-      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;">' +
+      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;">' +
         '<div class="tiny" style="color:var(--muted);">Keuntungan</div>' +
-        '<div class="amt num" style="font-size:13.5px;color:#16a34a;font-weight:900;">' + rp(ppobProfit) + '</div>' +
+        '<div class="amt num" style="font-size:13.5px;color:#18181b;font-weight:900;">' + rp(ppobProfit) + '</div>' +
       '</div>' +
     '</div>' +
   '</div>') : "";
@@ -4725,31 +4725,31 @@ function renderTrxMonthView(){
   const ppobMonthOmset = ppobMonthList.reduce((s,t)=>s+Number(t.amount||t.price_sell||0),0);
   const ppobMonthModal = ppobMonthList.reduce((s,t)=>s+Number(t.price_modal||0),0);
   const ppobMonthProfit = ppobMonthList.reduce((s,t)=>s+Number(t.profit||Math.max(0, (t.amount||t.price_sell||0) - (t.price_modal||0))),0);
-  const ppobMonthCard = ppobMonthList.length ? ('<div class="card pad mb" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:16px;">' +
+  const ppobMonthCard = ppobMonthList.length ? ('<div class="card pad mb" style="background:#f4f4f5;border:1.5px solid #d4d4d8;border-radius:16px;">' +
     '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">' +
       '<div style="display:flex;align-items:center;gap:8px;">' +
-        '<div style="width:30px;height:30px;border-radius:8px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;">' +
+        '<div style="width:30px;height:30px;border-radius:8px;background:#18181b;color:#fff;display:flex;align-items:center;justify-content:center;">' +
           '<i class="fas fa-bolt"></i>' +
         '</div>' +
         '<div>' +
-          '<div style="font-weight:800;font-size:13px;color:#166534;">PRODUK DIGITAL (PPOB) BULAN INI</div>' +
+          '<div style="font-weight:800;font-size:13px;color:#18181b;">PRODUK DIGITAL (PPOB) BULAN INI</div>' +
           '<div class="meta" style="font-size:11px;">' + ppobMonthList.length + ' transaksi • Non-bonus staf</div>' +
         '</div>' +
       '</div>' +
       '<span class="chip ok" style="font-size:10px;">Laba Bersih</span>' +
     '</div>' +
     '<div class="grid3" style="gap:8px;text-align:center;">' +
-      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;">' +
+      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;">' +
         '<div class="tiny" style="color:var(--muted);">Omzet PPOB</div>' +
         '<div class="amt num" style="font-size:13.5px;color:var(--text-main);">' + rp(ppobMonthOmset) + '</div>' +
       '</div>' +
-      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;">' +
+      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;">' +
         '<div class="tiny" style="color:var(--muted);">Modal Digiflazz</div>' +
-        '<div class="amt num" style="font-size:13.5px;color:#dc2626;">' + rp(ppobMonthModal) + '</div>' +
+        '<div class="amt num" style="font-size:13.5px;color:#18181b;">' + rp(ppobMonthModal) + '</div>' +
       '</div>' +
-      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;">' +
+      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;">' +
         '<div class="tiny" style="color:var(--muted);">Keuntungan</div>' +
-        '<div class="amt num" style="font-size:13.5px;color:#16a34a;font-weight:900;">' + rp(ppobMonthProfit) + '</div>' +
+        '<div class="amt num" style="font-size:13.5px;color:#18181b;font-weight:900;">' + rp(ppobMonthProfit) + '</div>' +
       '</div>' +
     '</div>' +
   '</div>') : "";
@@ -4795,17 +4795,17 @@ renderTrx = function(){
         settledList = list.filter(t => !isAdminDigitalUnsettled(t)),
         total = settledList.reduce((s,t) => s + Number(t.amount||0), 0);
   const pendingDigital = list.filter(t => (isAdminPpobTx(t) || isAdminZidStoreTx(t)) && getAdminDigitalStatus(t) === "Pending");
-  const pendingBanner = pendingDigital.length ? `<div class="card pad mb" style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="min-width:0;"><div style="font-size:12px;font-weight:900;color:#92400e;">⏳ ${pendingDigital.length} Transaksi Digital Masih PENDING</div><div style="font-size:11px;color:#b45309;margin-top:2px;">Belum masuk ke omset &amp; hitungan laci sebelum status Sukses.</div></div><button type="button" class="btn amber" style="font-size:11px;font-weight:800;padding:8px 10px;white-space:nowrap;" onclick="checkAllAdminPendingDigitalOrders(false)"><i class="fas fa-rotate"></i> Cek Semua</button></div>` : "";
+  const pendingBanner = pendingDigital.length ? `<div class="card pad mb" style="background:#f4f4f5;border:1.5px solid #d4d4d8;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="min-width:0;"><div style="font-size:12px;font-weight:900;color:#18181b;">⏳ ${pendingDigital.length} Transaksi Digital Masih PENDING</div><div style="font-size:11px;color:#18181b;margin-top:2px;">Belum masuk ke omset &amp; hitungan laci sebelum status Sukses.</div></div><button type="button" class="btn amber" style="font-size:11px;font-weight:800;padding:8px 10px;white-space:nowrap;" onclick="checkAllAdminPendingDigitalOrders(false)"><i class="fas fa-rotate"></i> Cek Semua</button></div>` : "";
   const ppobList = settledList.filter(t => isAdminPpobTx(t));
   const ppobOmset = ppobList.reduce((s,t) => s + Number(t.amount||t.price_sell||0), 0);
   const ppobModal = ppobList.reduce((s,t) => s + Number(t.price_modal||0), 0);
   const ppobProfit = ppobList.reduce((s,t) => s + Number(t.profit||Math.max(0, (t.amount||t.price_sell||0) - (t.price_modal||0))), 0);
-  const ppobCard = ppobList.length ? `<div class="card pad mb" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:16px;"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:30px;height:30px;border-radius:8px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-bolt"></i></div><div><div style="font-weight:800;font-size:13px;color:#166534;">DIGIFLAZZ PPOB HARI INI</div><div class="meta" style="font-size:11px;">${ppobList.length} transaksi sukses • Non-bonus staf</div></div></div><span class="chip ok" style="font-size:10px;">Laba Bersih</span></div><div class="grid3" style="gap:8px;text-align:center;"><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Omzet PPOB</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">${rp(ppobOmset)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Modal Digiflazz</div><div class="amt num" style="font-size:13.5px;color:#dc2626;">${rp(ppobModal)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#16a34a;font-weight:900;">${rp(ppobProfit)}</div></div></div></div>` : "";
+  const ppobCard = ppobList.length ? `<div class="card pad mb" style="background:#f4f4f5;border:1.5px solid #d4d4d8;border-radius:16px;"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:30px;height:30px;border-radius:8px;background:#18181b;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-bolt"></i></div><div><div style="font-weight:800;font-size:13px;color:#18181b;">DIGIFLAZZ PPOB HARI INI</div><div class="meta" style="font-size:11px;">${ppobList.length} transaksi sukses • Non-bonus staf</div></div></div><span class="chip ok" style="font-size:10px;">Laba Bersih</span></div><div class="grid3" style="gap:8px;text-align:center;"><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;"><div class="tiny" style="color:var(--muted);">Omzet PPOB</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">${rp(ppobOmset)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;"><div class="tiny" style="color:var(--muted);">Modal Digiflazz</div><div class="amt num" style="font-size:13.5px;color:#18181b;">${rp(ppobModal)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#18181b;font-weight:900;">${rp(ppobProfit)}</div></div></div></div>` : "";
   const zidList = settledList.filter(t => isAdminZidStoreTx(t));
   const zidOmset = zidList.reduce((s,t) => s + Number(t.amount||t.price_sell||0), 0);
   const zidModal = zidList.reduce((s,t) => s + Number(t.price_modal||0), 0);
   const zidProfit = zidList.reduce((s,t) => s + Number(t.profit||Math.max(0, (t.amount||t.price_sell||0) - (t.price_modal||0))), 0);
-  const zidCard = zidList.length ? `<div class="card pad mb" style="background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:16px;"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:30px;height:30px;border-radius:8px;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-store"></i></div><div><div style="font-weight:800;font-size:13px;color:#312e81;">ZIDSTORE (PPOB &amp; AKRAB) HARI INI</div><div class="meta" style="font-size:11px;">${zidList.length} transaksi sukses • Non-bonus staf</div></div></div><span class="chip" style="background:#4f46e5;color:#fff;font-size:10px;">Laba Bersih</span></div><div class="grid3" style="gap:8px;text-align:center;"><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #e0e7ff;"><div class="tiny" style="color:var(--muted);">Omzet ZidStore</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">${rp(zidOmset)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #e0e7ff;"><div class="tiny" style="color:var(--muted);">Modal ZidStore</div><div class="amt num" style="font-size:13.5px;color:#dc2626;">${rp(zidModal)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #e0e7ff;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#4f46e5;font-weight:900;">${rp(zidProfit)}</div></div></div></div>` : "";
+  const zidCard = zidList.length ? `<div class="card pad mb" style="background:#f4f4f5;border:1.5px solid #d4d4d8;border-radius:16px;"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:30px;height:30px;border-radius:8px;background:#18181b;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-store"></i></div><div><div style="font-weight:800;font-size:13px;color:#18181b;">ZIDSTORE (PPOB &amp; AKRAB) HARI INI</div><div class="meta" style="font-size:11px;">${zidList.length} transaksi sukses • Non-bonus staf</div></div></div><span class="chip" style="background:#18181b;color:#fff;font-size:10px;">Laba Bersih</span></div><div class="grid3" style="gap:8px;text-align:center;"><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;"><div class="tiny" style="color:var(--muted);">Omzet ZidStore</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">${rp(zidOmset)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;"><div class="tiny" style="color:var(--muted);">Modal ZidStore</div><div class="amt num" style="font-size:13.5px;color:#18181b;">${rp(zidModal)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#18181b;font-weight:900;">${rp(zidProfit)}</div></div></div></div>` : "";
   const printAll = settledList.length ? `<div class="card pad mb trx-print-card"><button class="btn primary full" onclick="printTodayTransactions()"><i class="fas fa-print"></i> Cetak Semua Transaksi Hari Ini</button><div class="meta" style="margin-top:6px">Cetak ${settledList.length} transaksi lunas/sukses hari ini dalam 1 struk.</div></div>` : "";
   const drawerCard = (typeof window.renderDrawerWithdrawalCard === 'function') ? window.renderDrawerWithdrawalCard() : '';
   return `<div class="wrap">${header("Transaksi","Riwayat transaksi - cetak simpan batal")}${drawerCard}${pendingBanner}<div class="card pad mb"><div class="grid2"><div><div class="tiny">Total Hari Ini</div><div class="amt num">${rp(total)}</div></div><div><div class="tiny">Jumlah Sukses / Data</div><div class="amt num">${settledList.length} / ${list.length}</div></div></div></div>${ppobCard}${zidCard}${printAll}${renderTxList(list,true)}</div>`;
@@ -5107,14 +5107,19 @@ renderHome=function(){
   const isBelowYesterday=ydLoaded&&ydSalesTotal>0&&totalToday<ydSalesTotal;
   const isAboveYesterday=ydLoaded&&ydSalesTotal>0&&totalToday>ydSalesTotal;
   const topBgStyle=isBelowYesterday
-    ? ' style="background:#dc2626!important;box-shadow:none!important"'
-    : ' style="background:#5b4cf5!important;box-shadow:none!important"';
+    ? ' style="background:#ffffff!important;color:#09090b!important;border:1.5px solid #18181b!important;box-shadow:none!important"'
+    : ' style="background:#18181b!important;color:#ffffff!important;border:1px solid #18181b!important;box-shadow:none!important"';
+  const topPrimaryColor=isBelowYesterday?'#09090b':'#ffffff';
+  const topSubColor=isBelowYesterday?'#52525b':'rgba(255,255,255,.72)';
+  const topDividerColor=isBelowYesterday?'#e4e4e7':'rgba(255,255,255,.14)';
+  const topPillBg=isBelowYesterday?'#18181b':'rgba(255,255,255,.14)';
+  const topPillColor='#ffffff';
   const hasYdCash=ydLoaded&&ydNominal>0;
   const activeDk=String(state.txDate||dateKey()).slice(0,10);
   const reserveToday=(state.adminChangeReserve&&!state.adminChangeReserve.deleted&&String(state.adminChangeReserve.date_key||'').slice(0,10)===activeDk)?state.adminChangeReserve:null;
-  const rowStyle="display:flex;justify-content:space-between;align-items:baseline;gap:10px;line-height:1.35";
-  const subRowStyle="display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:11px;color:rgba(234,248,243,.8);line-height:1.4;padding-left:10px";
-  const dividerStyle="border-top:1px solid rgba(255,255,255,.16);margin:6px 0";
+  const rowStyle=`display:flex;justify-content:space-between;align-items:baseline;gap:10px;line-height:1.35;color:${topPrimaryColor}`;
+  const subRowStyle=`display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:11px;color:${topSubColor};line-height:1.4;padding-left:10px`;
+  const dividerStyle=`border-top:1px solid ${topDividerColor};margin:6px 0`;
   const amtStyle="white-space:nowrap;font-variant-numeric:tabular-nums";
   let totalKembalian=0;
   let reserveRowsHtml='';
@@ -5130,26 +5135,22 @@ renderHome=function(){
     const totalLaciNow=cashFisik+(hasYdCash?ydNominal:0);
     const siapSetor=totalLaciNow-totalKembalian;
     const setorLabel=siapSetor<0?'Kurang':'Siap setor';
-    const setorColor=siapSetor<0?(isBelowYesterday?'#fef08a':'#fecaca'):'#fff';
-    reserveRowsHtml=`<div style="${dividerStyle}"></div><div style="${subRowStyle}"><span>Kembalian besok</span><b style="${amtStyle};color:#fde68a;font-weight:700">-${rp(totalKembalian)}</b></div><div style="${subRowStyle};color:#fff"><span>${setorLabel}</span><b style="${amtStyle};color:${setorColor};font-size:12px;font-weight:800">${rp(Math.abs(siapSetor))}</b></div>`;
+    reserveRowsHtml=`<div style="${dividerStyle}"></div><div style="${subRowStyle}"><span>Kembalian besok</span><b style="${amtStyle};color:${topSubColor};font-weight:700">-${rp(totalKembalian)}</b></div><div style="${subRowStyle};color:${topPrimaryColor}"><span>${setorLabel}</span><b style="${amtStyle};color:${topPrimaryColor};font-size:12px;font-weight:800">${rp(Math.abs(siapSetor))}</b></div>`;
   }
   const totalLaciAll=cashFisik+(hasYdCash?ydNominal:0);
   const siapSetorAll=totalLaciAll-totalKembalian;
   const topSetorLabel=siapSetorAll<0?'Kurang':'Siap setor';
-  const topSetorColor=siapSetorAll<0?(isBelowYesterday?'#fef08a':'#fecaca'):'#fff';
-  const mainCashColor='#fff';
   const salesDiff=totalToday-ydSalesTotal;
-  const salesDiffText=salesDiff>0?`+${rp(salesDiff)}`:(salesDiff<0?`-${rp(Math.abs(salesDiff))}`:'sama');
-  const salesDiffColor=salesDiff>0?'#bbf7d0':(salesDiff<0?'#fef08a':'#ffffff');
+  const salesDiffText=salesDiff>0?`▲ +${rp(salesDiff)}`:(salesDiff<0?`▼ -${rp(Math.abs(salesDiff))}`:'sama');
   const ydCompareRowHtml=(ydLoaded&&ydSalesTotal>0)
-    ? `<div style="${subRowStyle};margin-top:2px"><span>vs kemarin (${rp(ydSalesTotal)})</span><b style="${amtStyle};color:${salesDiffColor};font-weight:700">${salesDiffText}</b></div>`
+    ? `<div style="${subRowStyle};margin-top:2px"><span>vs kemarin (${rp(ydSalesTotal)})</span><b style="${amtStyle};color:${topPrimaryColor};font-weight:700">${salesDiffText}</b></div>`
     : '';
   const isReportOpen=state.homeReportOpen===true;
   const reportBodyHtml=isReportOpen
-    ? `<div style="${rowStyle};font-size:12.5px;color:#eaf8f3"><span style="white-space:nowrap">Penjualan</span><b style="${amtStyle};font-size:13.5px;color:#fff;font-weight:800">${rp(totalToday)}</b></div>${ydCompareRowHtml}${hasYdCash
-      ? `<div style="${dividerStyle};margin-bottom:0;padding-top:6px"><div style="${rowStyle};font-size:12.5px;color:#eaf8f3"><span style="white-space:nowrap">Total Laci</span><b style="${amtStyle};font-size:14px;color:${mainCashColor};font-weight:800">${rp(totalLaciAll)}</b></div><div style="${subRowStyle};margin-top:3px"><span>Cash hari ini</span><b style="${amtStyle};color:#fff;font-weight:600">${rp(cashFisik)}</b></div><div style="${subRowStyle}"><span>+ Kemarin</span><b style="${amtStyle};color:#fde68a;font-weight:600">${rp(ydNominal)}</b></div>${reserveRowsHtml}</div>`
-      : `<div style="margin-top:3px"><div style="${rowStyle};font-size:12.5px;color:#eaf8f3"><span style="white-space:nowrap">Cash Fisik</span><b style="${amtStyle};font-size:13.5px;color:${mainCashColor};font-weight:800">${rp(cashFisik)}</b></div>${reserveRowsHtml}</div>`}`
-    : `<div style="${rowStyle};font-size:12.5px;color:#eaf8f3"><span style="white-space:nowrap">${topSetorLabel}</span><b style="${amtStyle};font-size:18px;color:${topSetorColor};font-weight:800">${rp(Math.abs(siapSetorAll))}</b></div>`;
+    ? `<div style="${rowStyle};font-size:12.5px"><span style="white-space:nowrap;color:${topSubColor}">Penjualan</span><b style="${amtStyle};font-size:13.5px;color:${topPrimaryColor};font-weight:800">${rp(totalToday)}</b></div>${ydCompareRowHtml}${hasYdCash
+      ? `<div style="${dividerStyle};margin-bottom:0;padding-top:6px"><div style="${rowStyle};font-size:12.5px"><span style="white-space:nowrap;color:${topSubColor}">Total Laci</span><b style="${amtStyle};font-size:14px;color:${topPrimaryColor};font-weight:800">${rp(totalLaciAll)}</b></div><div style="${subRowStyle};margin-top:3px"><span>Cash hari ini</span><b style="${amtStyle};color:${topPrimaryColor};font-weight:600">${rp(cashFisik)}</b></div><div style="${subRowStyle}"><span>+ Kemarin</span><b style="${amtStyle};color:${topSubColor};font-weight:600">${rp(ydNominal)}</b></div>${reserveRowsHtml}</div>`
+      : `<div style="margin-top:3px"><div style="${rowStyle};font-size:12.5px"><span style="white-space:nowrap;color:${topSubColor}">Cash Fisik</span><b style="${amtStyle};font-size:13.5px;color:${topPrimaryColor};font-weight:800">${rp(cashFisik)}</b></div>${reserveRowsHtml}</div>`}`
+    : `<div style="${rowStyle};font-size:12.5px"><span style="white-space:nowrap;color:${topSubColor}">${topSetorLabel}</span><b style="${amtStyle};font-size:18px;color:${topPrimaryColor};font-weight:800">${rp(Math.abs(siapSetorAll))}</b></div>`;
   const bonus=dailyBonusSummary();
   const loaded=state.monthlyLoaded;
   const userLabel=state.user?.name||state.user?.username||'Admin';
@@ -5177,7 +5178,7 @@ renderHome=function(){
     ['Keluar','Akun','fa-right-from-bracket',"logout()"]
   ];
   const isQuickPanelOpen=state.adminHomeCardsPanelOpen===true;
-  return `<section class="ks-home"><div class="ks-top"${topBgStyle}><div class="ks-today"><div onclick="toggleHomeReport()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup rincian"><div class="ks-today-title" style="justify-content:space-between;align-items:center;gap:6px;width:100%;margin-bottom:${isReportOpen?'8px':'4px'}"><span style="white-space:nowrap">Laporan Hari Ini</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">${!isReportOpen?`<b style="${amtStyle};font-size:12.5px;color:#fff;font-weight:800">${rp(totalToday)}</b>`:''}<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.14);color:rgba(234,248,243,.92);white-space:nowrap">${isReportOpen?'Tutup ▴':'Detail ▾'}</span></span></div>${reportBodyHtml}</div></div></div><div class="ks-content"><div class="ks-outlet" onclick="toggleAdminHomeQuickPanel()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup Target & Saldo"><div class="ks-outlet-info"><h2 style="display:flex;align-items:center;gap:6px">Rocky Hijab <span style="font-size:12px;opacity:.55;font-weight:700">${isQuickPanelOpen?'▴':'▾'}</span></h2><p><i class="fas fa-location-dot"></i><span>${esc(userLabel)} - ${dateKey()}</span></p></div><div class="ks-outlet-actions"><button class="ks-menu-btn" id="homeRefreshIcon" onclick="event.stopPropagation();homeRefresh()" title="Tap untuk refresh data">${ksArcIcon('fa-rotate', 18)}</button><button class="ks-menu-btn" onclick="event.stopPropagation();openKasminiMenu()" title="Menu">${ksArcIcon('fa-bars', 20)}</button><button class="ks-edit" onclick="event.stopPropagation();go('team')" title="User">${ksArcIcon('fa-pen-to-square', 20)}</button></div></div><div class="ks-deduction-grid"><div class="ks-deduction-card"><div class="ks-deduction-label">OPRASIONAL</div><div class="ks-deduction-val num">${rp(ded.ops)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">QRIS</div><div class="ks-deduction-val num">${rp(ded.qris)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">TABUNGAN</div><div class="ks-deduction-val num">${rp(ded.tabungan)}</div></div></div><div class="ks-menu-grid">${menus.map(m=>ksMenu(m[0],m[1],m[2],m[3])).join('')}</div><div class="card pad" style="margin-top:18px;border-radius:24px"><div class="grid3"><div><div class="tiny">Bonus Hari Ini</div><div class="amt num">${rp(bonus.total)}</div></div><div><div class="tiny">Trx Hari Ini</div><div class="amt num">${settledToday.length}</div></div><div><div class="tiny">Bulan Ini</div><div class="amt num">${loaded?rp(totalMonth):'Manual'}</div></div></div></div></div><button class="ks-bottom-transaction" onclick="openTransactionModal()">${ksArcIcon('fa-cash-register', 22)}<span>Transaksi</span></button></section>`;
+  return `<section class="ks-home"><div class="ks-top"${topBgStyle}><div class="ks-today"><div onclick="toggleHomeReport()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup rincian"><div class="ks-today-title" style="justify-content:space-between;align-items:center;gap:6px;width:100%;margin-bottom:${isReportOpen?'8px':'4px'};color:${topPrimaryColor}"><span style="white-space:nowrap;display:inline-flex;align-items:center;gap:6px">Laporan Hari Ini${isBelowYesterday?`<span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#f4f4f5;color:#09090b;border:1px solid #d4d4d8">▼ Turun</span>`:''}</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">${!isReportOpen?`<b style="${amtStyle};font-size:12.5px;color:${topPrimaryColor};font-weight:800">${rp(totalToday)}</b>`:''}<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${topPillBg};color:${topPillColor};white-space:nowrap">${isReportOpen?'Tutup ▴':'Detail ▾'}</span></span></div>${reportBodyHtml}</div></div></div><div class="ks-content"><div class="ks-outlet" onclick="toggleAdminHomeQuickPanel()" style="cursor:pointer;-webkit-tap-highlight-color:transparent" title="Tap untuk buka/tutup Target & Saldo"><div class="ks-outlet-info"><h2 style="display:flex;align-items:center;gap:6px">Rocky Hijab <span style="font-size:12px;opacity:.55;font-weight:700">${isQuickPanelOpen?'▴':'▾'}</span></h2><p><i class="fas fa-location-dot"></i><span>${esc(userLabel)} - ${dateKey()}</span></p></div><div class="ks-outlet-actions"><button class="ks-menu-btn" id="homeRefreshIcon" onclick="event.stopPropagation();homeRefresh()" title="Tap untuk refresh data">${ksArcIcon('fa-rotate', 18)}</button><button class="ks-menu-btn" onclick="event.stopPropagation();openKasminiMenu()" title="Menu">${ksArcIcon('fa-bars', 20)}</button><button class="ks-edit" onclick="event.stopPropagation();go('team')" title="User">${ksArcIcon('fa-pen-to-square', 20)}</button></div></div><div class="ks-deduction-grid"><div class="ks-deduction-card"><div class="ks-deduction-label">OPRASIONAL</div><div class="ks-deduction-val num">${rp(ded.ops)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">QRIS</div><div class="ks-deduction-val num">${rp(ded.qris)}</div></div><div class="ks-deduction-card"><div class="ks-deduction-label">TABUNGAN</div><div class="ks-deduction-val num">${rp(ded.tabungan)}</div></div></div><div class="ks-menu-grid">${menus.map(m=>ksMenu(m[0],m[1],m[2],m[3])).join('')}</div><div class="card pad" style="margin-top:18px;border-radius:24px"><div class="grid3"><div><div class="tiny">Bonus Hari Ini</div><div class="amt num">${rp(bonus.total)}</div></div><div><div class="tiny">Trx Hari Ini</div><div class="amt num">${settledToday.length}</div></div><div><div class="tiny">Bulan Ini</div><div class="amt num">${loaded?rp(totalMonth):'Manual'}</div></div></div></div></div><button class="ks-bottom-transaction" onclick="openTransactionModal()">${ksArcIcon('fa-cash-register', 22)}<span>Transaksi</span></button></section>`;
 };
 render=function(){
   if(!state.user)return showLogin();
@@ -5957,9 +5958,9 @@ renderAdminDailyTargetCard=function(){
   const s=adminDailyTargetSummary(),pct=Math.max(0,Math.min(100,s.progressPercent||0)),pctText=(Math.round((s.progressPercent||0)*10)/10).toLocaleString('id-ID'),reached=!!s.reached,unread=reached&&state.targetNotification?.read===false;
   const isOpen = Boolean(state.adminHomeCardOpen?.target);
   if (!isOpen) {
-    return `<div class="card pad admin-target-card" onclick="toggleAdminHomeCard('target')" style="margin:8px 0;padding:10px 13px;border-color:${reached?'rgba(16,185,129,.32)':'rgba(79,124,255,.28)'};background:linear-gradient(135deg,${reached?'rgba(16,185,129,.12)':'rgba(79,124,255,.10)'},var(--surface));border-radius:16px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:9.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">${reached?'Target Omzet Harian Tercapai':'Target Omzet Harian'}</div><div class="amt num" style="font-size:15px;font-weight:900;margin-top:1px;">${rp(s.totalAmount)} <span style="font-size:11px;font-weight:800;color:${reached?'#059669':'#d97706'};">(${pctText}%)</span></div></div><span class="chip" style="background:#fff;border:1px solid rgba(79,124,255,.28);color:#2563eb;font-size:10px;font-weight:800;padding:4px 9px;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">Buka <i class="fas fa-chevron-down"></i></span></div>`;
+    return `<div class="card pad admin-target-card" onclick="toggleAdminHomeCard('target')" style="margin:8px 0;padding:10px 13px;border-color:${reached?'rgba(16,185,129,.32)':'rgba(79,124,255,.28)'};background:linear-gradient(135deg,${reached?'rgba(16,185,129,.12)':'rgba(79,124,255,.10)'},var(--surface));border-radius:16px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:9.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;">${reached?'Target Omzet Harian Tercapai':'Target Omzet Harian'}</div><div class="amt num" style="font-size:15px;font-weight:900;margin-top:1px;">${rp(s.totalAmount)} <span style="font-size:11px;font-weight:800;color:${reached?'#18181b':'#18181b'};">(${pctText}%)</span></div></div><span class="chip" style="background:#fff;border:1px solid rgba(79,124,255,.28);color:#18181b;font-size:10px;font-weight:800;padding:4px 9px;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">Buka <i class="fas fa-chevron-down"></i></span></div>`;
   }
-  return`<div class="card pad admin-target-card" onclick="toggleAdminHomeCard('target')" style="margin:8px 0;padding:14px 14px;cursor:pointer;border-color:${reached?'rgba(16,185,129,.32)':'rgba(79,124,255,.28)'};background:linear-gradient(135deg,${reached?'rgba(16,185,129,.14)':'rgba(79,124,255,.12)'},var(--surface));border-radius:20px"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div class="grow"><div class="tiny">${reached?'Target omzet harian tercapai':'Target omzet harian'}</div><div class="amt num" style="margin-top:6px">${rp(s.totalAmount)}</div><div class="meta" style="margin-top:6px;line-height:1.35">Target ${rp(s.targetAmount)} - Bonus ${rp(s.bonusAmount)} - Berlaku sejak ${displayDateKey(s.targetSettingDate)} - ${reached?'status tercapai':'sisa '+rp(s.remainingAmount)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="chip" style="background:#fff;border:1px solid rgba(79,124,255,.28);color:#2563eb;font-size:9.5px;font-weight:800;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;">Tutup <i class="fas fa-chevron-up"></i></span><span class="chip ${reached?'ok':'warn'}">${unread?'Baru':(reached?'Tercapai':pctText+'%')}</span>${unread?`<button class="btn green" style="padding:4px 8px;min-height:0;border-radius:6px;font-size:10px" onclick="event.stopPropagation(); markAdminDailyTargetRead()"><i class="fas fa-check"></i> Baca</button>`:''}</div></div><div style="height:9px;border-radius:999px;background:rgba(148,163,184,.24);overflow:hidden;margin-top:14px"><span style="display:block;height:100%;width:${pct}%;border-radius:999px;background:linear-gradient(90deg,var(--primary),var(--success))"></span></div></div>`;
+  return`<div class="card pad admin-target-card" onclick="toggleAdminHomeCard('target')" style="margin:8px 0;padding:14px 14px;cursor:pointer;border-color:${reached?'rgba(16,185,129,.32)':'rgba(79,124,255,.28)'};background:linear-gradient(135deg,${reached?'rgba(16,185,129,.14)':'rgba(79,124,255,.12)'},var(--surface));border-radius:20px"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div class="grow"><div class="tiny">${reached?'Target omzet harian tercapai':'Target omzet harian'}</div><div class="amt num" style="margin-top:6px">${rp(s.totalAmount)}</div><div class="meta" style="margin-top:6px;line-height:1.35">Target ${rp(s.targetAmount)} - Bonus ${rp(s.bonusAmount)} - Berlaku sejak ${displayDateKey(s.targetSettingDate)} - ${reached?'status tercapai':'sisa '+rp(s.remainingAmount)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="chip" style="background:#fff;border:1px solid rgba(79,124,255,.28);color:#18181b;font-size:9.5px;font-weight:800;padding:3px 7px;display:inline-flex;align-items:center;gap:4px;">Tutup <i class="fas fa-chevron-up"></i></span><span class="chip ${reached?'ok':'warn'}">${unread?'Baru':(reached?'Tercapai':pctText+'%')}</span>${unread?`<button class="btn green" style="padding:4px 8px;min-height:0;border-radius:6px;font-size:10px" onclick="event.stopPropagation(); markAdminDailyTargetRead()"><i class="fas fa-check"></i> Baca</button>`:''}</div></div><div style="height:9px;border-radius:999px;background:rgba(148,163,184,.24);overflow:hidden;margin-top:14px"><span style="display:block;height:100%;width:${pct}%;border-radius:999px;background:linear-gradient(90deg,var(--primary),var(--success))"></span></div></div>`;
 };
 try {
   const savedCards = JSON.parse(localStorage.getItem('rocky_admin_home_each_card_v1') || '{}');
@@ -6769,7 +6770,7 @@ window.renderDrawerWithdrawalCard = function() {
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
         <div>
           <div class="tiny">Estimasi Uang Laci</div>
-          <div class="amt num" style="color:#5b4cf5;font-size:18px;margin-top:2px">${rp(estimate)}</div>
+          <div class="amt num" style="color:#18181b;font-size:18px;margin-top:2px">${rp(estimate)}</div>
           <div class="meta" style="margin-top:4px">Belum ada tarikan laci owner pada tanggal ini.</div>
         </div>
       </div>
@@ -6796,10 +6797,10 @@ window.renderDrawerWithdrawalCard = function() {
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
         <div>
           <div class="tiny">Estimasi Uang Laci</div>
-          <div class="amt num" style="color:#5b4cf5;font-size:18px;margin-top:2px">${rp(estimate)}</div>
+          <div class="amt num" style="color:#18181b;font-size:18px;margin-top:2px">${rp(estimate)}</div>
           <div class="meta" style="margin-top:4px">${isReserve ? 'Staf sisihkan kembalian: ' : 'Tarikan terakhir: '}${timeLabel}</div>
         </div>
-        ${isToday && !isReserve ? `<button class="btn red" style="padding:0 8px;min-height:30px;font-size:12px;border-radius:6px;background:#ffffff;border:1px solid #fecaca;color:#dc2626;" onclick="deleteDrawerWithdrawal('${latestDw.id}')" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
+        ${isToday && !isReserve ? `<button class="btn red" style="padding:0 8px;min-height:30px;font-size:12px;border-radius:6px;background:#ffffff;border:1px solid #d4d4d8;color:#18181b;" onclick="deleteDrawerWithdrawal('${latestDw.id}')" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
       </div>
       <div class="meta" style="margin-top:6px;line-height:1.4">
         Sisa laci (Rp ${rupiah(leftAmount)}) + Cash setelah ${isReserve ? 'disisihkan' : 'tarikan'} (Rp ${rupiah(cashTxAfter)})
@@ -6949,38 +6950,38 @@ window.renderDrawerWithdrawalCard = function() {
       innerHtml = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
           <div>
-            <div class="tiny" style="color:#5b4cf5;font-weight:800">Sisa yang harus disetor</div>
-            <div class="amt num" style="color:#5b4cf5;font-size:18px;margin-top:2px">${rp(totalDisetor)}</div>
+            <div class="tiny" style="color:#18181b;font-weight:800">Sisa yang harus disetor</div>
+            <div class="amt num" style="color:#18181b;font-size:18px;margin-top:2px">${rp(totalDisetor)}</div>
           </div>
-          ${isToday ? `<button class="btn red" style="padding:0 8px;min-height:30px;font-size:12px;border-radius:6px;background:#ffffff;border:1px solid #fecaca;color:#dc2626;" onclick="deleteStaffChangeReserve('${reserve.id}')" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
+          ${isToday ? `<button class="btn red" style="padding:0 8px;min-height:30px;font-size:12px;border-radius:6px;background:#ffffff;border:1px solid #d4d4d8;color:#18181b;" onclick="deleteStaffChangeReserve('${reserve.id}')" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
         </div>
 
-        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:10px;padding:6px;background:#f5f4ff;border-radius:6px;border:1px dashed #8b7ff8">
-          <span style="font-weight:800;color:#5b4cf5">Total uang laci setelah closing:</span>
-          <span style="font-weight:900;color:#5b4cf5">${rp(totalKembalian)}</span>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:10px;padding:6px;background:#f4f4f5;border-radius:6px;border:1px dashed #d4d4d8">
+          <span style="font-weight:800;color:#18181b">Total uang laci setelah closing:</span>
+          <span style="font-weight:900;color:#18181b">${rp(totalKembalian)}</span>
         </div>
 
-        <div style="padding:6px 10px;background:#ffffff;border:1px solid #dbd7fe;border-radius:8px">
+        <div style="padding:6px 10px;background:#ffffff;border:1px solid #d4d4d8;border-radius:8px">
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
-            <span style="color:#6c757d">Cash fisik hari ini:</span>
-            <span style="font-weight:700;color:#343a40">${rp(cashFisik)}</span>
+            <span style="color:#71717a">Cash fisik hari ini:</span>
+            <span style="font-weight:700;color:#18181b">${rp(cashFisik)}</span>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
-            <span style="color:#6c757d">Ditambah uang kemarin:</span>
-            <span style="font-weight:700;color:#343a40">${rp(ydNominal)}</span>
+            <span style="color:#71717a">Ditambah uang kemarin:</span>
+            <span style="font-weight:700;color:#18181b">${rp(ydNominal)}</span>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
-            <span style="color:#6c757d">Kembalian (${esc(reserve.user_name || reserve.username)}):</span>
-            <span style="font-weight:700;color:#e03131">- ${rp(baseAmount)}</span>
+            <span style="color:#71717a">Kembalian (${esc(reserve.user_name || reserve.username)}):</span>
+            <span style="font-weight:700;color:#18181b">- ${rp(baseAmount)}</span>
           </div>
           ${cashBaru > 0 ? `
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
-            <span style="color:#6c757d">Cash masuk setelahnya:</span>
-            <span style="font-weight:700;color:#e03131">- ${rp(cashBaru)}</span>
+            <span style="color:#71717a">Cash masuk setelahnya:</span>
+            <span style="font-weight:700;color:#18181b">- ${rp(cashBaru)}</span>
           </div>` : ''}
-          <div style="display:flex;justify-content:space-between;font-size:12px;border-top:1px dashed #dbd7fe;padding-top:4px;margin-top:4px">
-            <span style="font-weight:800;color:#5b4cf5">Total uang laci disetor:</span>
-            <span style="font-weight:900;color:#5b4cf5">Rp ${rupiah(totalDisetor)}</span>
+          <div style="display:flex;justify-content:space-between;font-size:12px;border-top:1px dashed #d4d4d8;padding-top:4px;margin-top:4px">
+            <span style="font-weight:800;color:#18181b">Total uang laci disetor:</span>
+            <span style="font-weight:900;color:#18181b">Rp ${rupiah(totalDisetor)}</span>
           </div>
         </div>`;
     }
@@ -6989,10 +6990,10 @@ window.renderDrawerWithdrawalCard = function() {
       kembalianHtml = '';
     } else {
       kembalianHtml = `
-        <div class="card pad mb" style="border:1.5px solid #dbd7fe;background:#ffffff">
+        <div class="card pad mb" style="border:1.5px solid #d4d4d8;background:#ffffff">
           <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <div class="title" style="color:#5b4cf5"><i class="fas fa-coins"></i> Cash ${isToday ? 'Hari ini' : (typeof displayDateKey === 'function' ? displayDateKey(dk) : dk)}</div>
-            <div style="font-size:10px;font-weight:700;color:#5b4cf5;background:#f0efff;border-radius:99px;padding:2px 8px">${isToday ? 'Hari Ini' : esc(dk)}</div>
+            <div class="title" style="color:#18181b"><i class="fas fa-coins"></i> Cash ${isToday ? 'Hari ini' : (typeof displayDateKey === 'function' ? displayDateKey(dk) : dk)}</div>
+            <div style="font-size:10px;font-weight:700;color:#18181b;background:#f4f4f5;border-radius:99px;padding:2px 8px">${isToday ? 'Hari Ini' : esc(dk)}</div>
           </div>
           ${innerHtml}
         </div>
@@ -7000,10 +7001,10 @@ window.renderDrawerWithdrawalCard = function() {
     }
 
   return `
-    <div class="card pad mb" style="border:1.5px solid #dbd7fe;background:#ffffff">
+    <div class="card pad mb" style="border:1.5px solid #d4d4d8;background:#ffffff">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <div class="title" style="color:#5b4cf5">Estimasi Uang Laci</div>
-        <button class="btn" style="padding:0 8px;min-height:28px;font-size:11px;border-radius:6px;background:#f0efff;color:#5b4cf5;border:1px solid #dbd7fe" onclick="setDrawerDate('${dateKey()}')">Hari Ini</button>
+        <div class="title" style="color:#18181b">Estimasi Uang Laci</div>
+        <button class="btn" style="padding:0 8px;min-height:28px;font-size:11px;border-radius:6px;background:#f4f4f5;color:#18181b;border:1px solid #d4d4d8" onclick="setDrawerDate('${dateKey()}')">Hari Ini</button>
       </div>
       <input class="input" type="date" value="${esc(dk)}" onchange="setDrawerDate(this.value)" style="margin-bottom:0">
       ${estHtml}
@@ -7108,7 +7109,7 @@ function renderProductsPage() {
         <div style="min-width:0">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
             <strong style="font-size:14px">${esc(p.nama_produk)}</strong>
-            ${p.is_investor ? `<span class="chip" style="background:var(--warning-soft,#fef3c7);color:var(--warning,#b45309);font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px">INVESTOR</span>` : ''}
+            ${p.is_investor ? `<span class="chip" style="background:var(--warning-soft,#f4f4f5);color:var(--warning,#18181b);font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px">INVESTOR</span>` : ''}
           </div>
           ${p.is_investor ? `<div class="meta" style="margin-top:3px;font-size:11px">Modal Rp${Number(p.modal||0).toLocaleString('id-ID')} &bull; Jual Rp${Number(p.harga_jual||0).toLocaleString('id-ID')} &bull; Investor ${Number(p.persentase_keuntungan_investor||30)}% (Global Pool)</div>` : ''}
         </div>
@@ -7129,7 +7130,7 @@ function renderProductsPage() {
           <button class="btn primary" onclick="addAdminProduk()"><i class="fas fa-plus"></i> Tambah</button>
         </div>
         <div class="card pad mb" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <div class="meta" style="margin:0"><i class="fas fa-circle-dollar-to-slot" style="color:var(--warning,#b45309)"></i> Produk yang dibiayai investor?</div>
+          <div class="meta" style="margin:0"><i class="fas fa-circle-dollar-to-slot" style="color:var(--warning,#18181b)"></i> Produk yang dibiayai investor?</div>
           <button class="btn amber" onclick="openInvestorProdukModal()"><i class="fas fa-plus"></i> Produk Investor</button>
         </div>
         <div class="mb" style="position:relative">
@@ -7445,8 +7446,8 @@ function renderAdminSalesTextList() {
     const isTop = idx === 0;
     listHtml += `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:3px;">
-        <span style="font-size:10px; font-weight:700; color:${isTop ? '#facc15' : 'rgba(255,255,255,0.85)'}; text-transform:capitalize;">${esc(shortName)}</span>
-        <span style="font-size:11px; font-weight:900; color:${isTop ? '#facc15' : '#fff'};">${Math.floor(s.amount / 1000)}k</span>
+        <span style="font-size:10px; font-weight:700; color:${isTop ? '#ffffff' : 'rgba(255,255,255,0.72)'}; text-transform:capitalize;">${esc(shortName)}</span>
+        <span style="font-size:11px; font-weight:900; color:${isTop ? '#ffffff' : '#e4e4e7'};">${Math.floor(s.amount / 1000)}k</span>
       </div>
     `;
   });
@@ -7491,7 +7492,7 @@ renderTeam = function() {
     // Jangan tampilkan tombol shock untuk diri sendiri atau admin utama (tergantung kebutuhan, tapi kita tampilkan saja untuk semua selain yg current)
     if (username === state.user?.username) return match;
     
-    return `<button class="btn red" onclick="sendShockAlarm('${username}')" title="Kirim Alarm Kejut" style="margin-right:8px; background:#ffffff; color:#dc2626; border:1px solid #fecaca; border-radius:10px;"><i class="fas fa-bolt"></i></button>${match}`;
+    return `<button class="btn red" onclick="sendShockAlarm('${username}')" title="Kirim Alarm Kejut" style="margin-right:8px; background:#ffffff; color:#18181b; border:1px solid #d4d4d8; border-radius:10px;"><i class="fas fa-bolt"></i></button>${match}`;
   });
   return html;
 };
@@ -7873,7 +7874,7 @@ function generateFallbackHtmlXls(tables) {
   html += '<head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Transaksi</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body>';
   html += '<h2>Laporan Transaksi Rocky Hijab</h2>';
   html += '<table border="1" cellpadding="6" cellspacing="0">';
-  html += '<tr style="background:#10b981;color:#fff;font-weight:bold"><th>ID</th><th>Tanggal</th><th>Kasir</th><th>Keterangan / Produk</th><th>Total (Rp)</th><th>Metode Bayar</th><th>Status</th></tr>';
+  html += '<tr style="background:#18181b;color:#fff;font-weight:bold"><th>ID</th><th>Tanggal</th><th>Kasir</th><th>Keterangan / Produk</th><th>Total (Rp)</th><th>Metode Bayar</th><th>Status</th></tr>';
   (tables.transactions || []).forEach(t => {
     html += '<tr>' +
       '<td>' + esc(t.id || '') + '</td>' +
@@ -8306,7 +8307,7 @@ function renderRestorePreviewHtml() {
     '</span>';
   }).join('');
 
-  return '<div style="background:var(--surface-inset,#f8fafc);border:1.5px solid var(--primary);border-radius:16px;padding:14px;margin-top:12px;">' +
+  return '<div style="background:var(--surface-inset,#f4f4f5);border:1.5px solid var(--primary);border-radius:16px;padding:14px;margin-top:12px;">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
       '<div style="font-weight:800;font-size:13.5px;color:var(--text-main);display:flex;align-items:center;gap:6px;">' +
         '<i class="fas fa-file-circle-check" style="color:var(--primary)"></i> File Cadangan Siap Dipulihkan' +
@@ -8323,16 +8324,16 @@ function renderRestorePreviewHtml() {
       (protectedClosingSystemCount > 0 && !isAll ? '<div style="color:var(--success);font-weight:700;margin-top:2px;"><i class="fas fa-shield-halved"></i> ' + protectedClosingSystemCount + ' pengaturan sistem (__*) pada closings dilindungi & tidak ditimpa.</div>' : '') +
     '</div>' +
     '<div style="font-size:11px;font-weight:800;color:var(--text-main);margin-bottom:6px;">Rincian Data Per Tabel:</div>' +
-    '<div style="display:flex;flex-wrap:wrap;gap:4px;max-height:120px;overflow-y:auto;margin-bottom:12px;padding:6px;background:var(--surface,#fff);border-radius:10px;border:1px solid var(--line,#e2e8f0);">' +
+    '<div style="display:flex;flex-wrap:wrap;gap:4px;max-height:120px;overflow-y:auto;margin-bottom:12px;padding:6px;background:var(--surface,#fff);border-radius:10px;border:1px solid var(--line,#d4d4d8);">' +
       (badges || '<div class="meta" style="font-size:11px">Tidak ada data tabel</div>') +
     '</div>' +
     '<div style="margin-bottom:12px;">' +
       '<div style="font-size:11px;font-weight:800;color:var(--text-main);margin-bottom:6px;">Pilih Cakupan Pemulihan:</div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
-        '<button type="button" class="btn ' + (!isAll ? 'primary' : '') + '" style="font-size:11px;padding:8px 6px;border-radius:10px;font-weight:800;border:1.5px solid ' + (!isAll ? 'var(--primary)' : 'var(--line,#e2e8f0)') + ';" onclick="setBackupRestoreMode(\'transaksional\')">' +
+        '<button type="button" class="btn ' + (!isAll ? 'primary' : '') + '" style="font-size:11px;padding:8px 6px;border-radius:10px;font-weight:800;border:1.5px solid ' + (!isAll ? 'var(--primary)' : 'var(--line,#d4d4d8)') + ';" onclick="setBackupRestoreMode(\'transaksional\')">' +
           '<i class="fas fa-receipt"></i> Transaksional Saja (' + transaksionalRecords + ')' +
         '</button>' +
-        '<button type="button" class="btn ' + (isAll ? 'primary' : '') + '" style="font-size:11px;padding:8px 6px;border-radius:10px;font-weight:800;border:1.5px solid ' + (isAll ? 'var(--primary)' : 'var(--line,#e2e8f0)') + ';" onclick="setBackupRestoreMode(\'all\')">' +
+        '<button type="button" class="btn ' + (isAll ? 'primary' : '') + '" style="font-size:11px;padding:8px 6px;border-radius:10px;font-weight:800;border:1.5px solid ' + (isAll ? 'var(--primary)' : 'var(--line,#d4d4d8)') + ';" onclick="setBackupRestoreMode(\'all\')">' +
           '<i class="fas fa-boxes-stacked"></i> Semua Tabel (' + totalRecords + ')' +
         '</button>' +
       '</div>' +
@@ -8544,7 +8545,7 @@ function renderBackupDataPage() {
           '<span>Download Backup JSON (Lengkap)</span>' +
         '</button>' +
 
-        '<button class="btn primary full" style="min-height:48px;border-radius:13px;font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(135deg,#10b981 0%,#059669 100%)" onclick="exportBackupXls()">' +
+        '<button class="btn primary full" style="min-height:48px;border-radius:13px;font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;background:#18181b" onclick="exportBackupXls()">' +
           '<i class="fas fa-file-excel" style="font-size:18px"></i>' +
           '<span>Download Backup XLS (Multi-Sheet Excel)</span>' +
         '</button>' +
@@ -8564,7 +8565,7 @@ function renderBackupDataPage() {
       '<p class="meta" style="font-size:12px;margin-bottom:14px;line-height:1.5">' +
         'Unggah file backup JSON Rocky Hijab untuk mengembalikan data ke database. Data yang memiliki ID sama akan diperbarui (upsert) tanpa menghapus data lainnya.' +
       '</p>' +
-      '<div style="border:2px dashed var(--line,#cbd5e1);border-radius:14px;padding:16px;text-align:center;background:var(--surface,#f8fafc);cursor:pointer;" onclick="document.getElementById(\'restoreFileInput\').click()">' +
+      '<div style="border:2px dashed var(--line,#d4d4d8);border-radius:14px;padding:16px;text-align:center;background:var(--surface,#f4f4f5);cursor:pointer;" onclick="document.getElementById(\'restoreFileInput\').click()">' +
         '<input type="file" id="restoreFileInput" accept=".json,application/json" style="display:none" onchange="handleBackupFileSelect(event)">' +
         '<i class="fas fa-file-import" style="font-size:28px;color:var(--primary);margin-bottom:6px;display:inline-block"></i>' +
         '<div style="font-size:13px;font-weight:700;color:var(--text-main)">Klik untuk Pilih File Backup (.json)</div>' +
@@ -8970,7 +8971,7 @@ window.openTransferEntryDetail = function (uid) {
   const timeStr = transferTimeWibLabel(entry.timeMs);
   const dateStr = entry.dateKey ? formatIndoDateLong(entry.dateKey) : "-";
   const orderHtml = entry.orderId
-    ? `<div class="row" style="justify-content:space-between;align-items:center;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--surface-inset,#f8fafc);border:1px solid var(--line,#e2e8f0)">
+    ? `<div class="row" style="justify-content:space-between;align-items:center;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--surface-inset,#f4f4f5);border:1px solid var(--line,#d4d4d8)">
         <div style="min-width:0">
           <div class="tiny">Order ID QRIS</div>
           <div style="font-family:monospace;font-size:12px;font-weight:800;word-break:break-all">${esc(entry.orderId)}</div>
@@ -9111,7 +9112,7 @@ function renderTransferPage() {
           const isEdc = e.channel === "edc";
           const isQrisBarcode = e.channel === "qris_barcode";
           const icoBg = "#ffffff";
-          const icoColor = isEdc ? "#ea580c" : (isQrisBarcode ? "#0284c7" : "var(--success)");
+          const icoColor = isEdc ? "#18181b" : (isQrisBarcode ? "#18181b" : "var(--success)");
           const icoName = isEdc ? "fa-credit-card" : (isQrisBarcode ? "fa-qrcode" : "fa-money-bill-transfer");
           const chipCls = isEdc ? "warn" : "ok";
           const dateBadge = mode === "month" && e.dateKey ? `${formatIndoDateShort(e.dateKey)} &bull; ` : "";
@@ -9169,12 +9170,12 @@ function renderTransferPage() {
         <div class="${otherRows.length ? "grid3" : "grid2"}" style="gap:8px">
           <div>
             <div class="tiny">QRIS Barcode</div>
-            <div class="amt num" style="font-size:13.5px;color:#0284c7">${rp(totalQrisBarcode)}</div>
+            <div class="amt num" style="font-size:13.5px;color:#18181b">${rp(totalQrisBarcode)}</div>
             <div class="meta">${qrisBarcodeRows.length} trx</div>
           </div>
           <div>
             <div class="tiny">EDC / Transfer</div>
-            <div class="amt num" style="font-size:13.5px;color:#ea580c">${rp(totalEdc)}</div>
+            <div class="amt num" style="font-size:13.5px;color:#18181b">${rp(totalEdc)}</div>
             <div class="meta">${edcRows.length} trx</div>
           </div>
           ${otherRows.length ? `<div>
