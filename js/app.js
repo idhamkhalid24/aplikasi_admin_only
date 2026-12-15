@@ -6303,7 +6303,7 @@ window.refreshAll=refreshAll;
 /* === PATCH V11: ANDROID KEYBOARD FIX === */
 document.addEventListener('focusin', function(e) {
   if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
-    const wrapper = e.target.closest('.modal, .ks-login');
+    const wrapper = e.target.closest('.modal, .ks-login:not(.ks-login-wave)');
     if(wrapper) {
       wrapper.style.paddingBottom = '45vh'; /* Padding on the transparent wrapper, not the white card */
       setTimeout(() => e.target.scrollIntoView({behavior: 'smooth', block: 'center'}), 300);
@@ -6312,7 +6312,7 @@ document.addEventListener('focusin', function(e) {
 });
 document.addEventListener('focusout', function(e) {
   if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
-    const wrapper = e.target.closest('.modal, .ks-login');
+    const wrapper = e.target.closest('.modal, .ks-login:not(.ks-login-wave)');
     if(wrapper) {
       wrapper.style.paddingBottom = '';
     }

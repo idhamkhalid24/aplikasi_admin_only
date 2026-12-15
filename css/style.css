@@ -3582,7 +3582,7 @@ html:not([data-theme="dark"]) textarea.input:focus {
 /* === WAVE DRIP LOGIN UI (Admin Only - Hitam Putih) === */
 html:not([data-theme="dark"]) .ks-login.ks-login-wave {
   min-height: 100vh !important;
-  min-height: 100dvh !important;
+  min-height: 100svh !important;
   padding: 0 !important;
   background: #f4f4f5 !important;
   display: flex !important;
@@ -3590,12 +3590,13 @@ html:not([data-theme="dark"]) .ks-login.ks-login-wave {
   align-items: center !important;
   justify-content: stretch !important;
   overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
 }
 .ks-wave-shell {
   width: 100%;
   max-width: 440px;
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
   background: #ffffff;
   display: flex;
   flex-direction: column;
@@ -3693,7 +3694,7 @@ html:not([data-theme="dark"]) .ks-wave-field input.ks-wave-input:focus {
   background: transparent !important;
   box-shadow: none !important;
   outline: none !important;
-  font-size: 15px !important;
+  font-size: 16px !important;
   font-weight: 500 !important;
   color: #09090b !important;
   -webkit-text-fill-color: #09090b !important;
@@ -3746,9 +3747,4 @@ html:not([data-theme="dark"]) .ks-wave-field input.ks-wave-input:focus {
   font-size: 12px;
   color: #a1a1aa;
 }
-@media (max-height: 520px) {
-  .ks-wave-hero-inner { min-height: 92px; padding-top: 22px; padding-bottom: 10px; }
-  .ks-wave-svg { height: 52px; }
-  .ks-wave-body { padding-top: 14px; }
-  .ks-wave-sub { margin-bottom: 18px; }
-}
+/* Hindari layout meloncat saat keyboard HP muncul */
