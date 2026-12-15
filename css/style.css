@@ -94,7 +94,7 @@
     html, body {
       margin: 0; padding: 0;
       min-height: 100%;
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--text-main);
       font-size: 14px; /* Base size larger for readability */
@@ -2809,7 +2809,7 @@ html[data-theme="dark"] .ks-menu-ico i {
 
 /* === PATCH V9 QRIS HIGHLIGHT (CLEAN) === */
 .item-qris {
-  background: #18181b !important;
+  background: #ff5400 !important;
   border: none !important;
   color: #ffffff !important;
 }
@@ -2821,10 +2821,10 @@ html[data-theme="dark"] .ks-menu-ico i {
 }
 .item-qris .ico {
   background: #ffffff !important;
-  color: #18181b !important;
+  color: #ff5400 !important;
 }
 html[data-theme="dark"] .item-qris {
-  background: #18181b !important;
+  background: #ff5400 !important;
   border: none !important;
 }
 html[data-theme="dark"] .item-qris .name, 
@@ -2834,7 +2834,7 @@ html[data-theme="dark"] .item-qris .amt {
 }
 html[data-theme="dark"] .item-qris .ico {
   background: #ffffff !important;
-  color: #18181b !important;
+  color: #ff5400 !important;
 }
 
 /* === PATCH V10 UNIFORM BUTTONS IN DARK MODE TRX LIST === */
@@ -3166,8 +3166,8 @@ html:not([data-theme="dark"]) {
   --accent-soft: #f4f4f5 !important;
   --success: #18181b !important;
   --success-soft: #f4f4f5 !important;
-  --danger: #18181b !important;
-  --danger-soft: #f4f4f5 !important;
+  --danger: #dc2626 !important;
+  --danger-soft: #fef2f2 !important;
   --warning: #3f3f46 !important;
   --warning-soft: #f4f4f5 !important;
   --shadow-sm: none !important;
@@ -3250,6 +3250,11 @@ html:not([data-theme="dark"]) .staff-trx-notif .staff-trx-ico {
 
 html:not([data-theme="dark"]) .staff-trx-notif .staff-trx-total {
   color: #09090b !important;
+}
+
+html:not([data-theme="dark"]) .staff-trx-notif .staff-trx-badge {
+  background: #18181b !important;
+  color: #ffffff !important;
 }
 
 html:not([data-theme="dark"]) .ks-menu-card {
@@ -3379,13 +3384,13 @@ html:not([data-theme="dark"]) .card {
   box-shadow: none !important;
 }
 
-html:not([data-theme="dark"]) .btn.primary {
+html:not([data-theme="dark"]) .btn.primary:not([style*="background:"]):not([style*="background-color:"]) {
   background: #18181b !important;
   border: 1px solid #18181b !important;
   color: #ffffff !important;
 }
 
-html:not([data-theme="dark"]) .chip {
+html:not([data-theme="dark"]) .chip:not([style*="background:"]):not([style*="background-color:"]):not([style*="color:"]) {
   background: #f4f4f5 !important;
   border: 1px solid #e4e4e7 !important;
   color: #18181b !important;
@@ -3442,11 +3447,11 @@ html:not([data-theme="dark"]) textarea.input:focus {
   filter: none !important;
 }
 
-/* QRIS rows: clean monochrome inversion instead of neon orange */
+/* QRIS rows: restored original orange highlight */
 #app .item-qris,
 .item-qris {
-  background: #18181b !important;
-  border: 1px solid #18181b !important;
+  background: #ff5400 !important;
+  border: none !important;
   color: #ffffff !important;
 }
 
@@ -3486,14 +3491,14 @@ html:not([data-theme="dark"]) textarea.input:focus {
 }
 
 #app .tx-row-card .tx-row-actions .btn.red {
-  color: #09090b !important;
-  border-color: #18181b !important;
+  color: #dc2626 !important;
+  border-color: #fecaca !important;
 }
 
 #app .tx-row-card.item-qris .tx-row-actions .btn {
   background: #ffffff !important;
-  color: #09090b !important;
-  border-color: #ffffff !important;
+  color: #18181b !important;
+  border-color: rgba(255, 255, 255, 0.72) !important;
 }
 
 /* Global white background for secondary buttons, icon boxes, and status pills */
@@ -3517,8 +3522,8 @@ html:not([data-theme="dark"]) textarea.input:focus {
 #app .btn.red:not([style*="background:"]):not([style*="background-color:"]),
 .modal .btn.red:not([style*="background:"]):not([style*="background-color:"]) {
   background: #ffffff !important;
-  border: 1px solid #18181b !important;
-  color: #09090b !important;
+  border: 1px solid #fecaca !important;
+  color: #dc2626 !important;
 }
 
 #app .ks-page-head .btn,
@@ -3529,10 +3534,16 @@ html:not([data-theme="dark"]) textarea.input:focus {
   color: #18181b !important;
 }
 
-#app .item:not(.tx-row-card) .ico {
+#app .item:not(.tx-row-card) .ico:not([style*="color:"]) {
   background: #ffffff !important;
   border: 1px solid #e4e4e7 !important;
   color: #18181b !important;
+  box-shadow: none !important;
+}
+
+#app .item:not(.tx-row-card) .ico[style*="color:"] {
+  background: #ffffff !important;
+  border: 1px solid #e4e4e7 !important;
   box-shadow: none !important;
 }
 
@@ -3543,9 +3554,9 @@ html:not([data-theme="dark"]) textarea.input:focus {
 }
 
 #app .backup-pill-del {
-  background: #18181b !important;
-  border: 1px solid #18181b !important;
-  color: #ffffff !important;
+  background: #ffffff !important;
+  border: 1px solid #fecaca !important;
+  color: #dc2626 !important;
 }
 
 #app .toast {
@@ -3563,7 +3574,7 @@ html:not([data-theme="dark"]) textarea.input:focus {
   border-top-color: #18181b !important;
 }
 
-#app input[type="checkbox"],
-.modal input[type="checkbox"] {
+#app input[type="checkbox"]:not([style*="accent-color:"]),
+.modal input[type="checkbox"]:not([style*="accent-color:"]) {
   accent-color: #18181b !important;
 }
