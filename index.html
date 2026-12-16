@@ -21,7 +21,7 @@ window.onunhandledrejection = function(event) {
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
   <script>
-    var v = "20261215_05"; window.__APP_VERSION__ = v;
+    var v = "20261216_03"; window.__APP_VERSION__ = v;
     document.write('<link rel="stylesheet" href="css/style.css?v=' + v + '">');
   </script>
 </head>
@@ -161,7 +161,7 @@ window.onunhandledrejection = function(event) {
   <div id="ramadhanAccessModal" class="modal">
     <div class="sheet">
       <div class="sheetHead">
-        <div><div class="title">Kelola Mode Ramadhan (Multi-Trx)</div><div class="meta">Khusus Mode Staff · Aktifkan setoran QR DeX &amp; pantau QR pending</div></div>
+        <div><div class="title">QR Setoran Pending Ramadhan</div><div class="meta">Pantau &amp; batalkan QR setoran Ramadhan yang belum di-scan DeX</div></div>
         <button class="btn icon" onclick="closeModal('ramadhanAccessModal')"><i class="fas fa-xmark"></i></button>
       </div>
       <div class="form">
@@ -169,12 +169,8 @@ window.onunhandledrejection = function(event) {
           <div style="font-size:12px;font-weight:800;color:var(--text-main);">QR Setoran Menunggu Scan DeX</div>
           <button type="button" class="btn" style="padding:5px 10px;font-size:11px;border-radius:9px;" onclick="refreshAdminRamadhanPending()"><i class="fas fa-rotate"></i> Refresh</button>
         </div>
-        <div id="ramadhanPendingList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+        <div id="ramadhanPendingList" style="display:flex;flex-direction:column;gap:8px;">
           <div style="color:var(--muted);font-size:12px;">Memuat status setoran...</div>
-        </div>
-        <div style="font-size:12px;font-weight:800;color:var(--text-main);margin-bottom:8px;">Daftar Staf Mode Ramadhan</div>
-        <div id="ramadhanAccessList" style="display:flex;flex-direction:column;gap:8px;">
-          <div style="color:var(--muted);font-size:13px;">Memuat user...</div>
         </div>
       </div>
     </div>
@@ -589,7 +585,7 @@ window.onunhandledrejection = function(event) {
               <div style="font-size:12px;font-weight:900;color:#065f46;display:flex;align-items:center;gap:6px;">
                 <i class="fas fa-users-viewfinder" style="color:#059669;"></i> IP WIFI STAFF DI TOKO (OTOMATIS)
               </div>
-              <div style="font-size:10.5px;color:#047857;margin-top:2px;">Terbaca otomatis saat staf buka APK Kasir (IP, versi APK &amp; coding GitHub)</div>
+              <div style="font-size:10.5px;color:#047857;margin-top:2px;">Terbaca otomatis saat staf buka aplikasi kasir</div>
             </div>
             <button id="btnRefreshStaffIps" type="button" class="btn" style="background:#fff;border:1px solid #86efac;color:#065f46;font-size:11px;font-weight:800;padding:6px 10px;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:4px;" onclick="refreshStaffIpList()">
               <i class="fas fa-rotate"></i> Refresh
@@ -843,7 +839,7 @@ window.onunhandledrejection = function(event) {
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-    var v = "20261215_05"; window.__APP_VERSION__ = v;
+    var v = "20261216_03"; window.__APP_VERSION__ = v;
     document.write('<script type="module" src="js/app.js?v=' + v + '"><\/script>');
     document.write('<script src="js/extra.js?v=' + v + '"><\/script>');
     document.write('<script src="js/samdex_ir_tv.js?v=' + v + '"><\/script>');
