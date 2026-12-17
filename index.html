@@ -21,7 +21,7 @@ window.onunhandledrejection = function(event) {
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
   <script>
-    var v = "20261217_02"; window.__APP_VERSION__ = v;
+    var v = "20261217_04"; window.__APP_VERSION__ = v;
     document.write('<link rel="stylesheet" href="css/style.css?v=' + v + '">');
   </script>
 </head>
@@ -137,6 +137,10 @@ window.onunhandledrejection = function(event) {
         <label style="display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border:1px solid rgba(79,70,229,.32);border-radius:16px;background:rgba(79,70,229,.08);font-size:12px;line-height:1.35;color:var(--text-main);margin-top:6px;">
           <input id="uZidstoreAccess" type="checkbox" style="margin-top:3px;accent-color:#4f46e5">
           <span><b>Akses Jual ZidStore (PPOB &amp; Akrab)</b><br><span class="meta">Izinkan user ini menjual produk PPOB ZidStore &amp; paket XL/AXIS Akrab.</span></span>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border:1px solid rgba(13,148,136,.35);border-radius:16px;background:rgba(13,148,136,.08);font-size:12px;line-height:1.35;color:var(--text-main);margin-top:6px;">
+          <input id="uInstantOrderAccess" type="checkbox" style="margin-top:3px;accent-color:#0f766e">
+          <span><b>Akses Order Instan (Panggil Kurir Biteship)</b><br><span class="meta">Izinkan staff ini cek ongkir &amp; panggil kurir Grab/GoSend dari aplikasi Kasir Staff.</span></span>
         </label>
         <div id="uDeviceLockContainer"></div>
         <button class="btn primary full" onclick="saveUser()"><i class="fas fa-user-check"></i> Simpan Data User</button>
@@ -839,7 +843,7 @@ window.onunhandledrejection = function(event) {
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
-    var v = "20261217_02"; window.__APP_VERSION__ = v;
+    var v = "20261217_04"; window.__APP_VERSION__ = v;
     document.write('<script type="module" src="js/app.js?v=' + v + '"><\/script>');
     document.write('<script src="js/extra.js?v=' + v + '"><\/script>');
     document.write('<script src="js/samdex_ir_tv.js?v=' + v + '"><\/script>');

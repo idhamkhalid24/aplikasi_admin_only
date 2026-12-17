@@ -895,11 +895,11 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
   function renderCashier(){return`<section class="cashier-page"><div class="cashier-admin-bar"><div class="grow"><div class="title"><i class="fas fa-cash-register"></i> Kasir Staff</div><div class="meta">Sumber: GitHub Pages kasir_staff - otomatis ikut update dari link. Swipe back Android akan kembali ke halaman admin sebelumnya.</div></div></div><div class="cashier-frame-wrap"><iframe id="embeddedKasirFrame" class="cashier-frame" title="Kasir Staff" src="${CASHIER_STAFF_URL}" referrerpolicy="no-referrer" loading="lazy" allow="clipboard-read; clipboard-write"></iframe></div><div class="card pad" style="margin:10px 0"><div class="meta">Kalau halaman kasir tidak tampil karena jaringan/cache browser, buka langsung: <a href="${CASHIER_STAFF_URL}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:800">Buka Kasir GitHub</a></div></div></section>`}
   window.openEmbeddedKasir=()=>go("cashier");
 
-  const APP_PAGES=new Set(["home","trx","rekapTrx","backupData","bonus","gajian","team","ops","cashier","ppob","control","transfer","unlockRequests","onlineOrders"]);
+  const APP_PAGES=new Set(["home","trx","rekapTrx","backupData","bonus","gajian","team","ops","cashier","ppob","instantOrder","control","transfer","unlockRequests","onlineOrders"]);
   function normalizePage(page){page=String(page||"home");return APP_PAGES.has(page)?page:"home"}
   function routeFromLocation(){const raw=decodeURIComponent(String(location.hash||"").replace(/^#\/?/,""));return normalizePage(raw||"home")}
   function writeAppHistory(page,{replace=false}={}){page=normalizePage(page);try{const hash="#"+page,stateData={rockyAdminPage:page};if(replace){history.replaceState(stateData,"",hash);return}const current=history.state&&history.state.rockyAdminPage;if(location.hash!==hash||current!==page)history.pushState(stateData,"",hash)}catch(e){}}
-  function setAppPage(page,{push=true,replace=false}={}){state.page=normalizePage(page);if(push)writeAppHistory(state.page,{replace});render();if(state.page==="transfer"&&typeof ensureTransferLoaded==="function"){ensureTransferLoaded()}}
+  function setAppPage(page,{push=true,replace=false}={}){state.page=normalizePage(page);if(push)writeAppHistory(state.page,{replace});render();if(state.page==="transfer"&&typeof ensureTransferLoaded==="function"){ensureTransferLoaded()}if(state.page==="instantOrder"&&typeof ensureInstantOrdersLoaded==="function"){ensureInstantOrdersLoaded()}}
   window.addEventListener("popstate",e=>{if(modalBackIgnore>0){modalBackIgnore--;if(modalHistoryCleanup&&!visibleModals().length&&e.state?.rockyModalId){requestModalHistoryBack();return}if(!visibleModals().length)modalHistoryCleanup=false;return}if(closeTopModalFromBack())return;state.page=normalizePage(e.state?.rockyAdminPage||routeFromLocation());render()});
   writeAppHistory(routeFromLocation(),{replace:true});
 
@@ -1121,6 +1121,762 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     const zidCard=(typeof adminZidStoreBalanceCard==='function')?adminZidStoreBalanceCard(true):'';
     return `<div class="wrap">${header("PPOB","Digiflazz & ZidStore")}<div style="display:flex;flex-direction:column;gap:10px;">${digiCard}${zidCard}</div></div>`;
   }
+
+  /* === ORDER INSTAN (BITESHIP) - ADMIN ONLY === */
+  state.instantOrders = Array.isArray(state.instantOrders) ? state.instantOrders : [];
+  state.instantOrderSettings = state.instantOrderSettings || null;
+  state.instantOrderConfigured = Boolean(state.instantOrderConfigured);
+  state.instantOrderMode = state.instantOrderMode || '';
+  state.instantOrderFilter = state.instantOrderFilter || 'all';
+  state.instantOrderLoadedAt = state.instantOrderLoadedAt || 0;
+  state.instantOrderLoading = false;
+  state.instantOrderError = '';
+  let instantOrderDraft = null;
+
+  async function instantOrderApi(path, opts = {}) {
+    const token = getAdminSessionToken();
+    if (!token) throw new Error('Sesi login tidak ditemukan, silakan login ulang.');
+    const method = opts.method || 'GET';
+    const res = await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}${path}`, {
+      method,
+      headers: adminAuthHeaders(method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || (data && data.ok === false)) {
+      if (res.status === 401 && /sesi/i.test(String(data?.error || ''))) {
+        toast('Sesi berakhir, silakan login ulang', true);
+        if (typeof logout === 'function') logout();
+      }
+      throw new Error(String(data?.error || `Gagal terhubung ke server (${res.status})`));
+    }
+    return data || {};
+  }
+
+  function instantOrderActiveCount() {
+    const doneOrClosed = new Set(['delivered', 'cancelled', 'returned', 'disposed', 'draft']);
+    return (Array.isArray(state.instantOrders) ? state.instantOrders : []).filter((o) => {
+      if (!o || o.archived) return false;
+      const st = String(o.courierStatus || 'draft').toLowerCase();
+      return !doneOrClosed.has(st);
+    }).length;
+  }
+
+  function instantOrderStatusMeta(status) {
+    const s = String(status || 'draft').toLowerCase();
+    if (s === 'delivered') return { label: 'SELESAI', cls: 'ok', icon: 'fa-check-circle' };
+    if (s === 'dropping_off' || s === 'picked' || s === 'in_transit') return { label: 'DIANTAR', cls: 'info', icon: 'fa-motorcycle' };
+    if (s === 'picking_up' || s === 'allocated') return { label: 'MENUJU TOKO', cls: 'info', icon: 'fa-person-biking' };
+    if (s === 'confirmed' || s === 'scheduled') return { label: 'CARI DRIVER', cls: 'warn', icon: 'fa-clock' };
+    if (s === 'cancelled' || s === 'rejected' || s === 'returned' || s === 'disposed') return { label: 'BATAL', cls: 'bad', icon: 'fa-xmark' };
+    return { label: 'DRAFT', cls: 'neutral', icon: 'fa-file-lines' };
+  }
+
+  function instantOrderTimeLabel(ms) {
+    const t = Number(ms || 0);
+    if (!t) return '-';
+    const d = new Date(t);
+    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) + ' ' +
+      d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':');
+  }
+
+  async function copyInstantText(text, successMsg = 'Teks disalin') {
+    const val = String(text || '');
+    if (!val) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(val);
+        return toast(successMsg);
+      }
+    } catch (_) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast(successMsg);
+    } catch (_) {
+      toast('Gagal menyalin teks', true);
+    }
+  }
+
+  function buildInstantWaText(o) {
+    const name = o.customerName || 'Kak';
+    const courierLabel = o.courierServiceName || o.courierCompany || 'Kurir Instan';
+    const status = String(o.courierStatus || 'draft').toLowerCase();
+    const lines = [`Halo ${name}, pesanan Rocky Hijab (${o.id}):`];
+    lines.push(`• Barang: ${o.itemName || 'Kerudung'} — ${rp(o.itemValue || 0)}`);
+    if (Number(o.shippingFee || 0) > 0) {
+      lines.push(`• Ongkir (${courierLabel}): ${rp(o.shippingFee || 0)}`);
+      lines.push(`• Total: ${rp(Number(o.itemValue || 0) + Number(o.shippingFee || 0))}`);
+    }
+    if (o.paymentStatus === 'PAID') lines.push(`• Status bayar: LUNAS ✓`);
+    else lines.push(`• Status bayar: Belum bayar`);
+    if (o.trackingLink && status !== 'draft' && status !== 'cancelled') {
+      lines.push('');
+      lines.push(`Lacak kurir live: ${o.trackingLink}`);
+    }
+    if (o.driverName) {
+      lines.push(`Driver: ${o.driverName}${o.driverPlateNumber ? ` (${o.driverPlateNumber})` : ''}`);
+    }
+    lines.push('');
+    lines.push('Terima kasih sudah belanja di Rocky Hijab!');
+    return lines.join('\n');
+  }
+
+  function instantOrderWaHref(o) {
+    let digits = String(o?.customerPhone || '').replace(/[^0-9]/g, '');
+    if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+    const msg = buildInstantWaText(o);
+    return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+  }
+
+  async function loadInstantOrders(showToast = false) {
+    if (state.instantOrderLoading) return;
+    state.instantOrderLoading = true;
+    state.instantOrderError = '';
+    try {
+      const data = await instantOrderApi('/instant-orders', { method: 'GET' });
+      state.instantOrderConfigured = Boolean(data.configured);
+      state.instantOrderMode = String(data.mode || '');
+      state.instantOrderSettings = data.settings || state.instantOrderSettings;
+      state.instantOrders = Array.isArray(data.orders) ? data.orders : [];
+      state.instantOrderLoadedAt = Date.now();
+      if (showToast) toast('Data Order Instan diperbarui');
+    } catch (e) {
+      state.instantOrderError = e.message || 'Gagal memuat Order Instan';
+      if (showToast) toast(state.instantOrderError, true);
+    } finally {
+      state.instantOrderLoading = false;
+      if (state.page === 'instantOrder' || state.page === 'home') render();
+    }
+  }
+
+  window.ensureInstantOrdersLoaded = function(force = false) {
+    const stale = !state.instantOrderLoadedAt || (Date.now() - state.instantOrderLoadedAt > 45000);
+    if (force || stale) loadInstantOrders(false);
+  };
+  window.refreshInstantOrders = function() { return loadInstantOrders(true); };
+  window.setInstantOrderFilter = function(filter) { state.instantOrderFilter = filter || 'all'; render(); };
+
+  function instantVisibleOrders() {
+    const f = state.instantOrderFilter || 'all';
+    const doneSet = new Set(['delivered']);
+    const cancelSet = new Set(['cancelled', 'rejected', 'returned', 'disposed']);
+    return (Array.isArray(state.instantOrders) ? state.instantOrders : []).filter((o) => {
+      if (!o || o.archived) return false;
+      const st = String(o.courierStatus || 'draft').toLowerCase();
+      if (f === 'active') return st !== 'draft' && !doneSet.has(st) && !cancelSet.has(st);
+      if (f === 'draft') return st === 'draft';
+      if (f === 'done') return doneSet.has(st);
+      if (f === 'cancelled') return cancelSet.has(st);
+      return true;
+    });
+  }
+
+  function renderInstantOrderCard(o) {
+    const st = String(o.courierStatus || 'draft').toLowerCase();
+    const meta = instantOrderStatusMeta(st);
+    const isPaid = String(o.paymentStatus || '').toUpperCase() === 'PAID';
+    const isCancel = st === 'cancelled' || st === 'rejected' || st === 'returned' || st === 'disposed';
+    const canCancel = st !== 'delivered' && !isCancel;
+    const itemVal = Number(o.itemValue || 0);
+    const fee = Number(o.shippingFee || 0);
+    const total = itemVal + fee;
+    const courierLabel = o.courierServiceName || (o.courierCompany ? `${o.courierCompany} ${o.courierType || ''}`.trim() : 'Belum pilih kurir');
+    const driverBox = (o.driverName || o.waybillId || o.trackingLink)
+      ? `<div class="io-driver-box">
+          ${o.driverName ? `<div><i class="fas fa-id-badge"></i> <b>${esc(o.driverName)}</b>${o.driverPlateNumber ? ` · ${esc(o.driverPlateNumber)}` : ''}${o.driverPhone ? ` · <a href="tel:${esc(o.driverPhone)}">${esc(o.driverPhone)}</a>` : ''}</div>` : ''}
+          ${o.waybillId ? `<div class="io-subline">Resi: <span class="num">${esc(o.waybillId)}</span></div>` : ''}
+        </div>`
+      : '';
+    const posBadge = o.posTxId
+      ? `<span class="io-pill ok"><i class="fas fa-receipt"></i> Omzet ${esc(o.posTxMethod === 'qris_transfer' ? 'QRIS' : 'Cash')}</span>`
+      : '';
+
+    return `<div class="io-card">
+      <div class="io-card-head">
+        <div class="grow">
+          <div class="io-id-row">
+            <span class="io-order-id num">${esc(o.id)}</span>
+            <span class="io-time">${esc(instantOrderTimeLabel(o.createdAtMs))}</span>
+          </div>
+          <div class="io-cust-name">${esc(o.customerName)} <span class="io-phone num">· ${esc(o.customerPhone)}</span></div>
+        </div>
+        <div class="io-total-col">
+          <div class="io-total-val num">${rp(total)}</div>
+          <div class="io-total-sub num">${rp(itemVal)} + ${rp(fee)}</div>
+        </div>
+      </div>
+      <div class="io-pill-row">
+        <span class="io-pill ${meta.cls}"><i class="fas ${meta.icon}"></i> ${esc(meta.label)}</span>
+        <span class="io-pill ${isPaid ? 'ok' : 'warn'}"><i class="fas ${isPaid ? 'fa-check' : 'fa-clock'}"></i> ${isPaid ? 'LUNAS' : 'BELUM BAYAR'}</span>
+        <span class="io-pill neutral"><i class="fas fa-motorcycle"></i> ${esc(courierLabel)}</span>
+        ${posBadge}
+      </div>
+      <div class="io-detail-line"><i class="fas fa-bag-shopping"></i> <span><b>${esc(o.itemName || 'Kerudung')}</b> (${Number(o.weightGram || 250)}g)</span></div>
+      <div class="io-detail-line"><i class="fas fa-location-dot"></i> <span>${esc(o.customerAddress || '-')}</span></div>
+      ${o.dispatchedByName ? `<div class="io-detail-line"><i class="fas fa-user-check"></i> <span>Kurir dipanggil oleh: <b>${esc(o.dispatchedByName)}</b></span></div>` : (o.createdByName ? `<div class="io-detail-line"><i class="fas fa-user"></i> <span>Dibuat oleh: <b>${esc(o.createdByName)}</b></span></div>` : '')}
+      ${o.customerNote ? `<div class="io-detail-line"><i class="fas fa-note-sticky"></i> <span>${esc(o.customerNote)}</span></div>` : ''}
+      ${driverBox}
+      <div class="io-actions">
+        ${(st === 'draft' || isCancel) ? `<button type="button" class="btn primary" onclick="openInstantOrderFormModal('${esc(o.id)}')"><i class="fas fa-motorcycle"></i> Panggil Kurir</button>` : ''}
+        ${(o.biteshipOrderId && st !== 'draft') ? `<button type="button" class="btn" onclick="syncInstantOrder('${esc(o.id)}')"><i class="fas fa-rotate"></i> Status</button>` : ''}
+        ${(o.trackingLink && !isCancel) ? `<a class="btn" href="${esc(o.trackingLink)}" target="_blank" rel="noopener"><i class="fas fa-map-location-dot"></i> Lacak</a>` : ''}
+        <a class="btn green" href="${esc(instantOrderWaHref(o))}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WA</a>
+        ${(!o.posTxId && !isCancel) ? `<button type="button" class="btn" onclick="openInstantRecordOmzetModal('${esc(o.id)}')"><i class="fas fa-cash-register"></i> Omzet</button>` : ''}
+        ${!isPaid && !isCancel ? `<button type="button" class="btn amber" onclick="toggleInstantOrderPaid('${esc(o.id)}', true)"><i class="fas fa-check"></i> Lunas</button>` : ''}
+        ${canCancel ? `<button type="button" class="btn io-btn-danger" onclick="cancelInstantOrder('${esc(o.id)}')"><i class="fas fa-xmark"></i> Batal</button>` : ''}
+        ${(st === 'draft' || isCancel) ? `<button type="button" class="btn io-btn-danger" onclick="archiveInstantOrder('${esc(o.id)}')"><i class="fas fa-trash"></i> Hapus</button>` : ''}
+      </div>
+    </div>`;
+  }
+
+  function renderInstantOrderPage() {
+    const orders = (Array.isArray(state.instantOrders) ? state.instantOrders : []).filter((o) => o && !o.archived);
+    const todayDk = dateKey();
+    const todayOrders = orders.filter((o) => String(o.dateKey || '') === todayDk && String(o.courierStatus || '').toLowerCase() !== 'cancelled');
+    const todayItemSum = todayOrders.reduce((s, o) => s + Number(o.itemValue || 0), 0);
+    const todayShipSum = todayOrders.reduce((s, o) => s + Number(o.shippingFee || 0), 0);
+    const s = state.instantOrderSettings || {};
+    const filter = state.instantOrderFilter || 'all';
+    const visible = instantVisibleOrders();
+
+    const banners = [];
+    if (state.instantOrderLoadedAt && !state.instantOrderConfigured) {
+      banners.push(`<div class="io-banner bad"><i class="fas fa-triangle-exclamation"></i> <div><b>BITESHIP_API_KEY belum diset</b><div class="io-subline">Tambahkan secret <code>BITESHIP_API_KEY</code> di Supabase Edge Functions (rocky-notif) lalu Refresh.</div></div></div>`);
+    } else if (state.instantOrderLoadedAt && !s.originPhone) {
+      banners.push(`<div class="io-banner warn"><i class="fas fa-phone"></i> <div class="grow"><b>No. WA Toko belum diisi</b><div class="io-subline">Wajib diisi agar driver Grab/GoSend bisa hubungi toko saat pickup.</div></div><button type="button" class="btn primary" style="padding:6px 10px;font-size:11px;white-space:nowrap" onclick="openInstantOrderSettingsModal()">Isi</button></div>`);
+    }
+    if (state.instantOrderError) {
+      banners.push(`<div class="io-banner bad"><i class="fas fa-circle-exclamation"></i> <div><b>Gagal load:</b> ${esc(state.instantOrderError)}</div></div>`);
+    }
+
+    const modeBadge = state.instantOrderConfigured
+      ? `<span class="io-pill ${state.instantOrderMode === 'live' ? 'ok' : 'warn'}">${state.instantOrderMode === 'live' ? 'LIVE' : 'TEST'}</span>`
+      : '';
+
+    const filters = [
+      ['all', 'Semua'],
+      ['active', 'Aktif'],
+      ['draft', 'Draft'],
+      ['done', 'Selesai'],
+      ['cancelled', 'Batal'],
+    ].map(([k, l]) => `<button type="button" class="io-filter ${filter === k ? 'active' : ''}" onclick="setInstantOrderFilter('${k}')">${l}</button>`).join('');
+
+    return `<div class="wrap">
+      ${header('Order Instan', 'Panggil kurir Biteship & riwayat')}
+      <div class="io-toolbar">
+        <div class="io-origin-pill">${modeBadge} <span><i class="fas fa-store"></i> ${esc(s.originName || 'Rocky Hijab')} · ${esc(s.couriers || 'grab,gojek')}</span></div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn" style="padding:7px 10px;font-size:11.5px;" onclick="openInstantOrderSettingsModal()" title="Pengaturan Pengirim"><i class="fas fa-gear"></i></button>
+          <button type="button" class="btn" style="padding:7px 10px;font-size:11.5px;" onclick="refreshInstantOrders()" title="Refresh"><i class="fas fa-rotate ${state.instantOrderLoading ? 'fa-spin' : ''}"></i></button>
+        </div>
+      </div>
+      ${banners.join('')}
+      <div class="card pad mb">
+        <div class="grid3" style="text-align:center;">
+          <div><div class="tiny">Hari Ini</div><div class="amt num">${todayOrders.length}</div></div>
+          <div><div class="tiny">Barang</div><div class="amt num" style="font-size:15px;">${rp(todayItemSum)}</div></div>
+          <div><div class="tiny">Ongkir</div><div class="amt num" style="font-size:15px;">${rp(todayShipSum)}</div></div>
+        </div>
+        <button type="button" class="btn primary full" style="margin-top:12px;" onclick="openInstantOrderFormModal('')"><i class="fas fa-plus"></i> Buat Order Instan / Panggil Kurir</button>
+      </div>
+      <div class="io-filter-row">${filters}</div>
+      <div class="io-list">
+        ${state.instantOrderLoading && !state.instantOrderLoadedAt
+          ? '<div class="empty">Memuat Order Instan...</div>'
+          : (visible.length ? visible.map(renderInstantOrderCard).join('') : '<div class="empty">Belum ada transaksi Order Instan untuk filter ini.</div>')}
+      </div>
+    </div>`;
+  }
+
+  function renderInstantRateCardsHtml() {
+    const d = instantOrderDraft;
+    if (!d) return '';
+    if (d.ratesLoading) return '<div class="io-subline" style="padding:10px 0;"><i class="fas fa-circle-notch fa-spin"></i> Menghitung ongkir Biteship...</div>';
+    if (d.ratesError) return `<div class="io-banner bad" style="margin:8px 0 0;"><span>${esc(d.ratesError)}</span></div>`;
+    if (!Array.isArray(d.rates) || !d.rates.length) return '';
+    const inactive = Array.isArray(d.inactiveCouriers) && d.inactiveCouriers.length
+      ? `<div class="io-subline" style="margin-top:6px;">Kurir belum aktif di Biteship: ${esc(d.inactiveCouriers.join(', '))}</div>`
+      : '';
+    return `<div class="io-rate-list">${d.rates.map((r, idx) => {
+      const active = d.selectedRate && d.selectedRate.company === r.company && d.selectedRate.type === r.type;
+      return `<button type="button" class="io-rate-card ${active ? 'active' : ''}" onclick="selectInstantRate(${idx})">
+        <div class="grow" style="text-align:left;">
+          <div class="io-rate-name">${esc(r.courierServiceName || `${r.courierName} ${r.type}`)}</div>
+          <div class="io-subline">${esc(r.duration || '-')} · ${esc(r.collectionMethod || 'Jemput')}${r.availableForCod ? ' · Bisa COD' : ''}</div>
+        </div>
+        <div class="io-rate-price num">${rp(r.price)}</div>
+      </button>`;
+    }).join('')}</div>${inactive}`;
+  }
+
+  function updateInstantTotalsUi() {
+    const d = instantOrderDraft;
+    if (!d) return;
+    const itemVal = Math.max(0, parseMoney(document.getElementById('ioItemValue')?.value || d.itemValue || 0));
+    const fee = Number(d.selectedRate?.price || d.shippingFee || 0);
+    const total = itemVal + fee;
+    const elItem = document.getElementById('ioSumItem');
+    const elFee = document.getElementById('ioSumFee');
+    const elTotal = document.getElementById('ioSumTotal');
+    if (elItem) elItem.textContent = rp(itemVal);
+    if (elFee) elFee.textContent = rp(fee);
+    if (elTotal) elTotal.textContent = rp(total);
+  }
+
+  function syncInstantDraftFromForm() {
+    if (!instantOrderDraft) return;
+    const g = (id) => document.getElementById(id)?.value;
+    instantOrderDraft.customerName = String(g('ioCustName') ?? instantOrderDraft.customerName ?? '').trim();
+    instantOrderDraft.customerPhone = String(g('ioCustPhone') ?? instantOrderDraft.customerPhone ?? '').trim();
+    instantOrderDraft.destinationInput = String(g('ioDestInput') ?? instantOrderDraft.destinationInput ?? '').trim();
+    instantOrderDraft.customerAddress = String(g('ioCustAddress') ?? instantOrderDraft.customerAddress ?? '').trim();
+    instantOrderDraft.customerNote = String(g('ioCustNote') ?? instantOrderDraft.customerNote ?? '').trim();
+    instantOrderDraft.itemName = String(g('ioItemName') ?? instantOrderDraft.itemName ?? '').trim();
+    instantOrderDraft.itemValue = Math.max(0, parseMoney(g('ioItemValue') ?? instantOrderDraft.itemValue ?? 0));
+    instantOrderDraft.weightGram = Math.max(50, Math.round(Number(g('ioWeight') ?? instantOrderDraft.weightGram ?? 250)) || 250);
+    instantOrderDraft.paymentStatus = document.getElementById('ioPaidToggle')?.checked ? 'PAID' : 'UNPAID';
+  }
+
+  window.onInstantFormAmountInput = function(el) {
+    formatMoneyInput(el);
+    updateInstantTotalsUi();
+  };
+
+  window.openInstantOrderFormModal = function(orderId = '') {
+    const existing = orderId ? state.instantOrders.find((o) => String(o.id) === String(orderId)) : null;
+    const s = state.instantOrderSettings || {};
+    instantOrderDraft = {
+      orderId: existing?.id || '',
+      customerName: existing?.customerName || '',
+      customerPhone: existing?.customerPhone || '',
+      destinationInput: existing?.destinationInput || (existing?.destinationLat ? `${existing.destinationLat}, ${existing.destinationLng}` : ''),
+      destinationLat: existing?.destinationLat || '',
+      destinationLng: existing?.destinationLng || '',
+      customerAddress: existing?.customerAddress || '',
+      customerNote: existing?.customerNote || '',
+      itemName: existing?.itemName || 'Kerudung Rocky Hijab',
+      itemValue: Number(existing?.itemValue || 0),
+      weightGram: Number(existing?.weightGram || s.defaultWeightGram || 250),
+      paymentStatus: existing?.paymentStatus === 'PAID' ? 'PAID' : 'UNPAID',
+      shippingFee: Number(existing?.shippingFee || 0),
+      rates: [],
+      ratesLoading: false,
+      ratesError: '',
+      inactiveCouriers: [],
+      selectedRate: existing?.courierCompany && existing?.courierType ? {
+        company: existing.courierCompany,
+        courierServiceName: existing.courierServiceName || `${existing.courierCompany} ${existing.courierType}`,
+        type: existing.courierType,
+        price: Number(existing.shippingFee || 0),
+      } : null,
+    };
+
+    const body = `<div class="form io-form">
+      <div class="grid2" style="gap:8px;">
+        <div><label class="io-label">Nama Customer</label><input id="ioCustName" class="input" placeholder="Mis. Siti" value="${esc(instantOrderDraft.customerName)}"></div>
+        <div><label class="io-label">No. WA Customer</label><input id="ioCustPhone" class="input" type="tel" placeholder="0812..." value="${esc(instantOrderDraft.customerPhone)}"></div>
+      </div>
+      <div>
+        <label class="io-label">Titik Lokasi / Shareloc Google Maps</label>
+        <div class="io-input-row">
+          <input id="ioDestInput" class="input grow" placeholder="Tempel link Maps atau -6.79, 106.76" value="${esc(instantOrderDraft.destinationInput)}">
+          <button type="button" class="btn" onclick="checkInstantLocationOnly()" style="white-space:nowrap;">Cek Titik</button>
+        </div>
+        <div id="ioCoordInfo" class="io-subline">${instantOrderDraft.destinationLat ? `Koordinat: ${esc(instantOrderDraft.destinationLat)}, ${esc(instantOrderDraft.destinationLng)}` : 'Bisa paste link shareloc WA (maps.app.goo.gl) atau angka lat, lng'}</div>
+      </div>
+      <div>
+        <label class="io-label">Alamat Lengkap Tujuan</label>
+        <textarea id="ioCustAddress" class="input" rows="2" placeholder="Jalan, RT/RW, desa/patokan rumah">${esc(instantOrderDraft.customerAddress)}</textarea>
+      </div>
+      <div>
+        <label class="io-label">Catatan untuk Driver (opsional)</label>
+        <input id="ioCustNote" class="input" placeholder="Mis. pagar hitam sebelah warung" value="${esc(instantOrderDraft.customerNote)}">
+      </div>
+      <div>
+        <label class="io-label">Nama / Rincian Barang</label>
+        <input id="ioItemName" class="input" placeholder="Mis. Pashmina Voal 2 pcs (Hitam, Sage)" value="${esc(instantOrderDraft.itemName)}">
+      </div>
+      <div class="grid2" style="gap:8px;">
+        <div><label class="io-label">Harga Barang (Rp)</label><input id="ioItemValue" class="input" type="tel" inputmode="numeric" placeholder="0" oninput="onInstantFormAmountInput(this)" value="${instantOrderDraft.itemValue ? rupiah(instantOrderDraft.itemValue) : ''}"></div>
+        <div><label class="io-label">Berat (gram)</label><input id="ioWeight" class="input" type="number" inputmode="numeric" min="50" value="${instantOrderDraft.weightGram}"></div>
+      </div>
+      <label class="io-check-row">
+        <input id="ioPaidToggle" type="checkbox" ${instantOrderDraft.paymentStatus === 'PAID' ? 'checked' : ''}>
+        <span>Customer sudah bayar (LUNAS)</span>
+      </label>
+      <button type="button" class="btn full" onclick="fetchInstantRates()"><i class="fas fa-calculator"></i> Cek Ongkir Biteship</button>
+      <div id="ioRatesContainer">${renderInstantRateCardsHtml()}</div>
+      <div class="io-summary-box">
+        <div class="io-sum-row"><span>Harga Barang</span><b id="ioSumItem" class="num">${rp(instantOrderDraft.itemValue)}</b></div>
+        <div class="io-sum-row"><span>Ongkir Kurir</span><b id="ioSumFee" class="num">${rp(instantOrderDraft.shippingFee)}</b></div>
+        <div class="io-sum-row total"><span>Total Tagihan WA</span><b id="ioSumTotal" class="num">${rp(instantOrderDraft.itemValue + instantOrderDraft.shippingFee)}</b></div>
+      </div>
+      <div class="grid2" style="gap:8px;">
+        <button type="button" class="btn" onclick="copyInstantInvoiceDraft()"><i class="fab fa-whatsapp"></i> Copy Tagihan</button>
+        <button type="button" class="btn" onclick="submitInstantOrder('draft')"><i class="fas fa-floppy-disk"></i> Simpan Draft</button>
+      </div>
+      <button type="button" class="btn primary full" style="min-height:46px;" onclick="submitInstantOrder('dispatch')"><i class="fas fa-motorcycle"></i> Panggil Kurir Sekarang</button>
+    </div>`;
+    openDynamicSheet('instantOrderFormModal', existing ? `Order ${existing.id}` : 'Order Instan Baru', 'Input order WA → Cek ongkir → Panggil kurir', body);
+  };
+
+  window.checkInstantLocationOnly = async function() {
+    syncInstantDraftFromForm();
+    const el = document.getElementById('ioCoordInfo');
+    if (!instantOrderDraft.destinationInput) return toast('Tempel link Maps atau koordinat dulu', true);
+    if (el) el.textContent = 'Membaca titik lokasi...';
+    try {
+      const res = await instantOrderApi('/instant-order-resolve-location', {
+        method: 'POST',
+        body: { input: instantOrderDraft.destinationInput },
+      });
+      instantOrderDraft.destinationLat = res.lat;
+      instantOrderDraft.destinationLng = res.lng;
+      if (el) el.textContent = `✓ Koordinat terbaca: ${res.lat}, ${res.lng}`;
+      toast('Titik lokasi berhasil dibaca');
+    } catch (e) {
+      if (el) el.textContent = `Gagal: ${e.message}`;
+      toast(e.message, true);
+    }
+  };
+
+  window.fetchInstantRates = async function() {
+    syncInstantDraftFromForm();
+    if (!instantOrderDraft.destinationInput && !instantOrderDraft.destinationLat) {
+      return toast('Masukkan link shareloc Google Maps atau koordinat dulu', true);
+    }
+    instantOrderDraft.ratesLoading = true;
+    instantOrderDraft.ratesError = '';
+    const box = document.getElementById('ioRatesContainer');
+    if (box) box.innerHTML = renderInstantRateCardsHtml();
+    try {
+      const res = await instantOrderApi('/instant-order-rates', {
+        method: 'POST',
+        body: {
+          destinationInput: instantOrderDraft.destinationInput,
+          destinationLat: instantOrderDraft.destinationLat || undefined,
+          destinationLng: instantOrderDraft.destinationLng || undefined,
+          itemName: instantOrderDraft.itemName || 'Kerudung Rocky Hijab',
+          itemValue: instantOrderDraft.itemValue || 50000,
+          weightGram: instantOrderDraft.weightGram || 250,
+        },
+      });
+      instantOrderDraft.destinationLat = res.destination?.lat || instantOrderDraft.destinationLat;
+      instantOrderDraft.destinationLng = res.destination?.lng || instantOrderDraft.destinationLng;
+      instantOrderDraft.rates = Array.isArray(res.pricing) ? res.pricing : [];
+      instantOrderDraft.inactiveCouriers = Array.isArray(res.inactiveCouriers) ? res.inactiveCouriers : [];
+      if (instantOrderDraft.rates.length) {
+        instantOrderDraft.selectedRate = instantOrderDraft.rates[0];
+        instantOrderDraft.shippingFee = instantOrderDraft.rates[0].price;
+      }
+      const elCoord = document.getElementById('ioCoordInfo');
+      if (elCoord && instantOrderDraft.destinationLat) {
+        elCoord.textContent = `✓ Koordinat tujuan: ${instantOrderDraft.destinationLat}, ${instantOrderDraft.destinationLng}`;
+      }
+      updateInstantTotalsUi();
+    } catch (e) {
+      instantOrderDraft.rates = [];
+      instantOrderDraft.ratesError = e.message || 'Gagal cek ongkir Biteship';
+      toast(instantOrderDraft.ratesError, true);
+    } finally {
+      instantOrderDraft.ratesLoading = false;
+      if (box) box.innerHTML = renderInstantRateCardsHtml();
+    }
+  };
+
+  window.selectInstantRate = function(idx) {
+    if (!instantOrderDraft || !Array.isArray(instantOrderDraft.rates)) return;
+    const picked = instantOrderDraft.rates[idx];
+    if (!picked) return;
+    instantOrderDraft.selectedRate = picked;
+    instantOrderDraft.shippingFee = Number(picked.price || 0);
+    const box = document.getElementById('ioRatesContainer');
+    if (box) box.innerHTML = renderInstantRateCardsHtml();
+    updateInstantTotalsUi();
+  };
+
+  window.copyInstantInvoiceDraft = function() {
+    syncInstantDraftFromForm();
+    const d = instantOrderDraft;
+    const fee = Number(d.selectedRate?.price || d.shippingFee || 0);
+    const svc = d.selectedRate?.courierServiceName || 'Kurir Instan';
+    const text = buildInstantWaText({
+      id: d.orderId || 'BARU',
+      customerName: d.customerName || 'Kak',
+      itemName: d.itemName || 'Kerudung Rocky Hijab',
+      itemValue: d.itemValue || 0,
+      shippingFee: fee,
+      courierServiceName: svc,
+      paymentStatus: d.paymentStatus,
+    });
+    copyInstantText(text, 'Ringkasan tagihan WA disalin');
+  };
+
+  window.submitInstantOrder = async function(mode = 'dispatch') {
+    syncInstantDraftFromForm();
+    const d = instantOrderDraft;
+    if (!d.customerName) return toast('Nama customer wajib diisi', true);
+    if (!d.customerPhone) return toast('No. WA customer wajib diisi', true);
+    if (!d.customerAddress) return toast('Alamat lengkap tujuan wajib diisi', true);
+    if (!d.destinationInput && !d.destinationLat) return toast('Titik lokasi / shareloc Maps wajib diisi', true);
+
+    if (mode === 'dispatch') {
+      if (!d.selectedRate?.company || !d.selectedRate?.type) {
+        return toast('Klik "Cek Ongkir Biteship" dan pilih layanan kurir dulu', true);
+      }
+      const fee = Number(d.selectedRate.price || 0);
+      const ok = confirm(
+        `Panggil kurir sekarang?\n\n` +
+        `Customer: ${d.customerName} (${d.customerPhone})\n` +
+        `Kurir: ${d.selectedRate.courierServiceName || d.selectedRate.company}\n` +
+        `Ongkir: ${rp(fee)}\n` +
+        `Barang: ${rp(d.itemValue)}\n\n` +
+        `Saldo Biteship akan terpotong sebesar ongkir.`
+      );
+      if (!ok) return;
+    }
+
+    setBusy(true);
+    try {
+      const res = await instantOrderApi('/instant-order-create', {
+        method: 'POST',
+        body: {
+          mode,
+          orderId: d.orderId || undefined,
+          customerName: d.customerName,
+          customerPhone: d.customerPhone,
+          customerAddress: d.customerAddress,
+          customerNote: d.customerNote,
+          destinationInput: d.destinationInput,
+          destinationLat: d.destinationLat || undefined,
+          destinationLng: d.destinationLng || undefined,
+          itemName: d.itemName || 'Kerudung Rocky Hijab',
+          itemValue: d.itemValue || 0,
+          weightGram: d.weightGram || 250,
+          paymentStatus: d.paymentStatus,
+          courierCompany: d.selectedRate?.company || '',
+          courierServiceName: d.selectedRate?.courierServiceName || '',
+          courierType: d.selectedRate?.type || '',
+          shippingFee: Number(d.selectedRate?.price || d.shippingFee || 0),
+        },
+      });
+      closeDynamicSheet('instantOrderFormModal');
+      instantOrderDraft = null;
+      await loadInstantOrders(false);
+      toast(mode === 'dispatch' ? `Kurir dipanggil untuk ${res.order?.id || 'order'}` : `Draft ${res.order?.id || ''} disimpan`);
+    } catch (e) {
+      toast(e.message || 'Gagal memproses order instan', true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  window.syncInstantOrder = async function(orderId) {
+    setBusy(true);
+    try {
+      const res = await instantOrderApi('/instant-order-sync', { method: 'POST', body: { orderId } });
+      await loadInstantOrders(false);
+      toast(`Status diperbarui: ${instantOrderStatusMeta(res.order?.courierStatus).label}`);
+    } catch (e) {
+      toast(e.message || 'Gagal sinkronisasi status', true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  window.cancelInstantOrder = async function(orderId) {
+    const o = state.instantOrders.find((x) => String(x.id) === String(orderId));
+    if (!o) return;
+    const msg = o.biteshipOrderId
+      ? `Batalkan order ${o.id} dan pickup kurir di Biteship?`
+      : `Batalkan draft order ${o.id}?`;
+    if (!confirm(msg)) return;
+    setBusy(true);
+    try {
+      await instantOrderApi('/instant-order-cancel', { method: 'POST', body: { orderId, reason: 'Dibatalkan admin toko' } });
+      await loadInstantOrders(false);
+      toast(`Order ${orderId} dibatalkan`);
+    } catch (e) {
+      toast(e.message || 'Gagal membatalkan order', true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  window.archiveInstantOrder = async function(orderId) {
+    if (!confirm(`Hapus order ${orderId} dari daftar?`)) return;
+    setBusy(true);
+    try {
+      await instantOrderApi('/instant-order-update', { method: 'POST', body: { orderId, archived: true } });
+      state.instantOrders = state.instantOrders.filter((x) => String(x.id) !== String(orderId));
+      render();
+      toast('Order dihapus dari daftar');
+    } catch (e) {
+      toast(e.message || 'Gagal menghapus order', true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  window.toggleInstantOrderPaid = async function(orderId, paid = true) {
+    setBusy(true);
+    try {
+      await instantOrderApi('/instant-order-update', { method: 'POST', body: { orderId, paymentStatus: paid ? 'PAID' : 'UNPAID' } });
+      await loadInstantOrders(false);
+      toast(paid ? 'Ditandai LUNAS' : 'Ditandai BELUM BAYAR');
+    } catch (e) {
+      toast(e.message || 'Gagal ubah status bayar', true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  window.openInstantRecordOmzetModal = function(orderId) {
+    const o = state.instantOrders.find((x) => String(x.id) === String(orderId));
+    if (!o) return toast('Order tidak ditemukan', true);
+    if (o.posTxId) return toast('Order ini sudah tercatat di omzet kasir', true);
+    const body = `<div class="form">
+      <div class="io-summary-box">
+        <div class="io-sum-row"><span>Order</span><b>${esc(o.id)}</b></div>
+        <div class="io-sum-row"><span>Harga Barang (masuk omzet)</span><b class="num">${rp(o.itemValue || 0)}</b></div>
+        <div class="io-sum-row"><span>Ongkir (TIDAK masuk omzet)</span><b class="num">${rp(o.shippingFee || 0)}</b></div>
+      </div>
+      <div>
+        <label class="io-label">Catat Atas Nama User</label>
+        <select id="ioPosUser" class="input">${optionUsers(state.user?.username)}</select>
+        <div class="io-subline">Default Admin agar bonus staff tidak ikut terhitung kecuali staff memang melayani order ini.</div>
+      </div>
+      <div class="grid2" style="gap:8px;margin-top:6px;">
+        <button type="button" class="btn green" onclick="recordInstantOrderToPos('${esc(o.id)}','cash')"><i class="fas fa-money-bill-wave"></i> Catat Cash</button>
+        <button type="button" class="btn primary" onclick="recordInstantOrderToPos('${esc(o.id)}','qris_transfer')"><i class="fas fa-qrcode"></i> Catat QRIS / TF</button>
+      </div>
+    </div>`;
+    openDynamicSheet('instantOmzetModal', 'Catat ke Omzet Kasir', 'Nominal hanya harga barang (tanpa ongkir)', body);
+  };
+
+  window.recordInstantOrderToPos = async function(orderId, paymentMethod) {
+    const o = state.instantOrders.find((x) => String(x.id) === String(orderId));
+    if (!o) return;
+    const itemVal = Math.round(Number(o.itemValue || 0));
+    if (itemVal <= 0) return toast('Harga barang harus lebih dari Rp 0 untuk dicatat ke omzet', true);
+    const username = cleanUser(document.getElementById('ioPosUser')?.value || state.user?.username);
+    const u = userBy(username);
+    if (!username || !u) return toast('Pilih user', true);
+    const payment = normalizeAdminLitePaymentMethod(paymentMethod);
+    const paymentText = adminLitePaymentLabel(payment);
+    const courierLabel = o.courierServiceName || o.courierCompany || 'Kurir Instan';
+    const note = `${o.itemName || 'Order Instan'} [${o.id}] (Ongkir ${rp(o.shippingFee || 0)} - ${courierLabel})`;
+
+    setBusy(true);
+    try {
+      const createdAtMs = Date.now();
+      const payload = {
+        ...trialFlagsForUser(u),
+        user: username,
+        name: u.name || username,
+        note,
+        amount: itemVal,
+        paymentMethod: payment,
+        paymentLabel: paymentText,
+        paymentStatus: 'success',
+        paymentCashOutType: payment === 'qris_transfer' ? 'qris' : '',
+        isNonCashPayment: payment === 'qris_transfer',
+        paymentConfirmed: true,
+        paymentConfirmedAtMs: createdAtMs,
+        dateKey: dateKey(),
+        monthKey: monthKey(),
+        userRole: u.role || 'staff',
+        role: u.role || 'staff',
+        bonusGroup: isDaily(u) ? 'harian' : 'staff',
+        bonusRate: getUserRate(u),
+        bonusPercent: Number((getUserRate(u) * 100).toFixed(3)),
+        transactionBonusRate: getUserRate(u),
+        transactionBonusPercent: Number((getUserRate(u) * 100).toFixed(3)),
+        bonusLogicVersion: 3,
+        source: 'instant_order',
+        instantOrderId: o.id,
+        deleted: false,
+        updatedAt: serverTimestamp(),
+        updatedAtMs: createdAtMs,
+        updatedBy: state.user.username,
+        updatedByName: state.user.name,
+      };
+      const ref = await addDoc(collection(db, 'transactions'), {
+        ...payload,
+        createdAt: serverTimestamp(),
+        createdAtMs,
+        createdBy: state.user.username,
+      });
+      localUpsert('tx', { id: ref.id, ...payload, createdAtMs });
+      await instantOrderApi('/instant-order-update', {
+        method: 'POST',
+        body: { orderId: o.id, paymentStatus: 'PAID', posTxId: ref.id, posTxUser: username, posTxMethod: payment },
+      });
+      closeDynamicSheet('instantOmzetModal');
+      finishLocalWrite();
+      await loadInstantOrders(false);
+      toast(`Omzet ${rp(itemVal)} (${paymentText}) tercatat`);
+    } catch (e) {
+      toast(e.message || 'Gagal mencatat ke omzet', true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  window.openInstantOrderSettingsModal = function() {
+    const s = state.instantOrderSettings || {};
+    const body = `<div class="form io-form">
+      <div class="io-banner neutral"><span><b>Keamanan:</b> Kunci <code>BITESHIP_API_KEY</code> disimpan di Supabase Edge Functions Secrets (bukan di aplikasi ini).</span></div>
+      <div><label class="io-label">Nama Pengirim Toko</label><input id="ioSetName" class="input" value="${esc(s.originName || 'Rocky Hijab')}"></div>
+      <div><label class="io-label">No. WA Toko (wajib untuk driver pickup)</label><input id="ioSetPhone" class="input" type="tel" placeholder="0812..." value="${esc(s.originPhone || '')}"></div>
+      <div><label class="io-label">Alamat Toko</label><textarea id="ioSetAddr" class="input" rows="2">${esc(s.originAddress || 'Pasar Semi Modern Cicurug, Jl. Siliwangi, Cicurug, Sukabumi')}</textarea></div>
+      <div><label class="io-label">Patokan Pickup</label><input id="ioSetNote" class="input" placeholder="Mis. Blok A dekat pintu utama" value="${esc(s.originNote || '')}"></div>
+      <div class="grid2" style="gap:8px;">
+        <div><label class="io-label">Latitude Toko</label><input id="ioSetLat" class="input" value="${esc(s.originLat ?? -6.786168)}"></div>
+        <div><label class="io-label">Longitude Toko</label><input id="ioSetLng" class="input" value="${esc(s.originLng ?? 106.780918)}"></div>
+      </div>
+      <div class="grid2" style="gap:8px;">
+        <div><label class="io-label">Kurir Aktif (pisah koma)</label><input id="ioSetCouriers" class="input" placeholder="grab,gojek" value="${esc(s.couriers || 'grab,gojek')}"></div>
+        <div><label class="io-label">Berat Default (gram)</label><input id="ioSetWeight" class="input" type="number" min="50" value="${Number(s.defaultWeightGram || 250)}"></div>
+      </div>
+      <button type="button" class="btn primary full" onclick="saveInstantOrderSettings()"><i class="fas fa-floppy-disk"></i> Simpan Pengaturan</button>
+    </div>`;
+    openDynamicSheet('instantOrderSettingsModal', 'Pengaturan Pengirim Biteship', 'Titik jemput toko & nomor driver', body);
+  };
+
+  window.saveInstantOrderSettings = async function() {
+    setBusy(true);
+    try {
+      const res = await instantOrderApi('/instant-order-settings', {
+        method: 'POST',
+        body: {
+          originName: document.getElementById('ioSetName')?.value,
+          originPhone: document.getElementById('ioSetPhone')?.value,
+          originAddress: document.getElementById('ioSetAddr')?.value,
+          originNote: document.getElementById('ioSetNote')?.value,
+          originLat: document.getElementById('ioSetLat')?.value,
+          originLng: document.getElementById('ioSetLng')?.value,
+          couriers: document.getElementById('ioSetCouriers')?.value,
+          defaultWeightGram: document.getElementById('ioSetWeight')?.value,
+        },
+      });
+      state.instantOrderSettings = res.settings;
+      closeDynamicSheet('instantOrderSettingsModal');
+      render();
+      toast('Pengaturan pengirim tersimpan');
+    } catch (e) {
+      toast(e.message || 'Gagal simpan pengaturan', true);
+    } finally {
+      setBusy(false);
+    }
+  };
 function isTxAfterLatestWithdrawal(t){
   const dk=String(t.dateKey||"").slice(0,10);
   if(!dk)return false;
@@ -1818,9 +2574,9 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
             : `<span class="chip" style="background:#f4f4f5;color:#71717a;border:1px solid #e4e4e7;font-size:9px;font-weight:700;padding:1px 6px;border-radius:999px;">GitHub Belum</span>`;
         versionPillsHtml = apkPill + webPill;
       }
-      return `<div class="item user-card"><div class="user-card-head"><div class="ico"><i class="fas fa-user"></i></div><div class="grow"><div class="name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${esc(displayName)}</span>${versionPillsHtml}</div><div class="meta user-meta"><span class="user-meta-role">@${esc(u.username)} &bull; ${roleLabel}</span></div></div><div class="user-actions"><button class="btn" onclick="editUser('${esc(u.username)}')"><i class="fas fa-pen"></i></button></div></div><div class="user-chips"><span class="chip ${isActive(u)?"ok":"bad"}">${isActive(u)?"Aktif":"Off"}</span>${isDummyUser(u) ? `<span class="chip warn">Dummy</span>` : ""}${(u.ramadhanAccess&&roleLower==="staff") ? `<span class="chip" style="background:rgba(5,150,105,0.16);color:#18181b;font-weight:800;border:1px solid rgba(5,150,105,0.35);">RAMADHAN</span>` : ""}${u.fastCashierAccess ? `<span class="chip" style="background:rgba(234,88,12,0.15);color:#18181b;font-weight:800;border:1px solid rgba(234,88,12,0.3);">CEPAT</span>` : ""}${u.qrisAccess ? `<span class="chip" style="background:rgba(2,132,199,0.15);color:#18181b;font-weight:800;border:1px solid rgba(2,132,199,0.3);">QRIS</span>` : ""}${u.ppobAccess ? `<span class="chip" style="background:rgba(5,150,105,0.15);color:#18181b;font-weight:800;border:1px solid rgba(5,150,105,0.3);">PPOB</span>` : ""}${u.zidstoreAccess ? `<span class="chip" style="background:rgba(79,70,229,0.15);color:#18181b;font-weight:800;border:1px solid rgba(79,70,229,0.3);">ZIDSTORE</span>` : ""}</div></div>`;
+      return `<div class="item user-card"><div class="user-card-head"><div class="ico"><i class="fas fa-user"></i></div><div class="grow"><div class="name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${esc(displayName)}</span>${versionPillsHtml}</div><div class="meta user-meta"><span class="user-meta-role">@${esc(u.username)} &bull; ${roleLabel}</span></div></div><div class="user-actions"><button class="btn" onclick="editUser('${esc(u.username)}')"><i class="fas fa-pen"></i></button></div></div><div class="user-chips"><span class="chip ${isActive(u)?"ok":"bad"}">${isActive(u)?"Aktif":"Off"}</span>${isDummyUser(u) ? `<span class="chip warn">Dummy</span>` : ""}${(u.ramadhanAccess&&roleLower==="staff") ? `<span class="chip" style="background:rgba(5,150,105,0.16);color:#18181b;font-weight:800;border:1px solid rgba(5,150,105,0.35);">RAMADHAN</span>` : ""}${u.fastCashierAccess ? `<span class="chip" style="background:rgba(234,88,12,0.15);color:#18181b;font-weight:800;border:1px solid rgba(234,88,12,0.3);">CEPAT</span>` : ""}${u.qrisAccess ? `<span class="chip" style="background:rgba(2,132,199,0.15);color:#18181b;font-weight:800;border:1px solid rgba(2,132,199,0.3);">QRIS</span>` : ""}${u.ppobAccess ? `<span class="chip" style="background:rgba(5,150,105,0.15);color:#18181b;font-weight:800;border:1px solid rgba(5,150,105,0.3);">PPOB</span>` : ""}${u.zidstoreAccess ? `<span class="chip" style="background:rgba(79,70,229,0.15);color:#18181b;font-weight:800;border:1px solid rgba(79,70,229,0.3);">ZIDSTORE</span>` : ""}${u.instantOrderAccess ? `<span class="chip" style="background:rgba(13,148,136,0.15);color:#18181b;font-weight:800;border:1px solid rgba(13,148,136,0.35);">KURIR</span>` : ""}</div></div>`;
     }).join("") || `<div class="empty">Belum ada user</div>`}</div></div>`;
-  }function syncUserRamadhanCheckboxByRole(){const roleEl=$("uRole"),cb=$("uRamadhanAccess"),wrap=$("uRamadhanAccessWrap");if(!roleEl||!cb)return;const isStaffRole=String(roleEl.value||"staff").toLowerCase()==="staff";if(!isStaffRole)cb.checked=false;cb.disabled=!isStaffRole;if(wrap)wrap.style.opacity=isStaffRole?"1":"0.48"}if($("uRole")&&!$("uRole").dataset.rmdBound){$("uRole").dataset.rmdBound="1";$("uRole").addEventListener("change",syncUserRamadhanCheckboxByRole)}window.openUserModal=()=>{$("userTitle").textContent="Tambah User";$("uUsername").disabled=false;$("uUsername").value="";$("uName").value="";$("uPin").value="";$("uRole").value="staff";$("uActive").value="true";if($("uDummy"))$("uDummy").checked=false;if($("uQrisAccess"))$("uQrisAccess").checked=false;if($("uFastCashierAccess"))$("uFastCashierAccess").checked=false;if($("uRamadhanAccess"))$("uRamadhanAccess").checked=false;syncUserRamadhanCheckboxByRole();if($("uPpobAccess"))$("uPpobAccess").checked=false;if($("uZidstoreAccess"))$("uZidstoreAccess").checked=false;if($("uDeviceLockContainer"))$("uDeviceLockContainer").innerHTML="";modal("userModal")};window.editUser=username=>{const u=userBy(username);if(!u)return;$("userTitle").textContent="Edit User";$("uUsername").value=u.username;$("uUsername").disabled=true;$("uName").value=u.name||"";$("uPin").value=u.pin||"";$("uRole").value=u.role||"staff";$("uActive").value=String(isActive(u));if($("uDummy"))$("uDummy").checked=isDummyUser(u);if($("uQrisAccess"))$("uQrisAccess").checked=u.qrisAccess===true;if($("uFastCashierAccess"))$("uFastCashierAccess").checked=u.fastCashierAccess===true;if($("uRamadhanAccess"))$("uRamadhanAccess").checked=String(u.role||"staff").toLowerCase()==="staff"&&u.ramadhanAccess===true;syncUserRamadhanCheckboxByRole();if($("uPpobAccess"))$("uPpobAccess").checked=u.ppobAccess===true;if($("uZidstoreAccess"))$("uZidstoreAccess").checked=u.zidstoreAccess===true;if($("uDeviceLockContainer")){if(String(u.role||"staff").toLowerCase()==="admin"){$("uDeviceLockContainer").innerHTML=""}else{const exempt=userDeviceExempt(u);const locked=userDeviceLocked(u);const statusColor=exempt?"var(--primary)":(locked?"var(--success)":"var(--warning)");const statusIcon=exempt?"fa-person-walking-arrow-right":(locked?"fa-lock":"fa-unlock");$("uDeviceLockContainer").innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border:1px solid var(--border);border-radius:12px;background:rgba(245,158,11,.10);margin-top:12px"><div style="min-width:0;flex:1"><div style="font-size:12px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Kunci Perangkat</div><div style="font-size:10px;color:${statusColor};margin-top:3px"><i class="fas ${statusIcon}"></i> ${esc(userDeviceStatusText(u))}</div></div><button type="button" onclick="resetUserDevice('${esc(username)}')" class="btn ${locked?'red':''}" style="padding:8px 10px;font-size:10.5px;border-radius:11px;white-space:nowrap" ${locked?"":"disabled"}><i class="fas ${exempt?'fa-check':'fa-rotate-left'}"></i> ${exempt?'Bebas':'Reset'}</button></div>`}}modal("userModal")};window.saveUser=async()=>{const username=cleanUser($("uUsername").value),name=String($("uName").value||username).trim(),pin=String($("uPin").value||"").trim(),role=$("uRole").value,active=$("uActive").value==="true",dummyMode=$("uDummy")?.checked===true,qrisAccess=$("uQrisAccess")?.checked===true,fastCashierAccess=$("uFastCashierAccess")?.checked===true,ramadhanAccess=(String(role||"staff").toLowerCase()==="staff"&&$("uRamadhanAccess")?.checked===true),ppobAccess=$("uPpobAccess")?.checked===true,zidstoreAccess=$("uZidstoreAccess")?.checked===true;if(!username||!pin)return toast("Username & PIN wajib",true);setBusy(true);try{const existing=userBy(username)||{};const userPayload={username,name,pin,role,active,qrisAccess,fastCashierAccess,ramadhanAccess,ppobAccess,zidstoreAccess,isDummy:dummyMode,trialMode:dummyMode,accountType:dummyMode?"dummy":"normal",excludeFromReports:dummyMode,trialTargetAmount:dummyMode?Number(existing.trialTargetAmount||10000):0,trialBonusAmount:dummyMode?Number(existing.trialBonusAmount||1000):0,updatedAt:serverTimestamp(),updatedAtMs:Date.now(),updatedBy:state.user.username};await setDoc(doc(db,"users",username),userPayload,{merge:true});localUpsert("users",{id:username,...existing,...userPayload});closeModal("userModal");finishLocalWrite();toast(dummyMode?"User dummy tersimpan":"User tersimpan")}catch(e){toast(e.message||"Gagal simpan user",true)}finally{setBusy(false)}};window.openRamadhanAccessModal=()=>{modal("ramadhanAccessModal");refreshAdminRamadhanPending();};function renderRamadhanAccessList(){const listEl=$("ramadhanAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"staff").toLowerCase()==="staff");if(!list.length){listEl.innerHTML=`<div class="empty">Belum ada user dengan Mode Staff</div>`;return;}listEl.innerHTML=list.map(u=>{const has=u.ramadhanAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?`<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">🌙 RAMADHAN ON</span>`:`<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>`}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="background:${has?'':'#18181b'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleRamadhanAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-moon'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.toggleRamadhanAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);if(String(u.role||"staff").toLowerCase()!=="staff")return toast("Mode Ramadhan khusus untuk user dengan Mode Staff",true);const willEnable=!(u.ramadhanAccess===true);setBusy(true);try{const patch={ramadhanAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Mode Ramadhan ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderRamadhanAccessList();render()}catch(e){console.error(e);toast("Gagal ubah Mode Ramadhan: "+(e.message||e),true)}finally{setBusy(false)}};window.refreshAdminRamadhanPending=async()=>{const box=$("ramadhanPendingList");if(!box)return;box.innerHTML=`<div style="color:var(--muted);font-size:12px;">Memeriksa QR pending...</div>`;try{const token=getAdminSessionToken();if(!token){box.innerHTML=`<div class="meta">Sesi login admin perlu refresh.</div>`;return;}const res=await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-deposit-status`,{headers:{Authorization:`Bearer ${token}`}});const data=await res.json().catch(()=>null);if(!res.ok||!data?.ok){box.innerHTML=`<div class="meta" style="color:var(--danger)">${esc(data?.error||"Gagal memuat status QR Ramadhan")}</div>`;return;}const pending=Array.isArray(data.pendingDeposits)?data.pendingDeposits:[];if(!pending.length){box.innerHTML=`<div style="padding:10px 12px;border-radius:12px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);font-size:12px;color:#18181b;font-weight:700;">Tidak ada QR setoran yang menunggu scan DeX.</div>`;return;}box.innerHTML=pending.map(p=>{const jam=p.createdAtMs?new Date(Number(p.createdAtMs)).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'}):'-';return`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);"><div style="min-width:0;flex:1;"><div style="font-size:12.5px;font-weight:800;color:var(--text-main);">${esc(p.staffName||p.username)} &bull; ${rp(p.grandTotal||0)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">${Number(p.itemCount||0)} trx (Tunai ${rp(p.cashTotal||0)}${Number(p.edcTotal||0)>0?` + EDC ${rp(p.edcTotal)}`:''}) &bull; ${esc(jam)}</div></div><button type="button" class="btn red" style="padding:6px 10px;font-size:11px;border-radius:9px;white-space:nowrap;" onclick="cancelAdminRamadhanDeposit('${esc(p.depositId)}')">Batalkan QR</button></div>`;}).join("");}catch(e){box.innerHTML=`<div class="meta" style="color:var(--danger)">Error: ${esc(e?.message||e)}</div>`;}};window.cancelAdminRamadhanDeposit=async depositId=>{if(!confirm("Batalkan QR setoran pending ini? Staff harus klik Buat QR Setoran lagi di HP-nya."))return;const token=getAdminSessionToken();if(!token)return toast("Login ulang admin dulu",true);setBusy(true);try{const res=await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-deposit-cancel`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({depositId})});const data=await res.json().catch(()=>null);if(!res.ok||!data?.ok)throw new Error(data?.error||"Gagal batal QR");toast("QR setoran dibatalkan");refreshAdminRamadhanPending();}catch(e){toast(e.message||"Gagal batal QR",true);}finally{setBusy(false);}};window.openFastCashierAccessModal=()=>{renderFastCashierAccessList();modal("fastCashierAccessModal")};function renderFastCashierAccessList(){const listEl=$("fastCashierAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"").toLowerCase()!=="admin");if(!list.length){listEl.innerHTML=`<div class="empty">Belum ada user staff</div>`;return;}listEl.innerHTML=list.map(u=>{const has=u.fastCashierAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?`<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">⚡ CEPAT ON</span>`:`<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>`}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="background:${has?'':'#18181b'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleFastCashierAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-bolt'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.toggleFastCashierAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);const willEnable=!(u.fastCashierAccess===true);setBusy(true);try{const patch={fastCashierAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Akses Kasir Cepat ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderFastCashierAccessList();render()}catch(e){console.error(e);toast("Gagal ubah akses Kasir Cepat: "+(e.message||e),true)}finally{setBusy(false)}};window.openQrisAccessModal=()=>{renderQrisAccessList();modal("qrisAccessModal")};function renderQrisAccessList(){const listEl=$("qrisAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"").toLowerCase()!=="admin");if(!list.length){listEl.innerHTML=`<div class="empty">Belum ada user staff</div>`;return;}listEl.innerHTML=list.map(u=>{const has=u.qrisAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?`<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">QRIS ON</span>`:`<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>`}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleQrisAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-check'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.toggleQrisAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);const willEnable=!(u.qrisAccess===true);setBusy(true);try{const patch={qrisAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Akses QRIS ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderQrisAccessList();render()}catch(e){console.error(e);toast("Gagal ubah akses QRIS: "+(e.message||e),true)}finally{setBusy(false)}};window.openPpobAccessModal=()=>{renderPpobAccessList();modal("ppobAccessModal")};function renderPpobAccessList(){const listEl=$("ppobAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"").toLowerCase()!=="admin");if(!list.length){listEl.innerHTML='<div class="empty">Belum ada user staff</div>';return;}listEl.innerHTML=list.map(u=>{const has=u.ppobAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?'<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">⚡ PPOB ON</span>':'<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>'}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="background:${has?'':'#18181b'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="togglePpobAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-bolt'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.togglePpobAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);const willEnable=!(u.ppobAccess===true);setBusy(true);try{const patch={ppobAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Akses PPOB ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderPpobAccessList();render()}catch(e){console.error(e);toast("Gagal ubah akses PPOB: "+(e.message||e),true)}finally{setBusy(false)}};
+  }function syncUserRamadhanCheckboxByRole(){const roleEl=$("uRole"),cb=$("uRamadhanAccess"),wrap=$("uRamadhanAccessWrap");if(!roleEl||!cb)return;const isStaffRole=String(roleEl.value||"staff").toLowerCase()==="staff";if(!isStaffRole)cb.checked=false;cb.disabled=!isStaffRole;if(wrap)wrap.style.opacity=isStaffRole?"1":"0.48"}if($("uRole")&&!$("uRole").dataset.rmdBound){$("uRole").dataset.rmdBound="1";$("uRole").addEventListener("change",syncUserRamadhanCheckboxByRole)}window.openUserModal=()=>{$("userTitle").textContent="Tambah User";$("uUsername").disabled=false;$("uUsername").value="";$("uName").value="";$("uPin").value="";$("uRole").value="staff";$("uActive").value="true";if($("uDummy"))$("uDummy").checked=false;if($("uQrisAccess"))$("uQrisAccess").checked=false;if($("uFastCashierAccess"))$("uFastCashierAccess").checked=false;if($("uRamadhanAccess"))$("uRamadhanAccess").checked=false;syncUserRamadhanCheckboxByRole();if($("uPpobAccess"))$("uPpobAccess").checked=false;if($("uZidstoreAccess"))$("uZidstoreAccess").checked=false;if($("uInstantOrderAccess"))$("uInstantOrderAccess").checked=false;if($("uDeviceLockContainer"))$("uDeviceLockContainer").innerHTML="";modal("userModal")};window.editUser=username=>{const u=userBy(username);if(!u)return;$("userTitle").textContent="Edit User";$("uUsername").value=u.username;$("uUsername").disabled=true;$("uName").value=u.name||"";$("uPin").value=u.pin||"";$("uRole").value=u.role||"staff";$("uActive").value=String(isActive(u));if($("uDummy"))$("uDummy").checked=isDummyUser(u);if($("uQrisAccess"))$("uQrisAccess").checked=u.qrisAccess===true;if($("uFastCashierAccess"))$("uFastCashierAccess").checked=u.fastCashierAccess===true;if($("uRamadhanAccess"))$("uRamadhanAccess").checked=String(u.role||"staff").toLowerCase()==="staff"&&u.ramadhanAccess===true;syncUserRamadhanCheckboxByRole();if($("uPpobAccess"))$("uPpobAccess").checked=u.ppobAccess===true;if($("uZidstoreAccess"))$("uZidstoreAccess").checked=u.zidstoreAccess===true;if($("uInstantOrderAccess"))$("uInstantOrderAccess").checked=u.instantOrderAccess===true;if($("uDeviceLockContainer")){if(String(u.role||"staff").toLowerCase()==="admin"){$("uDeviceLockContainer").innerHTML=""}else{const exempt=userDeviceExempt(u);const locked=userDeviceLocked(u);const statusColor=exempt?"var(--primary)":(locked?"var(--success)":"var(--warning)");const statusIcon=exempt?"fa-person-walking-arrow-right":(locked?"fa-lock":"fa-unlock");$("uDeviceLockContainer").innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border:1px solid var(--border);border-radius:12px;background:rgba(245,158,11,.10);margin-top:12px"><div style="min-width:0;flex:1"><div style="font-size:12px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Kunci Perangkat</div><div style="font-size:10px;color:${statusColor};margin-top:3px"><i class="fas ${statusIcon}"></i> ${esc(userDeviceStatusText(u))}</div></div><button type="button" onclick="resetUserDevice('${esc(username)}')" class="btn ${locked?'red':''}" style="padding:8px 10px;font-size:10.5px;border-radius:11px;white-space:nowrap" ${locked?"":"disabled"}><i class="fas ${exempt?'fa-check':'fa-rotate-left'}"></i> ${exempt?'Bebas':'Reset'}</button></div>`}}modal("userModal")};window.saveUser=async()=>{const username=cleanUser($("uUsername").value),name=String($("uName").value||username).trim(),pin=String($("uPin").value||"").trim(),role=$("uRole").value,active=$("uActive").value==="true",dummyMode=$("uDummy")?.checked===true,qrisAccess=$("uQrisAccess")?.checked===true,fastCashierAccess=$("uFastCashierAccess")?.checked===true,ramadhanAccess=(String(role||"staff").toLowerCase()==="staff"&&$("uRamadhanAccess")?.checked===true),ppobAccess=$("uPpobAccess")?.checked===true,zidstoreAccess=$("uZidstoreAccess")?.checked===true,instantOrderAccess=$("uInstantOrderAccess")?.checked===true;if(!username||!pin)return toast("Username & PIN wajib",true);setBusy(true);try{const existing=userBy(username)||{};const userPayload={username,name,pin,role,active,qrisAccess,fastCashierAccess,ramadhanAccess,ppobAccess,zidstoreAccess,instantOrderAccess,isDummy:dummyMode,trialMode:dummyMode,accountType:dummyMode?"dummy":"normal",excludeFromReports:dummyMode,trialTargetAmount:dummyMode?Number(existing.trialTargetAmount||10000):0,trialBonusAmount:dummyMode?Number(existing.trialBonusAmount||1000):0,updatedAt:serverTimestamp(),updatedAtMs:Date.now(),updatedBy:state.user.username};await setDoc(doc(db,"users",username),userPayload,{merge:true});localUpsert("users",{id:username,...existing,...userPayload});closeModal("userModal");finishLocalWrite();toast(dummyMode?"User dummy tersimpan":"User tersimpan")}catch(e){toast(e.message||"Gagal simpan user",true)}finally{setBusy(false)}};window.openRamadhanAccessModal=()=>{modal("ramadhanAccessModal");refreshAdminRamadhanPending();};function renderRamadhanAccessList(){const listEl=$("ramadhanAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"staff").toLowerCase()==="staff");if(!list.length){listEl.innerHTML=`<div class="empty">Belum ada user dengan Mode Staff</div>`;return;}listEl.innerHTML=list.map(u=>{const has=u.ramadhanAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?`<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">🌙 RAMADHAN ON</span>`:`<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>`}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="background:${has?'':'#18181b'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleRamadhanAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-moon'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.toggleRamadhanAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);if(String(u.role||"staff").toLowerCase()!=="staff")return toast("Mode Ramadhan khusus untuk user dengan Mode Staff",true);const willEnable=!(u.ramadhanAccess===true);setBusy(true);try{const patch={ramadhanAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Mode Ramadhan ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderRamadhanAccessList();render()}catch(e){console.error(e);toast("Gagal ubah Mode Ramadhan: "+(e.message||e),true)}finally{setBusy(false)}};window.refreshAdminRamadhanPending=async()=>{const box=$("ramadhanPendingList");if(!box)return;box.innerHTML=`<div style="color:var(--muted);font-size:12px;">Memeriksa QR pending...</div>`;try{const token=getAdminSessionToken();if(!token){box.innerHTML=`<div class="meta">Sesi login admin perlu refresh.</div>`;return;}const res=await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-deposit-status`,{headers:{Authorization:`Bearer ${token}`}});const data=await res.json().catch(()=>null);if(!res.ok||!data?.ok){box.innerHTML=`<div class="meta" style="color:var(--danger)">${esc(data?.error||"Gagal memuat status QR Ramadhan")}</div>`;return;}const pending=Array.isArray(data.pendingDeposits)?data.pendingDeposits:[];if(!pending.length){box.innerHTML=`<div style="padding:10px 12px;border-radius:12px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);font-size:12px;color:#18181b;font-weight:700;">Tidak ada QR setoran yang menunggu scan DeX.</div>`;return;}box.innerHTML=pending.map(p=>{const jam=p.createdAtMs?new Date(Number(p.createdAtMs)).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'}):'-';return`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);"><div style="min-width:0;flex:1;"><div style="font-size:12.5px;font-weight:800;color:var(--text-main);">${esc(p.staffName||p.username)} &bull; ${rp(p.grandTotal||0)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">${Number(p.itemCount||0)} trx (Tunai ${rp(p.cashTotal||0)}${Number(p.edcTotal||0)>0?` + EDC ${rp(p.edcTotal)}`:''}) &bull; ${esc(jam)}</div></div><button type="button" class="btn red" style="padding:6px 10px;font-size:11px;border-radius:9px;white-space:nowrap;" onclick="cancelAdminRamadhanDeposit('${esc(p.depositId)}')">Batalkan QR</button></div>`;}).join("");}catch(e){box.innerHTML=`<div class="meta" style="color:var(--danger)">Error: ${esc(e?.message||e)}</div>`;}};window.cancelAdminRamadhanDeposit=async depositId=>{if(!confirm("Batalkan QR setoran pending ini? Staff harus klik Buat QR Setoran lagi di HP-nya."))return;const token=getAdminSessionToken();if(!token)return toast("Login ulang admin dulu",true);setBusy(true);try{const res=await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/ramadhan-deposit-cancel`,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({depositId})});const data=await res.json().catch(()=>null);if(!res.ok||!data?.ok)throw new Error(data?.error||"Gagal batal QR");toast("QR setoran dibatalkan");refreshAdminRamadhanPending();}catch(e){toast(e.message||"Gagal batal QR",true);}finally{setBusy(false);}};window.openFastCashierAccessModal=()=>{renderFastCashierAccessList();modal("fastCashierAccessModal")};function renderFastCashierAccessList(){const listEl=$("fastCashierAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"").toLowerCase()!=="admin");if(!list.length){listEl.innerHTML=`<div class="empty">Belum ada user staff</div>`;return;}listEl.innerHTML=list.map(u=>{const has=u.fastCashierAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?`<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">⚡ CEPAT ON</span>`:`<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>`}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="background:${has?'':'#18181b'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleFastCashierAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-bolt'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.toggleFastCashierAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);const willEnable=!(u.fastCashierAccess===true);setBusy(true);try{const patch={fastCashierAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Akses Kasir Cepat ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderFastCashierAccessList();render()}catch(e){console.error(e);toast("Gagal ubah akses Kasir Cepat: "+(e.message||e),true)}finally{setBusy(false)}};window.openQrisAccessModal=()=>{renderQrisAccessList();modal("qrisAccessModal")};function renderQrisAccessList(){const listEl=$("qrisAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"").toLowerCase()!=="admin");if(!list.length){listEl.innerHTML=`<div class="empty">Belum ada user staff</div>`;return;}listEl.innerHTML=list.map(u=>{const has=u.qrisAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?`<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">QRIS ON</span>`:`<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>`}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="toggleQrisAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-check'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.toggleQrisAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);const willEnable=!(u.qrisAccess===true);setBusy(true);try{const patch={qrisAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Akses QRIS ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderQrisAccessList();render()}catch(e){console.error(e);toast("Gagal ubah akses QRIS: "+(e.message||e),true)}finally{setBusy(false)}};window.openPpobAccessModal=()=>{renderPpobAccessList();modal("ppobAccessModal")};function renderPpobAccessList(){const listEl=$("ppobAccessList");if(!listEl)return;const list=state.users.filter(u=>String(u.role||"").toLowerCase()!=="admin");if(!list.length){listEl.innerHTML='<div class="empty">Belum ada user staff</div>';return;}listEl.innerHTML=list.map(u=>{const has=u.ppobAccess===true;return`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg,#f4f4f5);border:1.5px solid var(--line,#d4d4d8);border-radius:14px;padding:12px 14px;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--text-main,#18181b);display:flex;align-items:center;gap:6px;">${esc(u.name||u.username)} ${has?'<span class="chip" style="background:#18181b;color:#fff;font-size:9.5px;padding:2px 6px;">⚡ PPOB ON</span>':'<span class="chip bad" style="font-size:9.5px;padding:2px 6px;">OFF</span>'}</div><div style="font-size:11px;color:var(--muted,#52525b);margin-top:2px;">@${esc(u.username)} &bull; ${esc(u.role||"staff")}</div></div><button type="button" class="btn ${has?'red':'primary'}" style="background:${has?'':'#18181b'};padding:7px 12px;font-size:11.5px;font-weight:800;border-radius:10px;white-space:nowrap;display:flex;align-items:center;gap:6px;" onclick="togglePpobAccess('${esc(u.username)}')"><i class="fas ${has?'fa-ban':'fa-bolt'}"></i> ${has?'Cabut Akses':'Beri Akses'}</button></div>`}).join("")}window.togglePpobAccess=async username=>{const u=userBy(username);if(!u)return toast("User tidak ditemukan",true);const willEnable=!(u.ppobAccess===true);setBusy(true);try{const patch={ppobAccess:willEnable,updatedAt:serverTimestamp(),updatedAtMs:Date.now()};await setDoc(doc(db,"users",username),patch,{merge:true});localMerge("users",username,patch);finishLocalWrite();toast(`✓ Akses PPOB ${u.name||username} ${willEnable?'diaktifkan':'dinonaktifkan'}`);renderPpobAccessList();render()}catch(e){console.error(e);toast("Gagal ubah akses PPOB: "+(e.message||e),true)}finally{setBusy(false)}};
 
   // ===== ADMIN PPOB PRICE & IP MANAGEMENT =====
   let adminPpobPriceState = {
@@ -5029,6 +5785,7 @@ const KS_ARC_SVG_PATHS = {
   'fa-bell': '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   'fa-bars': '<line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>',
   'fa-rotate': '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+  'fa-motorcycle': '<circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h2.5l2 5"/><path d="M9 17.5h5l3-6H8.5l-2 6"/><path d="M10 11.5V9h3"/>',
   'fa-pen-to-square': '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/>'
 };
 function ksArcIcon(icon, size = 23){
@@ -5191,7 +5948,7 @@ renderHome=function(){
   const unlockTotal=unlockRequestRows().length;
   const menus=[
     ['Buka Fitur',unlockPending?`${unlockPending} menunggu`:(unlockTotal?`${unlockTotal} riwayat`:'Riwayat'),'fa-unlock-keyhole',"go('unlockRequests')"],
-    // ['Pesanan',onlineUnread?`Online - ${onlineUnread} baru`:'Online','fa-bell',"go('onlineOrders')"],
+    ['Order',instantOrderActiveCount()?`${instantOrderActiveCount()} aktif`:'Instan','fa-motorcycle',"go('instantOrder')"],
     ['Riwayat','Transaksi','fa-receipt',"go('trx')"],
     ['Bonus','Rekap','fa-gift',"go('bonus')"],
     ['Ops','Closing','fa-list-check',"go('ops')"],
@@ -5214,7 +5971,7 @@ render=function(){
   if(!state.user)return showLogin();
   $("tabs").classList.add("hide");
   $("fab").classList.add("hide");
-  const map={home:renderHome,trx:renderTrx,rekapTrx:renderTrxReportPage,backupData:renderBackupDataPage,bonus:renderBonus,gajian:renderPayroll,team:renderTeam,ops:renderOps,cashier:renderCashier,ppob:renderPpobPage,control:renderControlPage,transfer:renderTransferPage,unlockRequests:renderUnlockRequestsPage,products:renderProductsPage};
+  const map={home:renderHome,trx:renderTrx,rekapTrx:renderTrxReportPage,backupData:renderBackupDataPage,bonus:renderBonus,gajian:renderPayroll,team:renderTeam,ops:renderOps,cashier:renderCashier,ppob:renderPpobPage,instantOrder:renderInstantOrderPage,control:renderControlPage,transfer:renderTransferPage,unlockRequests:renderUnlockRequestsPage,products:renderProductsPage};
   $("view").innerHTML=map[state.page]?.()||renderHome();
   syncUserSelects();
   syncThemeUi();
@@ -5648,7 +6405,7 @@ render = function(){
   if(!state.user) return showLogin();
   $("tabs").classList.add("hide");
   $("fab").classList.add("hide");
-  const map={home:renderHome,trx:renderTrx,rekapTrx:renderTrxReportPage,backupData:renderBackupDataPage,bonus:renderBonus,gajian:renderPayroll,team:renderTeam,ops:renderOps,cashier:renderCashier,ppob:renderPpobPage,control:renderControlPage,transfer:renderTransferPage,unlockRequests:renderUnlockRequestsPage,onlineOrders:renderOnlineOrders,products:renderProductsPage};
+  const map={home:renderHome,trx:renderTrx,rekapTrx:renderTrxReportPage,backupData:renderBackupDataPage,bonus:renderBonus,gajian:renderPayroll,team:renderTeam,ops:renderOps,cashier:renderCashier,ppob:renderPpobPage,instantOrder:renderInstantOrderPage,control:renderControlPage,transfer:renderTransferPage,unlockRequests:renderUnlockRequestsPage,onlineOrders:renderOnlineOrders,products:renderProductsPage};
   $("view").innerHTML=map[state.page]?.()||renderHome();
   syncUserSelects();
   syncThemeUi();
