@@ -4296,6 +4296,19 @@ html:not([data-theme="dark"]) .ks-wave-field input.ks-wave-input:focus {
   box-sizing: border-box;
   width: 100%;
 }
+#app .toast, .toast { z-index: 10050 !important; }
+#app .loading, .loading { z-index: 10020 !important; }
+.io-go-dock-err {
+  margin-bottom: 7px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
 .io-go-dock-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
 .io-go-dock-meta { display: flex; flex-direction: column; gap: 0; min-width: 0; }
 .io-go-dock-meta span { font-size: 11.5px; font-weight: 800; color: #111827; line-height: 1.2; }

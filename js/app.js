@@ -1803,8 +1803,10 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
         </div>`
       : '';
     const posBadge = o.posTxId
-      ? `<span class="io-pill ok"><i class="fas fa-receipt"></i> Omzet ${esc(o.posTxMethod === 'qris_transfer' ? 'QRIS' : 'Cash')}</span>`
-      : '';
+      ? `<span class="io-pill ok"><i class="fas fa-receipt"></i> Omzet: ${esc(o.posTxUserName || o.posTxUser || o.dispatchedByName || '-')}</span>`
+      : (!isCancel && st !== 'draft' && itemVal > 0
+        ? `<span class="io-pill info"><i class="fas fa-clock"></i> Sampai → otomatis omzet ${esc(o.dispatchedByName || o.createdByName || '-')}</span>`
+        : '');
 
     return `<div class="io-card">
       <div class="io-card-head">
@@ -2093,6 +2095,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       </div>
 
       <div class="io-go-dock">
+        <div id="ioDockErr" class="io-go-dock-err" style="display:none;"></div>
         <div class="io-go-dock-sum">
           <div class="io-go-dock-meta">
             <span>Total tagihan WA</span>
@@ -2244,23 +2247,30 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
   window.submitInstantOrder = async function(mode = 'dispatch') {
     syncInstantDraftFromForm();
     const d = instantOrderDraft;
-    if (!d.customerName) return toast('Nama customer wajib diisi', true);
-    if (!d.customerPhone) return toast('No. WA customer wajib diisi', true);
-    if (!d.customerAddress) return toast('Alamat lengkap tujuan wajib diisi', true);
-    if (!d.destinationInput && !d.destinationLat) return toast('Titik lokasi / shareloc Maps wajib diisi', true);
+    const errEl = document.getElementById('ioDockErr');
+    const showErr = (msg) => {
+      if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
+      toast(msg, true);
+    };
+    if (errEl) { errEl.textContent = ''; errEl.style.display = 'none'; }
+    if (!d.customerName) return showErr('Nama penerima wajib diisi.');
+    if (!d.customerPhone) return showErr('No. WhatsApp penerima wajib diisi.');
+    if (!d.customerAddress) return showErr('Alamat lengkap tujuan wajib diisi.');
+    if (!d.destinationInput && !d.destinationLat) return showErr('Titik lokasi / shareloc Maps wajib diisi.');
 
     if (mode === 'dispatch') {
       if (!d.selectedRate?.company || !d.selectedRate?.type) {
-        return toast('Klik "Cek Ongkir Biteship" dan pilih layanan kurir dulu', true);
+        return showErr('Tekan "Cek ongkir" dan pilih layanan kurir dulu.');
       }
       const fee = Number(d.selectedRate.price || 0);
+      const isTest = state.instantOrderMode === 'test';
       const ok = confirm(
         `Panggil kurir sekarang?\n\n` +
         `Customer: ${d.customerName} (${d.customerPhone})\n` +
         `Kurir: ${formatInstantCourierLabel(d.selectedRate.company, d.selectedRate.courierServiceName || d.selectedRate.type, d.selectedRate.courierName)}\n` +
         `Ongkir: ${rp(fee)}\n` +
         `Barang: ${rp(d.itemValue)}\n\n` +
-        `Saldo Biteship akan terpotong sebesar ongkir.`
+        (isTest ? '[MODE TEST] Tidak memanggil driver asli & tidak potong saldo asli.' : 'Saldo Biteship akan terpotong sebesar ongkir.')
       );
       if (!ok) return;
     }
@@ -2294,7 +2304,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       await loadInstantOrders(false);
       toast(mode === 'dispatch' ? `Kurir dipanggil untuk ${res.order?.id || 'order'}` : `Draft ${res.order?.id || ''} disimpan`);
     } catch (e) {
-      toast(e.message || 'Gagal memproses order instan', true);
+      showErr(e.message || 'Gagal memproses order instan');
     } finally {
       setBusy(false);
     }
@@ -2305,7 +2315,9 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     try {
       const res = await instantOrderApi('/instant-order-sync', { method: 'POST', body: { orderId } });
       await loadInstantOrders(false);
-      toast(`Status diperbarui: ${instantOrderStatusMeta(res.order?.courierStatus).label}`);
+      toast(res.autoRecorded
+        ? `Sampai! Omzet otomatis masuk ke ${res.order?.posTxUserName || res.order?.posTxUser || 'user'}`
+        : `Status diperbarui: ${instantOrderStatusMeta(res.order?.courierStatus).label}`);
     } catch (e) {
       toast(e.message || 'Gagal sinkronisasi status', true);
     } finally {
@@ -2372,8 +2384,8 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       </div>
       <div>
         <label class="io-label">Catat Atas Nama User</label>
-        <select id="ioPosUser" class="input">${optionUsers(state.user?.username)}</select>
-        <div class="io-subline">Default Admin agar bonus staff tidak ikut terhitung kecuali staff memang melayani order ini.</div>
+        <select id="ioPosUser" class="input">${optionUsers(o.dispatchedBy || o.createdBy || state.user?.username)}</select>
+        <div class="io-subline">Default user yang memanggil kurir agar omzet &amp; bonus sesuai pelaksana transaksi.</div>
       </div>
       <div class="grid2" style="gap:8px;margin-top:6px;">
         <button type="button" class="btn green" onclick="recordInstantOrderToPos('${esc(o.id)}','cash')"><i class="fas fa-money-bill-wave"></i> Catat Cash</button>
@@ -2424,6 +2436,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
         bonusLogicVersion: 3,
         source: 'instant_order',
         instantOrderId: o.id,
+        shippingFee: Math.max(0, Math.round(Number(o.shippingFee || 0))),
         deleted: false,
         updatedAt: serverTimestamp(),
         updatedAtMs: createdAtMs,
@@ -2526,8 +2539,12 @@ function renderTxList(list,withActions=true){if(!list.length)return`<div class="
   const ppobModal=ppobList.reduce((s,t)=>s+Number(t.price_modal||0),0);
   const ppobProfit=ppobList.reduce((s,t)=>s+Number(t.profit||Math.max(0,(t.amount||t.price_sell||0)-(t.price_modal||0))),0);
   const ppobCard=ppobList.length?`<div class="card pad mb" style="background:#f4f4f5;border:1.5px solid #d4d4d8;border-radius:16px;"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:30px;height:30px;border-radius:8px;background:#18181b;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-bolt"></i></div><div><div style="font-weight:800;font-size:13px;color:#18181b;">PRODUK DIGITAL (PPOB) HARI INI</div><div class="meta" style="font-size:11px;">${ppobList.length} transaksi • Non-bonus staf</div></div></div><span class="chip ok" style="font-size:10px;">Laba Bersih</span></div><div class="grid3" style="gap:8px;text-align:center;"><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;"><div class="tiny" style="color:var(--muted);">Omzet PPOB</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">${rp(ppobOmset)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;"><div class="tiny" style="color:var(--muted);">Modal Digiflazz</div><div class="amt num" style="font-size:13.5px;color:#18181b;">${rp(ppobModal)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #f4f4f5;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#18181b;font-weight:900;">${rp(ppobProfit)}</div></div></div></div>`:"";
+  const instList=list.filter(t=>t.source==='instant_order'||Boolean(t.instantOrderId));
+  const instOmset=instList.reduce((s,t)=>s+Number(t.amount||0),0);
+  const instOngkir=instList.reduce((s,t)=>s+Number(t.shippingFee||0),0);
+  const instCard=instList.length?`<div class="card pad mb" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:16px;cursor:pointer;" onclick="go('instantOrder')"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:30px;height:30px;border-radius:8px;background:#00880d;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-motorcycle"></i></div><div><div style="font-weight:800;font-size:13px;color:#14532d;">ORDER INSTAN (GRAB / GOSEND)</div><div class="meta" style="font-size:11px;color:#166534;">${instList.length} transaksi sampai · masuk omzet user</div></div></div><span class="chip ok" style="font-size:10px;background:#dcfce7;color:#166534;">Buka &rarr;</span></div><div class="grid3" style="gap:8px;text-align:center;"><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #bbf7d0;"><div class="tiny" style="color:#166534;">Order</div><div class="amt num" style="font-size:13.5px;color:#14532d;">${instList.length}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #bbf7d0;"><div class="tiny" style="color:#166534;">Omzet Barang</div><div class="amt num" style="font-size:13.5px;color:#14532d;font-weight:900;">${rp(instOmset)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #bbf7d0;"><div class="tiny" style="color:#166534;">Ongkir</div><div class="amt num" style="font-size:13.5px;color:#166534;">${rp(instOngkir)}</div></div></div></div>`:"";
   const printAll=list.length?`<div class="card pad mb trx-print-card"><button class="btn primary full" onclick="printTodayTransactions()"><i class="fas fa-print"></i> Cetak Semua Transaksi Hari Ini</button><div class="meta" style="margin-top:6px">Cetak ${list.length} transaksi hari ini dalam 1 struk.</div></div>`:"";
-  return`<div class="wrap">${header("Transaksi","Riwayat hari ini - cetak simpan batal")}<div class="card pad mb"><div class="grid2"><div><div class="tiny">Total Hari Ini</div><div class="amt num">${rp(total)}</div></div><div><div class="tiny">Jumlah Data</div><div class="amt num">${list.length}</div></div></div></div>${ppobCard}${printAll}${renderTxList(list,true)}</div>`
+  return`<div class="wrap">${header("Transaksi","Riwayat hari ini - cetak simpan batal")}<div class="card pad mb"><div class="grid2"><div><div class="tiny">Total Hari Ini</div><div class="amt num">${rp(total)}</div></div><div><div class="tiny">Jumlah Data</div><div class="amt num">${list.length}</div></div></div></div>${instCard}${ppobCard}${printAll}${renderTxList(list,true)}</div>`
 };
   window.openTransactionModal=()=>{$("trxTitle").textContent="Tambah Transaksi";$("trxId").value="";$("trxNote").value="";$("trxAmount").value="";$("trxUser").innerHTML=optionUsers(state.user?.username);modal("trxModal")};window.editTransaction=id=>{const t=state.tx.find(x=>x.id===id);if(!t)return toast("Transaksi tidak ditemukan",true);$("trxTitle").textContent="Edit Transaksi";$("trxId").value=t.id;$("trxUser").innerHTML=optionUsers(t.user);$("trxNote").value=t.note||"";$("trxAmount").value=rupiah(t.amount);modal("trxModal")};function openAdminLitePaymentModal(draft){adminLitePaymentSubmitting=false;adminLitePendingTxDraft={...(draft||{})};const label=adminLitePendingTxDraft.id?"Update transaksi":"Transaksi baru";const note=esc(adminLitePendingTxDraft.note||"Transaksi").replace(/\n/g,"<br>");const body=`<div class="card pad mb" style="box-shadow:none"><div class="tiny">${esc(label)}</div><div class="title num" style="margin-top:6px;color:var(--primary)">${rp(adminLitePendingTxDraft.amount||0)}</div><div class="meta" style="margin-top:6px;color:var(--text-main);font-weight:700;white-space:normal">${note}</div><div class="meta" style="margin-top:8px">Pilih metode pembayaran. Data baru dikirim ke Firebase setelah memilih Cash atau QRIS / Transfer.</div></div><div class="grid2" style="gap:10px"><button type="button" data-admin-lite-payment="cash" class="btn green" onpointerdown="confirmAdminLitePayment('cash',this,event)" ontouchstart="confirmAdminLitePayment('cash',this,event)" onclick="confirmAdminLitePayment('cash',this,event)" style="min-height:56px;background:var(--success);color:#fff"><i class="fas fa-money-bill-wave"></i> Cash</button><button type="button" data-admin-lite-payment="qris_transfer" class="btn primary" onpointerdown="confirmAdminLitePayment('qris_transfer',this,event)" ontouchstart="confirmAdminLitePayment('qris_transfer',this,event)" onclick="confirmAdminLitePayment('qris_transfer',this,event)" style="min-height:56px"><i class="fas fa-qrcode"></i> QRIS / Transfer</button></div><button class="btn red full" onclick="closeDynamicSheet('adminLitePaymentModal')" style="margin-top:10px"><i class="fas fa-xmark"></i> Batal</button>`;openDynamicSheet("adminLitePaymentModal","Pilih Pembayaran","Cash atau QRIS / Transfer",body)}window.confirmAdminLitePayment=async(method,btn,event)=>{try{event?.preventDefault?.();event?.stopPropagation?.()}catch(e){}if(adminLitePaymentSubmitting)return;adminLitePaymentSubmitting=true;const buttons=[...document.querySelectorAll('[data-admin-lite-payment]')];buttons.forEach(b=>{b.disabled=true;b.style.opacity='.72'});if(btn){btn.dataset.originalText=btn.dataset.originalText||btn.innerHTML;btn.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> Menyimpan...'}try{const draft=adminLitePendingTxDraft?{...adminLitePendingTxDraft}:null;if(!draft)return toast("Data transaksi tidak ditemukan",true);await saveTransaction(Boolean(draft.printAfterSave),method)}finally{adminLitePaymentSubmitting=false;buttons.forEach(b=>{b.disabled=false;b.style.opacity='';if(b.dataset.originalText)b.innerHTML=b.dataset.originalText})}};window.saveTransaction=async(printAfterSave=false,paymentMethod="")=>{const id=$("trxId").value,username=cleanUser($("trxUser").value),u=userBy(username),amount=parseMoney($("trxAmount").value),note=String($("trxNote").value||"Transaksi").trim();if(!username||!u)return toast("Pilih user",true);if(amount<=0)return toast("Nominal wajib lebih dari 0",true);if(!paymentMethod){adminLitePendingTxDraft={id,username,amount,note,printAfterSave:Boolean(printAfterSave)};return openAdminLitePaymentModal(adminLitePendingTxDraft)}const payment=normalizeAdminLitePaymentMethod(paymentMethod);if(!payment)return toast("Pilih Cash atau QRIS / Transfer",true);const paymentText=adminLitePaymentLabel(payment);setBusy(true);try{const old=id?state.tx.find(t=>t.id===id):null,createdAtMs=id?Number(old?.createdAtMs||Date.now()):Date.now(),payload={...trialFlagsForUser(u),user:username,name:u.name||username,note,amount,paymentMethod:payment,paymentLabel:paymentText,paymentStatus:"success",paymentCashOutType:payment==="qris_transfer"?"qris":"",isNonCashPayment:payment==="qris_transfer",paymentConfirmed:true,paymentConfirmedAtMs:Date.now(),dateKey:dateKey(),monthKey:monthKey(),userRole:u.role||"staff",role:u.role||"staff",bonusGroup:isDaily(u)?"harian":"staff",bonusRate:getUserRate(u),bonusPercent:Number((getUserRate(u)*100).toFixed(3)),transactionBonusRate:getUserRate(u),transactionBonusPercent:Number((getUserRate(u)*100).toFixed(3)),bonusLogicVersion:3,source:old?.source||"admin_lite_manual",deleted:false,updatedAt:serverTimestamp(),updatedAtMs:Date.now(),updatedBy:state.user.username,updatedByName:state.user.name};let savedId=id;if(id){await setDoc(doc(db,"transactions",id),payload,{merge:true, localDoc: old})}else{const ref=await addDoc(collection(db,"transactions"),{...payload,createdAt:serverTimestamp(),createdAtMs,createdBy:state.user.username});savedId=ref.id}const savedTx={id:savedId,...(old||{}),...payload,createdAtMs};localUpsert("tx",savedTx);closeDynamicSheet("adminLitePaymentModal");closeModal("trxModal");adminLitePendingTxDraft=null;finishLocalWrite();if(printAfterSave){toast("Transaksi tersimpan, mencetak struk");setTimeout(()=>directPrintReceiptText(receiptTextForTx(savedTx),"Struk Transaksi Baru"),120)}else toast(`Transaksi tersimpan - ${paymentText}`)}catch(e){toast(e.message||"Gagal simpan transaksi",true)}finally{setBusy(false)}};window.deleteTransaction=async id=>{const t=state.tx.find(x=>String(x.id)===String(id));if(!t)return toast("Transaksi tidak ditemukan",true);const pin=await askPin(`Hapus transaksi ini?\n${t.name||userName(t.user)||"-"} - ${rp(t.amount)}\n${String(t.note||"Transaksi").trim()}\n\nMasukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) return;if(!confirm("Yakin hapus transaksi ini? Data dibuat soft-delete."))return;setBusy(true);try{const patch={deleted:true,deletedAt:serverTimestamp(),deletedAtMs:Date.now(),deletedBy:state.user.username,deletedByName:state.user.name};await setDoc(doc(db,"transactions",id),patch,{merge:true, localDoc: t});localMerge("tx",id,patch);finishLocalWrite();toast("Transaksi dihapus")}catch(e){toast(e.message||"Gagal hapus",true)}finally{setBusy(false)}};
   function isPayrollStaff(u){const role=String(u?.role||"").toLowerCase();return isActive(u)&&role!=="admin"&&!isDaily(u)}
