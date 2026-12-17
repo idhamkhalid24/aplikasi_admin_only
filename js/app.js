@@ -564,7 +564,23 @@ function normalizeWaNotifySettings(data) {
   function cleanupModalHistoryIfNeeded(){if(visibleModals().length)return;try{if(history.state&&history.state.rockyModalId){modalHistoryCleanup=true;requestModalHistoryBack()}}catch(e){}}
   function openModal(id,{callback}={}){const el=$(id);if(!el)return;el.classList.add("show");if(callback)modalCloseCallbacks.set(id,callback);pushModalHistory(id)}
   function closeModalWithBack(id,{runCallback=true}={}){rawCloseModal(id,{runCallback});try{if(history.state&&history.state.rockyModalId===id)requestModalHistoryBack();else cleanupModalHistoryIfNeeded()}catch(e){}}
-  function closeTopModalFromBack(){const el=topVisibleModal();if(!el)return false;rawCloseModal(el.id,{runCallback:true});return true}
+  function closeTopModalFromBack(){
+    if(document.getElementById("ioMapOverlay")){closeInstantMapPicker();return true}
+    if(document.getElementById("ioDestSheetOverlay")){closeInstantDestSheet();return true}
+    if(document.getElementById("ioFormOverlay")){closeInstantOrderForm();return true}
+    const el=topVisibleModal();if(!el)return false;rawCloseModal(el.id,{runCallback:true});return true
+  }
+  window.handleNativeAdminBack=function(){
+    if(closeTopModalFromBack()){
+      try{if(history.state&&history.state.rockyModalId)requestModalHistoryBack()}catch(e){}
+      return "handled";
+    }
+    if(state&&state.page&&state.page!=="home"){
+      setAppPage("home",{push:false,replace:true});
+      return "handled";
+    }
+    return "exit";
+  };
   const modal=id=>openModal(id);window.closeModal=id=>closeModalWithBack(id);
   function parseMoney(v){return Number(String(v||"").replace(/[^0-9-]/g,""))||0}
   function getDefaultBonusSettings(){return{transactionBonusRate:DEFAULT_TRANSACTION_BONUS_RATE,transactionBonusPercent:Number((DEFAULT_TRANSACTION_BONUS_RATE*100).toFixed(3)),closingBonusPerMinute:DEFAULT_CLOSING_BONUS_PER_MINUTE,closingDeadlineTime:DEFAULT_CLOSING_DEADLINE_TIME,closingDeadlineHour:DEFAULT_CLOSING_DEADLINE_HOUR,closingDeadlineMinute:DEFAULT_CLOSING_DEADLINE_MINUTE,closingDeadlineMinutes:(DEFAULT_CLOSING_DEADLINE_HOUR*60)+DEFAULT_CLOSING_DEADLINE_MINUTE}}
@@ -1383,6 +1399,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       </div>
     </div>`;
     document.body.appendChild(wrap);
+    pushModalHistory('ioDestSheetOverlay');
     setTimeout(() => {
       const inp = document.getElementById('ioFsDestInput');
       if (inp) { inp.focus(); try { const len = inp.value.length; inp.setSelectionRange(len, len); } catch (_) {} }
@@ -1573,6 +1590,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       </div>
     </div>`;
     document.body.appendChild(wrap);
+    pushModalHistory('ioMapOverlay');
 
     try {
       const L = await loadLeafletLazy();
@@ -2090,6 +2108,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       </div>
     </div>`;
     document.body.appendChild(wrap);
+    pushModalHistory('ioFormOverlay');
   };
 
   window.checkInstantLocationOnly = async function(tryClipboard = false) {
