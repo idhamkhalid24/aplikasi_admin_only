@@ -1204,9 +1204,497 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     }
   }
 
+  function formatInstantCourierLabel(company, serviceName, courierName) {
+    const comp = String(company || '').toLowerCase().trim();
+    const svc = String(serviceName || '').trim();
+    const brandMap = {
+      grab: 'Grab',
+      gojek: 'GoSend',
+      gosend: 'GoSend',
+      lalamove: 'Lalamove',
+      paxel: 'Paxel',
+      borzo: 'Borzo',
+      sicepat: 'SiCepat',
+      jne: 'JNE',
+      jnt: 'J&T',
+    };
+    const brand = brandMap[comp] || String(courierName || comp || '').trim();
+    if (!svc) return brand || 'Kurir Instan';
+    if (!brand) return svc;
+    const svcLow = svc.toLowerCase();
+    const brandLow = brand.toLowerCase();
+    if (svcLow.includes(brandLow) || (comp === 'gojek' && svcLow.includes('gojek'))) return svc;
+    return `${brand} ${svc}`;
+  }
+
+  let __leafletLoadPromise = null;
+  function loadLeafletLazy() {
+    if (window.L && typeof window.L.map === 'function') return Promise.resolve(window.L);
+    if (__leafletLoadPromise) return __leafletLoadPromise;
+    __leafletLoadPromise = new Promise((resolve, reject) => {
+      if (!document.getElementById('rockyLeafletCss')) {
+        const link = document.createElement('link');
+        link.id = 'rockyLeafletCss';
+        link.rel = 'stylesheet';
+        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        document.head.appendChild(link);
+      }
+      const existingScript = document.getElementById('rockyLeafletJs');
+      if (existingScript) {
+        existingScript.addEventListener('load', () => resolve(window.L));
+        existingScript.addEventListener('error', () => { __leafletLoadPromise = null; reject(new Error('Gagal memuat peta')); });
+        return;
+      }
+      const script = document.createElement('script');
+      script.id = 'rockyLeafletJs';
+      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      script.async = true;
+      script.onload = () => {
+        if (window.L) resolve(window.L);
+        else { __leafletLoadPromise = null; reject(new Error('Peta tidak siap')); }
+      };
+      script.onerror = () => { __leafletLoadPromise = null; reject(new Error('Gagal memuat library peta (cek internet)')); };
+      document.head.appendChild(script);
+    });
+    return __leafletLoadPromise;
+  }
+
+  let ioMapState = { map: null, target: 'order', lat: -6.786168, lng: 106.780918, address: '', timer: null, seq: 0 };
+
+  window.closeInstantMapPicker = function() {
+    if (ioMapState.timer) { clearTimeout(ioMapState.timer); ioMapState.timer = null; }
+    if (ioMapState.map) { try { ioMapState.map.remove(); } catch (_) {} ioMapState.map = null; }
+    document.getElementById('ioMapOverlay')?.remove();
+  };
+
+  async function reverseGeocodeIoMap(lat, lng) {
+    const seq = ++ioMapState.seq;
+    const addrEl = document.getElementById('ioMapAddr');
+    const coordEl = document.getElementById('ioMapCoord');
+    if (coordEl) coordEl.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    if (addrEl) addrEl.textContent = 'Mencari nama alamat...';
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
+      const res = await fetch(url);
+      if (seq !== ioMapState.seq) return;
+      const data = await res.json().catch(() => null);
+      const disp = String(data?.display_name || '').trim();
+      ioMapState.address = disp;
+      if (addrEl) addrEl.textContent = disp || 'Titik dipilih (tambahkan patokan manual)';
+    } catch (_) {
+      if (seq !== ioMapState.seq) return;
+      ioMapState.address = '';
+      if (addrEl) addrEl.textContent = 'Koordinat siap dipakai (isi alamat/patokan manual)';
+    }
+  }
+
+  window.searchInstantMapPlace = async function() {
+    const q = String(document.getElementById('ioMapSearch')?.value || '').trim();
+    const box = document.getElementById('ioMapResults');
+    if (!box) return;
+    if (!q) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="io-map-res-empty">Mencari lokasi...</div>';
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&viewbox=106.55,-7.05,107.05,-6.55&limit=5&accept-language=id&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url);
+      const rows = await res.json().catch(() => []);
+      if (!Array.isArray(rows) || !rows.length) {
+        box.innerHTML = '<div class="io-map-res-empty">Lokasi tidak ditemukan — coba geser peta manual.</div>';
+        return;
+      }
+      box.innerHTML = rows.map((r) => {
+        const lat = Number(r.lat);
+        const lng = Number(r.lon);
+        const label = String(r.display_name || '').trim();
+        return `<button type="button" class="io-map-res-item" onclick="panInstantMapTo(${lat},${lng})">${esc(label)}</button>`;
+      }).join('');
+    } catch (_) {
+      box.innerHTML = '<div class="io-map-res-empty">Gagal mencari lokasi. Geser peta manual saja.</div>';
+    }
+  };
+
+  window.panInstantMapTo = function(lat, lng) {
+    const box = document.getElementById('ioMapResults');
+    if (box) box.innerHTML = '';
+    if (ioMapState.map && Number.isFinite(lat) && Number.isFinite(lng)) {
+      ioMapState.map.setView([lat, lng], 17);
+    }
+  };
+
+  let ioDestSuggestTimer = null;
+  let ioDestSuggestSeq = 0;
+
+  window.closeInstantDestSheet = function() {
+    if (ioDestSuggestTimer) { clearTimeout(ioDestSuggestTimer); ioDestSuggestTimer = null; }
+    document.getElementById('ioDestSheetOverlay')?.remove();
+  };
+
+  window.openInstantDestSheet = function() {
+    closeInstantDestSheet();
+    syncInstantDraftFromForm();
+    const s = state.instantOrderSettings || {};
+    const curVal = String(instantOrderDraft?.destinationInput || '').trim();
+    const wrap = document.createElement('div');
+    wrap.id = 'ioDestSheetOverlay';
+    wrap.className = 'io-fs-overlay';
+    wrap.innerHTML = `<div class="io-fs-sheet" role="dialog" aria-modal="true" aria-label="Pilih lokasi tujuan">
+      <div class="io-fs-head">
+        <button type="button" class="io-fs-close" onclick="closeInstantDestSheet()" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+        <div class="io-fs-title">Mau kirim ke mana?</div>
+      </div>
+      <div class="io-fs-card">
+        <div class="io-fs-row">
+          <span class="io-fs-dot origin" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+          </span>
+          <div class="io-fs-origin-txt">${esc(s.originName || 'Rocky Hijab')} · Pasar Cicurug</div>
+        </div>
+        <div class="io-fs-sep"><span class="io-fs-dots"></span><span class="io-fs-hair"></span></div>
+        <div class="io-fs-row">
+          <span class="io-fs-dot dest" aria-hidden="true"><span class="io-fs-dot-core"></span></span>
+          <input id="ioFsDestInput" class="io-fs-input" autocomplete="off" placeholder="Cari lokasi tujuan" oninput="onInstantDestInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();checkInstantLocationFromSheet();}" value="${esc(curVal)}">
+          <button type="button" id="ioFsClearBtn" class="io-fs-clear" style="display:${curVal ? 'inline-flex' : 'none'};" onclick="const i=document.getElementById('ioFsDestInput');if(i){i.value='';onInstantDestInput(i);i.focus();}" aria-label="Hapus">×</button>
+        </div>
+      </div>
+      <div class="io-fs-pills">
+        <button type="button" class="io-fs-pill" onclick="openInstantMapPicker('order')">
+          <span class="io-fs-pill-ico green"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11Z"/><circle cx="12" cy="11" r="2.5"/></svg></span>
+          Pilih lewat peta
+        </button>
+        <button type="button" id="ioFsCheckBtn" class="io-fs-pill" onclick="checkInstantLocationFromSheet()">
+          <span class="io-fs-pill-ico orange"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
+          Cek shareloc WA
+        </button>
+      </div>
+      <div id="ioFsStatus" class="io-fs-status" style="display:none;"></div>
+      <div id="ioFsBody" class="io-fs-body">
+        <div id="ioDestSuggest" class="io-fs-results" style="display:none;"></div>
+        <div id="ioFsEmpty" class="io-fs-empty">
+          <div class="io-fs-empty-ico" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="44" height="44" fill="none"><circle cx="24" cy="24" r="20" fill="#FEF3C7"/><path d="M24 13c-4.4 0-8 3.6-8 8 0 5.8 8 14 8 14s8-8.2 8-14c0-4.4-3.6-8-8-8Z" fill="#E85D04"/><circle cx="24" cy="21" r="3" fill="#FFFFFF"/></svg>
+          </div>
+          <div class="io-fs-empty-copy">
+            <b>Kirim instan makin gampang!</b>
+            <p>Ketik jalan atau desa tujuan, atau pilih titik langsung lewat peta.</p>
+          </div>
+        </div>
+      </div>
+    </div>`;
+    document.body.appendChild(wrap);
+    setTimeout(() => {
+      const inp = document.getElementById('ioFsDestInput');
+      if (inp) { inp.focus(); try { const len = inp.value.length; inp.setSelectionRange(len, len); } catch (_) {} }
+    }, 40);
+  };
+
+  window.checkInstantLocationFromSheet = async function() {
+    const inp = document.getElementById('ioFsDestInput');
+    const st = document.getElementById('ioFsStatus');
+    const btn = document.getElementById('ioFsCheckBtn');
+    const q = String(inp?.value || '').trim();
+    if (!q) {
+      if (st) { st.style.display = 'block'; st.className = 'io-fs-status bad'; st.textContent = 'Tempel link shareloc WA atau koordinat angka dulu.'; }
+      return toast('Tempel link Maps atau koordinat dulu', true);
+    }
+    if (instantOrderDraft) instantOrderDraft.destinationInput = q;
+    const elDest = document.getElementById('ioDestInput');
+    if (elDest) elDest.value = q;
+    if (st) { st.style.display = 'block'; st.className = 'io-fs-status'; st.textContent = 'Membaca titik koordinat dari link shareloc...'; }
+    if (btn) btn.disabled = true;
+    try {
+      const ok = await checkInstantLocationOnly();
+      if (ok) {
+        closeInstantDestSheet();
+      } else {
+        const msg = document.getElementById('ioCoordInfo')?.textContent || 'Link belum terbaca. Coba paste koordinat angka.';
+        if (st) { st.style.display = 'block'; st.className = 'io-fs-status bad'; st.textContent = msg; }
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  window.onInstantDestInput = function(el) {
+    const q = String(el?.value || '').trim();
+    const clr = document.getElementById('ioFsClearBtn');
+    if (clr) clr.style.display = q ? 'inline-flex' : 'none';
+    if (instantOrderDraft) {
+      instantOrderDraft.destinationInput = q;
+      instantOrderDraft.destinationLat = '';
+      instantOrderDraft.destinationLng = '';
+    }
+    const elMain = document.getElementById('ioDestInput');
+    if (elMain && elMain !== el) elMain.value = q;
+    const box = document.getElementById('ioDestSuggest');
+    const empty = document.getElementById('ioFsEmpty');
+    if (!box) return;
+    if (ioDestSuggestTimer) clearTimeout(ioDestSuggestTimer);
+    // Jangan autocomplete kalau user menempel link Maps atau angka koordinat
+    const isCoordOrUrl = /https?:\/\/|maps\.google|goo\.gl/i.test(q) || /^\s*-?\d{1,2}\.\d+\s*[,;\s]\s*\d{2,3}\.\d+\s*$/.test(q);
+    if (q.length < 3 || isCoordOrUrl) {
+      box.innerHTML = '';
+      box.style.display = 'none';
+      if (empty) empty.style.display = 'flex';
+      return;
+    }
+    ioDestSuggestTimer = setTimeout(async () => {
+      const seq = ++ioDestSuggestSeq;
+      if (empty) empty.style.display = 'none';
+      box.style.display = 'block';
+      box.innerHTML = '<div class="io-map-res-empty">Mencari lokasi...</div>';
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&viewbox=106.55,-7.05,107.05,-6.55&limit=5&accept-language=id&q=${encodeURIComponent(q)}`;
+        const res = await fetch(url);
+        if (seq !== ioDestSuggestSeq) return;
+        const rows = await res.json().catch(() => []);
+        if (!Array.isArray(rows) || !rows.length) {
+          box.innerHTML = '<div class="io-map-res-empty">Tidak ditemukan — coba tekan "Pilih lewat peta".</div>';
+          return;
+        }
+        window.__ioLastSuggestRows = rows;
+        box.innerHTML = rows.map((r, i) => {
+          const name = String(r.name || String(r.display_name || '').split(',')[0] || '').trim();
+          const full = String(r.display_name || '').trim();
+          return `<button type="button" class="io-suggest-item" onclick="pickInstantDestSuggest(${i})">
+            <span class="io-suggest-pin"><i class="fas fa-location-dot"></i></span>
+            <span class="io-suggest-text"><b>${esc(name)}</b><small>${esc(full)}</small></span>
+          </button>`;
+        }).join('');
+      } catch (_) {
+        if (seq !== ioDestSuggestSeq) return;
+        box.innerHTML = '<div class="io-map-res-empty">Gagal mencari — coba "Pilih lewat peta".</div>';
+      }
+    }, 350);
+  };
+
+  window.pickInstantDestSuggest = function(idx) {
+    const r = (window.__ioLastSuggestRows || [])[idx];
+    if (!r) return;
+    const lat = Number(Number(r.lat).toFixed(6));
+    const lng = Number(Number(r.lon).toFixed(6));
+    const full = String(r.display_name || '').trim();
+    const shortName = String(r.name || full.split(',')[0] || `${lat}, ${lng}`).trim();
+    if (instantOrderDraft) {
+      instantOrderDraft.destinationLat = lat;
+      instantOrderDraft.destinationLng = lng;
+      instantOrderDraft.destinationInput = shortName;
+    }
+    const elDest = document.getElementById('ioDestInput');
+    if (elDest) elDest.value = shortName;
+    const elCoord = document.getElementById('ioCoordInfo');
+    if (elCoord) elCoord.textContent = `✓ Koordinat tujuan: ${lat}, ${lng}`;
+    const elAddr = document.getElementById('ioCustAddress');
+    if (elAddr && full) {
+      if (!elAddr.value.trim() || elAddr.dataset.autoGeo === '1') {
+        elAddr.value = full;
+        elAddr.dataset.autoGeo = '1';
+      }
+    }
+    closeInstantDestSheet();
+  };
+
+  window.confirmInstantMapPick = function() {
+    const lat = Number(ioMapState.lat.toFixed(6));
+    const lng = Number(ioMapState.lng.toFixed(6));
+    const addr = String(ioMapState.address || '').trim();
+    if (ioMapState.target === 'settings') {
+      const elLat = document.getElementById('ioSetLat');
+      const elLng = document.getElementById('ioSetLng');
+      if (elLat) elLat.value = String(lat);
+      if (elLng) elLng.value = String(lng);
+      toast(`Titik toko dipilih: ${lat}, ${lng}`);
+    } else {
+      syncInstantDraftFromForm();
+      if (instantOrderDraft) {
+        instantOrderDraft.destinationLat = lat;
+        instantOrderDraft.destinationLng = lng;
+        instantOrderDraft.destinationInput = `${lat}, ${lng}`;
+      }
+      const elDest = document.getElementById('ioDestInput');
+      if (elDest) elDest.value = `${lat}, ${lng}`;
+      const elCoord = document.getElementById('ioCoordInfo');
+      if (elCoord) elCoord.textContent = `✓ Koordinat tujuan: ${lat}, ${lng}`;
+      const elAddr = document.getElementById('ioCustAddress');
+      if (elAddr && addr) {
+        const cur = elAddr.value.trim();
+        if (!cur || elAddr.dataset.autoGeo === '1') {
+          elAddr.value = addr;
+          elAddr.dataset.autoGeo = '1';
+        }
+      }
+      toast(`Titik tujuan dipilih: ${lat}, ${lng}`);
+      closeInstantDestSheet();
+    }
+    closeInstantMapPicker();
+  };
+
+  window.openInstantMapPicker = async function(target = 'order') {
+    closeInstantMapPicker();
+    const s = state.instantOrderSettings || {};
+    let startLat = Number(s.originLat ?? -6.786168);
+    let startLng = Number(s.originLng ?? 106.780918);
+    if (target === 'settings') {
+      const la = Number(document.getElementById('ioSetLat')?.value);
+      const ln = Number(document.getElementById('ioSetLng')?.value);
+      if (Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) > 0.01) { startLat = la; startLng = ln; }
+    } else {
+      syncInstantDraftFromForm();
+      const la = Number(instantOrderDraft?.destinationLat);
+      const ln = Number(instantOrderDraft?.destinationLng);
+      if (Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) > 0.01) { startLat = la; startLng = ln; }
+    }
+    ioMapState = { map: null, target, lat: startLat, lng: startLng, address: '', timer: null, seq: 0 };
+
+    const wrap = document.createElement('div');
+    wrap.id = 'ioMapOverlay';
+    wrap.className = 'io-map-overlay';
+    wrap.innerHTML = `<div class="io-map-sheet">
+      <div class="io-map-head">
+        <div><b>${target === 'settings' ? 'Pilih Titik Toko' : 'Pilih Titik Tujuan'}</b><div class="io-subline">Geser peta sampai pin tepat di lokasi</div></div>
+        <button type="button" class="btn icon" onclick="closeInstantMapPicker()"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="io-map-search-row">
+        <input id="ioMapSearch" class="input" placeholder="Cari jalan, desa, tempat (mis. Cidahu)..." onkeydown="if(event.key==='Enter'){event.preventDefault();searchInstantMapPlace();}">
+        <button type="button" class="btn primary" onclick="searchInstantMapPlace()">Cari</button>
+      </div>
+      <div id="ioMapResults" class="io-map-results"></div>
+      <div class="io-map-stage">
+        <div id="ioMapCanvas" class="io-map-canvas"><div class="io-map-loading">Memuat peta...</div></div>
+        <div class="io-map-center-pin" aria-hidden="true">
+          <svg viewBox="0 0 24 32" width="32" height="42"><path d="M12 0C5.4 0 0 5.4 0 12c0 8.5 12 20 12 20s12-11.5 12-20C24 5.4 18.6 0 12 0z" fill="#dc2626" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg>
+        </div>
+      </div>
+      <div class="io-map-foot">
+        <div id="ioMapCoord" class="io-map-coord num">${startLat.toFixed(6)}, ${startLng.toFixed(6)}</div>
+        <div id="ioMapAddr" class="io-map-addr">Geser peta untuk memuat alamat...</div>
+        <button type="button" class="btn primary full" onclick="confirmInstantMapPick()"><i class="fas fa-location-dot"></i> Gunakan Titik Ini</button>
+      </div>
+    </div>`;
+    document.body.appendChild(wrap);
+
+    try {
+      const L = await loadLeafletLazy();
+      const canvas = document.getElementById('ioMapCanvas');
+      if (!canvas) return;
+      canvas.innerHTML = '';
+      const map = L.map(canvas, { zoomControl: true, attributionControl: false }).setView([startLat, startLng], 16);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+      ioMapState.map = map;
+      setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 120);
+      map.on('moveend', () => {
+        const c = map.getCenter();
+        ioMapState.lat = c.lat;
+        ioMapState.lng = c.lng;
+        if (ioMapState.timer) clearTimeout(ioMapState.timer);
+        ioMapState.timer = setTimeout(() => reverseGeocodeIoMap(c.lat, c.lng), 500);
+      });
+      reverseGeocodeIoMap(startLat, startLng);
+    } catch (e) {
+      const canvas = document.getElementById('ioMapCanvas');
+      if (canvas) canvas.innerHTML = `<div class="io-map-loading">${esc(e.message || 'Gagal memuat peta')}</div>`;
+      toast(e.message || 'Gagal memuat peta', true);
+    }
+  };
+
+  function wrapThermalLine(text, width = 32) {
+    const out = [];
+    String(text || '').split(/\r?\n/).forEach((para) => {
+      const words = para.trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return;
+      let line = '';
+      for (const w of words) {
+        if (!line) {
+          line = w;
+        } else if (line.length + 1 + w.length <= width) {
+          line += ' ' + w;
+        } else {
+          out.push(line);
+          line = w;
+        }
+      }
+      if (line) out.push(line);
+    });
+    return out;
+  }
+
+  function buildInstantShippingLabelText(o) {
+    const s = state.instantOrderSettings || {};
+    const sepEq = '================================';
+    const sepDash = '--------------------------------';
+    const courierLabel = (o.courierCompany || o.courierServiceName)
+      ? formatInstantCourierLabel(o.courierCompany, o.courierServiceName, o.courierName)
+      : 'Kurir Instan';
+    const paidLabel = String(o.paymentStatus || '').toUpperCase() === 'PAID' ? 'LUNAS' : 'BELUM BAYAR';
+    const lines = [
+      sepEq,
+      '          ROCKY HIJAB',
+      '        LABEL PENGIRIMAN',
+      sepDash,
+      `Order  : ${o.id || 'BARU'}`,
+      `Kurir  : ${courierLabel}`,
+    ];
+    if (o.waybillId) lines.push(`Resi   : ${o.waybillId}`);
+    lines.push(`Bayar  : ${paidLabel}`);
+    lines.push(sepDash);
+    lines.push('PENERIMA:');
+    lines.push(`Nama   : ${o.customerName || '-'}`);
+    lines.push(`No WA  : ${o.customerPhone || '-'}`);
+    lines.push('Alamat :');
+    lines.push(...wrapThermalLine(o.customerAddress || '-', 32));
+    if (o.customerNote) {
+      lines.push('Catatan:');
+      lines.push(...wrapThermalLine(o.customerNote, 32));
+    }
+    lines.push(sepDash);
+    lines.push('PENGIRIM:');
+    lines.push(String(s.originName || 'Rocky Hijab'));
+    if (s.originPhone) lines.push(`WA     : ${s.originPhone}`);
+    lines.push(...wrapThermalLine(s.originAddress || 'Pasar Semi Modern Cicurug, Blok A1 No 2, Sukabumi', 32));
+    lines.push(sepDash);
+    lines.push('ISI PAKET:');
+    lines.push(...wrapThermalLine(`${o.itemName || 'Kerudung Rocky Hijab'} (${Number(o.weightGram || 250)}g)`, 32));
+    lines.push(sepEq);
+    lines.push('   Ongkir dibayar via Biteship');
+    lines.push(' (Jangan bayar tunai ke driver)');
+    lines.push('');
+    lines.push('         Terima Kasih!');
+    return lines.join('\n');
+  }
+
+  window.printInstantOrderLabel = function(orderId = '') {
+    const o = state.instantOrders.find((x) => String(x.id) === String(orderId));
+    if (!o) return toast('Order tidak ditemukan', true);
+    const label = buildInstantShippingLabelText(o);
+    directPrintReceiptText(label, `Label ${o.id}`);
+  };
+
+  window.printInstantLabelDraft = function() {
+    syncInstantDraftFromForm();
+    const d = instantOrderDraft;
+    if (!d || (!d.customerName && !d.customerAddress)) {
+      return toast('Isi nama atau alamat penerima dulu', true);
+    }
+    const label = buildInstantShippingLabelText({
+      id: d.orderId || 'BARU',
+      customerName: d.customerName || '-',
+      customerPhone: d.customerPhone || '-',
+      customerAddress: d.customerAddress || '-',
+      customerNote: d.customerNote || '',
+      itemName: d.itemName || 'Kerudung Rocky Hijab',
+      weightGram: d.weightGram || 250,
+      paymentStatus: d.paymentStatus,
+      courierCompany: d.selectedRate?.company || '',
+      courierServiceName: d.selectedRate?.courierServiceName || '',
+      courierType: d.selectedRate?.type || '',
+    });
+    directPrintReceiptText(label, 'Label Pengiriman Instan');
+  };
+
   function buildInstantWaText(o) {
     const name = o.customerName || 'Kak';
-    const courierLabel = o.courierServiceName || o.courierCompany || 'Kurir Instan';
+    const courierLabel = formatInstantCourierLabel(o.courierCompany, o.courierServiceName, o.courierName);
     const status = String(o.courierStatus || 'draft').toLowerCase();
     const lines = [`Halo ${name}, pesanan Rocky Hijab (${o.id}):`];
     lines.push(`• Barang: ${o.itemName || 'Kerudung'} — ${rp(o.itemValue || 0)}`);
@@ -1287,7 +1775,9 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     const itemVal = Number(o.itemValue || 0);
     const fee = Number(o.shippingFee || 0);
     const total = itemVal + fee;
-    const courierLabel = o.courierServiceName || (o.courierCompany ? `${o.courierCompany} ${o.courierType || ''}`.trim() : 'Belum pilih kurir');
+    const courierLabel = o.courierCompany || o.courierServiceName
+      ? formatInstantCourierLabel(o.courierCompany, o.courierServiceName, o.courierName)
+      : 'Belum pilih kurir';
     const driverBox = (o.driverName || o.waybillId || o.trackingLink)
       ? `<div class="io-driver-box">
           ${o.driverName ? `<div><i class="fas fa-id-badge"></i> <b>${esc(o.driverName)}</b>${o.driverPlateNumber ? ` · ${esc(o.driverPlateNumber)}` : ''}${o.driverPhone ? ` · <a href="tel:${esc(o.driverPhone)}">${esc(o.driverPhone)}</a>` : ''}</div>` : ''}
@@ -1328,6 +1818,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
         ${(o.biteshipOrderId && st !== 'draft') ? `<button type="button" class="btn" onclick="syncInstantOrder('${esc(o.id)}')"><i class="fas fa-rotate"></i> Status</button>` : ''}
         ${(o.trackingLink && !isCancel) ? `<a class="btn" href="${esc(o.trackingLink)}" target="_blank" rel="noopener"><i class="fas fa-map-location-dot"></i> Lacak</a>` : ''}
         <a class="btn green" href="${esc(instantOrderWaHref(o))}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WA</a>
+        <button type="button" class="btn" onclick="printInstantOrderLabel('${esc(o.id)}')"><i class="fas fa-print"></i> Label</button>
         ${(!o.posTxId && !isCancel) ? `<button type="button" class="btn" onclick="openInstantRecordOmzetModal('${esc(o.id)}')"><i class="fas fa-cash-register"></i> Omzet</button>` : ''}
         ${!isPaid && !isCancel ? `<button type="button" class="btn amber" onclick="toggleInstantOrderPaid('${esc(o.id)}', true)"><i class="fas fa-check"></i> Lunas</button>` : ''}
         ${canCancel ? `<button type="button" class="btn io-btn-danger" onclick="cancelInstantOrder('${esc(o.id)}')"><i class="fas fa-xmark"></i> Batal</button>` : ''}
@@ -1404,14 +1895,19 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     const inactive = Array.isArray(d.inactiveCouriers) && d.inactiveCouriers.length
       ? `<div class="io-subline" style="margin-top:6px;">Kurir belum aktif di Biteship: ${esc(d.inactiveCouriers.join(', '))}</div>`
       : '';
-    return `<div class="io-rate-list">${d.rates.map((r, idx) => {
+    return `<div class="io-go-rates">${d.rates.map((r, idx) => {
       const active = d.selectedRate && d.selectedRate.company === r.company && d.selectedRate.type === r.type;
-      return `<button type="button" class="io-rate-card ${active ? 'active' : ''}" onclick="selectInstantRate(${idx})">
-        <div class="grow" style="text-align:left;">
-          <div class="io-rate-name">${esc(r.courierServiceName || `${r.courierName} ${r.type}`)}</div>
-          <div class="io-subline">${esc(r.duration || '-')} · ${esc(r.collectionMethod || 'Jemput')}${r.availableForCod ? ' · Bisa COD' : ''}</div>
+      const rateLabel = formatInstantCourierLabel(r.company, r.courierServiceName || r.type, r.courierName);
+      const comp = String(r.company || '').toLowerCase();
+      const badgeTxt = comp === 'gojek' ? 'Go' : (comp === 'grab' ? 'G' : (rateLabel.slice(0, 1).toUpperCase() || 'K'));
+      const badgeCls = comp === 'gojek' ? 'is-go' : (comp === 'grab' ? 'is-grab' : 'is-other');
+      return `<button type="button" class="io-go-rate ${active ? 'active' : ''}" onclick="selectInstantRate(${idx})">
+        <span class="io-go-badge ${badgeCls}" aria-hidden="true">${esc(badgeTxt)}</span>
+        <div class="grow" style="text-align:left;min-width:0;">
+          <div class="io-go-rate-name">${esc(rateLabel)}</div>
+          <div class="io-go-rate-sub">${esc(r.duration || '-')} · ${esc(r.collectionMethod || 'Jemput')}${r.availableForCod ? ' · COD' : ''}</div>
         </div>
-        <div class="io-rate-price num">${rp(r.price)}</div>
+        <div class="io-go-rate-price num">${rp(r.price)}</div>
       </button>`;
     }).join('')}</div>${inactive}`;
   }
@@ -1449,7 +1945,14 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     updateInstantTotalsUi();
   };
 
+  window.closeInstantOrderForm = function() {
+    if (typeof closeInstantDestSheet === 'function') closeInstantDestSheet();
+    if (typeof closeInstantMapPicker === 'function') closeInstantMapPicker();
+    document.getElementById('ioFormOverlay')?.remove();
+  };
+
   window.openInstantOrderFormModal = function(orderId = '') {
+    closeInstantOrderForm();
     const existing = orderId ? state.instantOrders.find((o) => String(o.id) === String(orderId)) : null;
     const s = state.instantOrderSettings || {};
     instantOrderDraft = {
@@ -1478,72 +1981,171 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       } : null,
     };
 
-    const body = `<div class="form io-form">
-      <div class="grid2" style="gap:8px;">
-        <div><label class="io-label">Nama Customer</label><input id="ioCustName" class="input" placeholder="Mis. Siti" value="${esc(instantOrderDraft.customerName)}"></div>
-        <div><label class="io-label">No. WA Customer</label><input id="ioCustPhone" class="input" type="tel" placeholder="0812..." value="${esc(instantOrderDraft.customerPhone)}"></div>
-      </div>
-      <div>
-        <label class="io-label">Titik Lokasi / Shareloc Google Maps</label>
-        <div class="io-input-row">
-          <input id="ioDestInput" class="input grow" placeholder="Tempel link Maps atau -6.79, 106.76" value="${esc(instantOrderDraft.destinationInput)}">
-          <button type="button" class="btn" onclick="checkInstantLocationOnly()" style="white-space:nowrap;">Cek Titik</button>
+    const modeBadge = state.instantOrderConfigured
+      ? `<span class="io-go-mode ${state.instantOrderMode === 'live' ? 'live' : 'test'}">${state.instantOrderMode === 'live' ? 'LIVE' : 'TEST'}</span>`
+      : '';
+
+    const wrap = document.createElement('div');
+    wrap.id = 'ioFormOverlay';
+    wrap.className = 'io-go-overlay';
+    wrap.innerHTML = `<div class="io-go-shell" role="dialog" aria-modal="true" aria-label="Kirim Instan">
+      <div class="io-go-topbar">
+        <button type="button" class="io-go-back" onclick="closeInstantOrderForm()" aria-label="Kembali">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        </button>
+        <div class="io-go-top-title">
+          <b>${existing ? esc(`Order ${existing.id}`) : 'Kirim Instan'}</b>
+          <span>${esc(s.originName || 'Rocky Hijab')} · Kurir Express</span>
         </div>
-        <div id="ioCoordInfo" class="io-subline">${instantOrderDraft.destinationLat ? `Koordinat: ${esc(instantOrderDraft.destinationLat)}, ${esc(instantOrderDraft.destinationLng)}` : 'Bisa paste link shareloc WA (maps.app.goo.gl) atau angka lat, lng'}</div>
+        ${modeBadge}
       </div>
-      <div>
-        <label class="io-label">Alamat Lengkap Tujuan</label>
-        <textarea id="ioCustAddress" class="input" rows="2" placeholder="Jalan, RT/RW, desa/patokan rumah">${esc(instantOrderDraft.customerAddress)}</textarea>
+
+      <div class="io-go-scroll">
+        <div class="io-go-card">
+          <div class="io-go-card-head">Rute Pengiriman</div>
+          <div class="io-fs-card io-fs-card-compact">
+            <div class="io-fs-row">
+              <span class="io-fs-dot origin" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+              </span>
+              <div class="io-fs-origin-txt">${esc(s.originName || 'Rocky Hijab')} · Pasar Cicurug</div>
+            </div>
+            <div class="io-fs-sep"><span class="io-fs-dots"></span><span class="io-fs-hair"></span></div>
+            <div class="io-fs-row">
+              <span class="io-fs-dot dest" aria-hidden="true"><span class="io-fs-dot-core"></span></span>
+              <input id="ioDestInput" class="io-fs-input" autocomplete="off" placeholder="Paste shareloc WA atau cari tujuan" value="${esc(instantOrderDraft.destinationInput)}">
+              <button type="button" class="io-fs-clear" style="display:inline-flex;background:#e5e7eb;color:#111827;" onclick="openInstantDestSheet()" title="Cari lokasi layar penuh" aria-label="Cari lokasi">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="io-fs-pills">
+            <button type="button" class="io-fs-pill" onclick="openInstantMapPicker('order')">
+              <span class="io-fs-pill-ico green"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11Z"/><circle cx="12" cy="11" r="2.5"/></svg></span>
+              Pilih lewat peta
+            </button>
+            <button type="button" class="io-fs-pill" onclick="checkInstantLocationOnly(true)">
+              <span class="io-fs-pill-ico orange"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
+              Cek shareloc WA
+            </button>
+          </div>
+          <div id="ioCoordInfo" class="io-go-hint">${instantOrderDraft.destinationLat ? `✓ Koordinat tujuan: ${esc(instantOrderDraft.destinationLat)}, ${esc(instantOrderDraft.destinationLng)}` : 'Paste link shareloc WA lalu tekan "Cek shareloc WA", atau tap ikon kaca pembesar.'}</div>
+          <div class="io-go-divider"></div>
+          <label class="io-go-label">Alamat Lengkap Tujuan</label>
+          <textarea id="ioCustAddress" class="io-go-input" rows="2" placeholder="Jalan, RT/RW, desa/patokan rumah" oninput="this.dataset.autoGeo='0'">${esc(instantOrderDraft.customerAddress)}</textarea>
+          <label class="io-go-label" style="margin-top:10px;">Catatan untuk Driver (opsional)</label>
+          <input id="ioCustNote" class="io-go-input" placeholder="Mis. pagar hitam sebelah warung" value="${esc(instantOrderDraft.customerNote)}">
+        </div>
+
+        <div class="io-go-card">
+          <div class="io-go-rate-head">
+            <div class="io-go-card-head" style="margin:0;">Detail Penerima</div>
+            <button type="button" class="io-go-check-btn" onclick="printInstantLabelDraft()">Cetak alamat</button>
+          </div>
+          <div class="io-go-grid2">
+            <div><label class="io-go-label">Nama penerima</label><input id="ioCustName" class="io-go-input" placeholder="Mis. Siti" value="${esc(instantOrderDraft.customerName)}"></div>
+            <div><label class="io-go-label">No. WhatsApp</label><input id="ioCustPhone" class="io-go-input" type="tel" placeholder="0812..." value="${esc(instantOrderDraft.customerPhone)}"></div>
+          </div>
+        </div>
+
+        <div class="io-go-card">
+          <div class="io-go-card-head">Detail Paket</div>
+          <label class="io-go-label">Nama / rincian barang</label>
+          <input id="ioItemName" class="io-go-input" placeholder="Mis. Pashmina Voal 2 pcs (Hitam, Sage)" value="${esc(instantOrderDraft.itemName)}">
+          <div class="io-go-grid2" style="margin-top:10px;">
+            <div><label class="io-go-label">Harga barang (Rp)</label><input id="ioItemValue" class="io-go-input num" type="tel" inputmode="numeric" placeholder="0" oninput="onInstantFormAmountInput(this)" value="${instantOrderDraft.itemValue ? rupiah(instantOrderDraft.itemValue) : ''}"></div>
+            <div><label class="io-go-label">Berat (gram)</label><input id="ioWeight" class="io-go-input num" type="number" inputmode="numeric" min="50" value="${instantOrderDraft.weightGram}"></div>
+          </div>
+          <label class="io-go-switch-row">
+            <span>
+              <b>Customer sudah bayar (LUNAS)</b>
+              <small>Aktifkan jika pembayaran sudah diterima</small>
+            </span>
+            <input id="ioPaidToggle" class="io-go-switch" type="checkbox" ${instantOrderDraft.paymentStatus === 'PAID' ? 'checked' : ''}>
+          </label>
+        </div>
+
+        <div class="io-go-card">
+          <div class="io-go-rate-head">
+            <div class="io-go-card-head" style="margin:0;">Layanan Kurir</div>
+            <button type="button" class="io-go-check-btn" onclick="fetchInstantRates()">Cek ongkir</button>
+          </div>
+          <div id="ioRatesContainer">${renderInstantRateCardsHtml() || '<div class="io-go-hint" style="margin-top:6px;">Tekan <b>Cek ongkir</b> untuk melihat tarif Grab &amp; GoSend real-time.</div>'}</div>
+        </div>
       </div>
-      <div>
-        <label class="io-label">Catatan untuk Driver (opsional)</label>
-        <input id="ioCustNote" class="input" placeholder="Mis. pagar hitam sebelah warung" value="${esc(instantOrderDraft.customerNote)}">
+
+      <div class="io-go-dock">
+        <div class="io-go-dock-sum">
+          <div class="io-go-dock-meta">
+            <span>Total tagihan WA</span>
+            <small class="num">Barang <b id="ioSumItem">${rp(instantOrderDraft.itemValue)}</b> · Ongkir <b id="ioSumFee">${rp(instantOrderDraft.shippingFee)}</b></small>
+          </div>
+          <div id="ioSumTotal" class="io-go-dock-total num">${rp(instantOrderDraft.itemValue + instantOrderDraft.shippingFee)}</div>
+        </div>
+        <div class="io-go-dock-btns">
+          <button type="button" class="io-go-sec-btn" onclick="copyInstantInvoiceDraft()">Copy WA</button>
+          <button type="button" class="io-go-sec-btn" onclick="submitInstantOrder('draft')">Draft</button>
+          <button type="button" class="io-go-cta" onclick="submitInstantOrder('dispatch')">Panggil Kurir</button>
+        </div>
       </div>
-      <div>
-        <label class="io-label">Nama / Rincian Barang</label>
-        <input id="ioItemName" class="input" placeholder="Mis. Pashmina Voal 2 pcs (Hitam, Sage)" value="${esc(instantOrderDraft.itemName)}">
-      </div>
-      <div class="grid2" style="gap:8px;">
-        <div><label class="io-label">Harga Barang (Rp)</label><input id="ioItemValue" class="input" type="tel" inputmode="numeric" placeholder="0" oninput="onInstantFormAmountInput(this)" value="${instantOrderDraft.itemValue ? rupiah(instantOrderDraft.itemValue) : ''}"></div>
-        <div><label class="io-label">Berat (gram)</label><input id="ioWeight" class="input" type="number" inputmode="numeric" min="50" value="${instantOrderDraft.weightGram}"></div>
-      </div>
-      <label class="io-check-row">
-        <input id="ioPaidToggle" type="checkbox" ${instantOrderDraft.paymentStatus === 'PAID' ? 'checked' : ''}>
-        <span>Customer sudah bayar (LUNAS)</span>
-      </label>
-      <button type="button" class="btn full" onclick="fetchInstantRates()"><i class="fas fa-calculator"></i> Cek Ongkir Biteship</button>
-      <div id="ioRatesContainer">${renderInstantRateCardsHtml()}</div>
-      <div class="io-summary-box">
-        <div class="io-sum-row"><span>Harga Barang</span><b id="ioSumItem" class="num">${rp(instantOrderDraft.itemValue)}</b></div>
-        <div class="io-sum-row"><span>Ongkir Kurir</span><b id="ioSumFee" class="num">${rp(instantOrderDraft.shippingFee)}</b></div>
-        <div class="io-sum-row total"><span>Total Tagihan WA</span><b id="ioSumTotal" class="num">${rp(instantOrderDraft.itemValue + instantOrderDraft.shippingFee)}</b></div>
-      </div>
-      <div class="grid2" style="gap:8px;">
-        <button type="button" class="btn" onclick="copyInstantInvoiceDraft()"><i class="fab fa-whatsapp"></i> Copy Tagihan</button>
-        <button type="button" class="btn" onclick="submitInstantOrder('draft')"><i class="fas fa-floppy-disk"></i> Simpan Draft</button>
-      </div>
-      <button type="button" class="btn primary full" style="min-height:46px;" onclick="submitInstantOrder('dispatch')"><i class="fas fa-motorcycle"></i> Panggil Kurir Sekarang</button>
     </div>`;
-    openDynamicSheet('instantOrderFormModal', existing ? `Order ${existing.id}` : 'Order Instan Baru', 'Input order WA → Cek ongkir → Panggil kurir', body);
+    document.body.appendChild(wrap);
   };
 
-  window.checkInstantLocationOnly = async function() {
+  window.checkInstantLocationOnly = async function(tryClipboard = false) {
     syncInstantDraftFromForm();
     const el = document.getElementById('ioCoordInfo');
-    if (!instantOrderDraft.destinationInput) return toast('Tempel link Maps atau koordinat dulu', true);
+    const elDest = document.getElementById('ioDestInput');
+    let rawInput = String(instantOrderDraft.destinationInput || '').trim();
+    if (!rawInput && tryClipboard && navigator.clipboard?.readText) {
+      try {
+        const clip = String(await navigator.clipboard.readText() || '').trim();
+        if (clip) {
+          rawInput = clip;
+          instantOrderDraft.destinationInput = clip;
+          if (elDest) elDest.value = clip;
+        }
+      } catch (_) {}
+    }
+    if (!rawInput) {
+      if (el) el.textContent = 'Tempel link shareloc WA atau koordinat di kotak atas dulu.';
+      toast('Tempel link Maps atau koordinat dulu', true);
+      return false;
+    }
     if (el) el.textContent = 'Membaca titik lokasi...';
     try {
       const res = await instantOrderApi('/instant-order-resolve-location', {
         method: 'POST',
-        body: { input: instantOrderDraft.destinationInput },
+        body: { input: rawInput },
       });
       instantOrderDraft.destinationLat = res.lat;
       instantOrderDraft.destinationLng = res.lng;
-      if (el) el.textContent = `✓ Koordinat terbaca: ${res.lat}, ${res.lng}`;
-      toast('Titik lokasi berhasil dibaca');
+      if (el) el.textContent = `✓ Koordinat terbaca: ${res.lat}, ${res.lng} (mengambil alamat...)`;
+      // Otomatis isi Alamat Lengkap Tujuan dari reverse-geocode Nominatim
+      const elAddr = document.getElementById('ioCustAddress');
+      let addrFilled = false;
+      try {
+        const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&lat=${encodeURIComponent(res.lat)}&lon=${encodeURIComponent(res.lng)}`);
+        const geoData = await geoRes.json().catch(() => null);
+        const disp = String(geoData?.display_name || '').trim();
+        if (disp && elAddr && (!elAddr.value.trim() || elAddr.dataset.autoGeo === '1')) {
+          elAddr.value = disp;
+          elAddr.dataset.autoGeo = '1';
+          instantOrderDraft.customerAddress = disp;
+          addrFilled = true;
+        }
+      } catch (_) {}
+      if (el) {
+        el.textContent = addrFilled
+          ? `✓ Koordinat: ${res.lat}, ${res.lng} · Alamat terisi otomatis`
+          : `✓ Koordinat terbaca: ${res.lat}, ${res.lng}`;
+      }
+      toast(addrFilled ? 'Titik & alamat otomatis terisi' : 'Titik lokasi berhasil dibaca');
+      return true;
     } catch (e) {
       if (el) el.textContent = `Gagal: ${e.message}`;
       toast(e.message, true);
+      return false;
     }
   };
 
@@ -1613,6 +2215,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       itemName: d.itemName || 'Kerudung Rocky Hijab',
       itemValue: d.itemValue || 0,
       shippingFee: fee,
+      courierCompany: d.selectedRate?.company || '',
       courierServiceName: svc,
       paymentStatus: d.paymentStatus,
     });
@@ -1635,7 +2238,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       const ok = confirm(
         `Panggil kurir sekarang?\n\n` +
         `Customer: ${d.customerName} (${d.customerPhone})\n` +
-        `Kurir: ${d.selectedRate.courierServiceName || d.selectedRate.company}\n` +
+        `Kurir: ${formatInstantCourierLabel(d.selectedRate.company, d.selectedRate.courierServiceName || d.selectedRate.type, d.selectedRate.courierName)}\n` +
         `Ongkir: ${rp(fee)}\n` +
         `Barang: ${rp(d.itemValue)}\n\n` +
         `Saldo Biteship akan terpotong sebesar ongkir.`
@@ -1667,7 +2270,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
           shippingFee: Number(d.selectedRate?.price || d.shippingFee || 0),
         },
       });
-      closeDynamicSheet('instantOrderFormModal');
+      closeInstantOrderForm();
       instantOrderDraft = null;
       await loadInstantOrders(false);
       toast(mode === 'dispatch' ? `Kurir dipanggil untuk ${res.order?.id || 'order'}` : `Draft ${res.order?.id || ''} disimpan`);
@@ -1771,7 +2374,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     if (!username || !u) return toast('Pilih user', true);
     const payment = normalizeAdminLitePaymentMethod(paymentMethod);
     const paymentText = adminLitePaymentLabel(payment);
-    const courierLabel = o.courierServiceName || o.courierCompany || 'Kurir Instan';
+    const courierLabel = formatInstantCourierLabel(o.courierCompany, o.courierServiceName, o.courierName);
     const note = `${o.itemName || 'Order Instan'} [${o.id}] (Ongkir ${rp(o.shippingFee || 0)} - ${courierLabel})`;
 
     setBusy(true);
@@ -1842,6 +2445,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
         <div><label class="io-label">Latitude Toko</label><input id="ioSetLat" class="input" value="${esc(s.originLat ?? -6.786168)}"></div>
         <div><label class="io-label">Longitude Toko</label><input id="ioSetLng" class="input" value="${esc(s.originLng ?? 106.780918)}"></div>
       </div>
+      <button type="button" class="btn" onclick="openInstantMapPicker('settings')"><i class="fas fa-map-location-dot"></i> Pilih Titik Toko di Peta</button>
       <div class="grid2" style="gap:8px;">
         <div><label class="io-label">Kurir Aktif (pisah koma)</label><input id="ioSetCouriers" class="input" placeholder="grab,gojek" value="${esc(s.couriers || 'grab,gojek')}"></div>
         <div><label class="io-label">Berat Default (gram)</label><input id="ioSetWeight" class="input" type="number" min="50" value="${Number(s.defaultWeightGram || 250)}"></div>
