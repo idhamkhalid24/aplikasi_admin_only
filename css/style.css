@@ -3253,7 +3253,7 @@ html:not([data-theme="dark"]) .staff-trx-notif .staff-trx-total {
 }
 
 html:not([data-theme="dark"]) .staff-trx-notif .staff-trx-badge {
-  background: #18181b !important;
+  background: #dc2626 !important;
   color: #ffffff !important;
 }
 
