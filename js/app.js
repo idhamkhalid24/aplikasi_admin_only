@@ -2864,6 +2864,30 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     copyInstantText(text, 'Ringkasan tagihan WA disalin');
   };
 
+  
+function ioConfirmDispatch(info) {
+  return new Promise((resolve) => {
+    const badge = info.isTest
+      ? '<span style="background:#facc15;color:#713f12;font-size:11px;font-weight:900;letter-spacing:.08em;padding:4px 10px;border-radius:999px">TEST</span>'
+      : '<span style="background:#00AA13;color:#fff;font-size:11px;font-weight:900;letter-spacing:.08em;padding:4px 10px;border-radius:999px">REAL</span>';
+    const row = (k, v) => `<div style="display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid #eef2f0"><span style="color:#6b7280;font-size:13px">${k}</span><b style="font-size:13.5px;text-align:right">${esc(v)}</b></div>`;
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;background:rgba(10,20,14,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px";
+    ov.innerHTML = `<div style="background:#fff;border-radius:20px;max-width:380px;width:100%;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.3)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-size:18px;font-weight:900">Panggil Kurir</div>${badge}</div>
+      ${row("Customer", info.customer)}${row("Kurir", info.courier)}${row("Ongkir", info.ongkir)}${row("Barang", info.barang)}
+      <div style="display:flex;gap:10px;margin-top:18px">
+        <button type="button" data-act="no" style="flex:1;padding:13px;border-radius:999px;border:1.5px solid #d1d5db;background:#fff;font-weight:800;cursor:pointer">Batal</button>
+        <button type="button" data-act="yes" style="flex:1.4;padding:13px;border-radius:999px;border:none;background:#00AA13;color:#fff;font-weight:900;cursor:pointer">Panggil Kurir</button>
+      </div></div>`;
+    const done = (v) => { ov.remove(); resolve(v); };
+    ov.addEventListener("click", (e) => { if (e.target === ov) done(false); });
+    ov.querySelector('[data-act="no"]').onclick = () => done(false);
+    ov.querySelector('[data-act="yes"]').onclick = () => done(true);
+    document.body.appendChild(ov);
+  });
+}
+
   window.submitInstantOrder = async function(mode = 'dispatch') {
     syncInstantDraftFromForm();
     const d = instantOrderDraft;
@@ -2882,16 +2906,13 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       if (!d.selectedRate?.company || !d.selectedRate?.type) {
         return showErr('Tekan "Cek ongkir" dan pilih layanan kurir dulu.');
       }
-      const fee = Number(d.selectedRate.price || 0);
-      const isTest = state.instantOrderMode === 'test';
-      const ok = confirm(
-        `Panggil kurir sekarang?\n\n` +
-        `Customer: ${d.customerName} (${d.customerPhone})\n` +
-        `Kurir: ${formatInstantCourierLabel(d.selectedRate.company, d.selectedRate.courierServiceName || d.selectedRate.type, d.selectedRate.courierName)}\n` +
-        `Ongkir: ${rp(fee)}\n` +
-        `Barang: ${rp(d.itemValue)}\n\n` +
-        (isTest ? '[MODE TEST] Tidak memanggil driver asli & tidak potong saldo asli.' : 'Saldo Biteship akan terpotong sebesar ongkir.')
-      );
+      const ok = await ioConfirmDispatch({
+        isTest: state.instantOrderMode === 'test',
+        customer: `${d.customerName} (${d.customerPhone})`,
+        courier: formatInstantCourierLabel(d.selectedRate.company, d.selectedRate.courierServiceName || d.selectedRate.type, d.selectedRate.courierName),
+        ongkir: rp(Number(d.selectedRate.price || 0)),
+        barang: rp(d.itemValue),
+      });
       if (!ok) return;
     }
 
@@ -2919,10 +2940,13 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
           shippingFee: Number(d.selectedRate?.price || d.shippingFee || 0),
         },
       });
+      const labelOrder = res.order || { id: d.orderId || 'BARU', customerName: d.customerName, customerPhone: d.customerPhone, customerAddress: d.customerAddress, customerNote: d.customerNote, itemName: d.itemName, weightGram: d.weightGram, paymentStatus: d.paymentStatus, courierCompany: d.selectedRate?.company || '', courierServiceName: d.selectedRate?.courierServiceName || '', courierType: d.selectedRate?.type || '' };
+      const labelText = mode === 'dispatch' ? buildInstantShippingLabelText(labelOrder) : '';
       closeInstantOrderForm();
       instantOrderDraft = null;
       await loadInstantOrders(false);
       toast(mode === 'dispatch' ? `Kurir dipanggil untuk ${res.order?.id || 'order'}` : `Draft ${res.order?.id || ''} disimpan`);
+      if (mode === 'dispatch' && labelText) openReceiptPreview(labelText, `Label ${labelOrder.id || ''}`);
     } catch (e) {
       showErr(e.message || 'Gagal memproses order instan');
     } finally {
