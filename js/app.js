@@ -2288,7 +2288,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     const o = state.instantOrders.find((x) => String(x.id) === String(orderId));
     if (!o) return toast('Order tidak ditemukan', true);
     const label = buildInstantShippingLabelText(o);
-    directPrintReceiptText(label, `Label ${o.id}`);
+    openReceiptPreview(label, `Label ${o.id}`);
   };
 
   window.printInstantLabelDraft = function() {
@@ -2310,7 +2310,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
       courierServiceName: d.selectedRate?.courierServiceName || '',
       courierType: d.selectedRate?.type || '',
     });
-    directPrintReceiptText(label, 'Label Pengiriman Instan');
+    openReceiptPreview(label, 'Label Pengiriman Instan');
   };
 
   function buildInstantWaText(o) {
