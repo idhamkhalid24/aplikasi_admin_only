@@ -2302,7 +2302,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     lines.push('ISI PAKET:');
     lines.push(...wrapThermalLine(`${o.itemName || 'Kerudung Rocky Hijab'} (${Number(o.weightGram || 250)}g)`, 32));
     lines.push(sepEq);
-    lines.push('   Ongkir dibayar via Biteship');
+    lines.push('   Ongkir sudah dibayar');
     lines.push(' (Jangan bayar tunai ke driver)');
     lines.push('');
     lines.push('         Terima Kasih!');
