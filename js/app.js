@@ -11361,3 +11361,17 @@ window.renderTransferPage = renderTransferPage;
   }
 
 window.openSamdexMousePad = openMousePad;
+
+// Auto-update berkala: cek versi tiap 60 detik & saat aplikasi kembali dibuka
+(function () {
+  if (window.__ROCKY_AUTO_UPDATE__) return; window.__ROCKY_AUTO_UPDATE__ = true;
+  function check() {
+    if (!window.__APP_VERSION__ || document.hidden) return;
+    fetch("index.html?_t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) {
+      var m = html.match(/var v = "([^"]+)"/);
+      if (m && m[1] && m[1] !== window.__APP_VERSION__) location.replace(location.pathname + "?_upd=" + Date.now());
+    }).catch(function () {});
+  }
+  setInterval(check, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+})();
