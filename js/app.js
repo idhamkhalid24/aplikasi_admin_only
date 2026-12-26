@@ -5950,10 +5950,9 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
   function renderClosingStatusList(){const global=getTodayGlobalClosing(),globalSelected=state.closingTarget==="global",users=realActiveUsers().filter(u=>String(u.role||"").toLowerCase()!=="admin");const globalRow=`<div class="closing-option-row ${globalSelected?"selected":""}" onclick="setClosingTarget('global')"><div class="grow"><div class="closing-title">Semua / Global</div><div class="closing-meta">${global?"SUDAH CLOSING":"PILIH UNTUK CLOSING SEMUA USER VALID"}</div></div><div class="closing-right"><span class="chip ${global?"ok":"warn"}">${global?"Sudah Closing":"Global"}</span><span class="closing-radio ${globalSelected?"on":""}"></span></div></div>`;const userRows=users.map(u=>{const selected=cleanUser(state.closingTarget)===cleanUser(u.username),status=closingStatusLabelForUser(u),chip=closingStatusChipClass(u);return`<div class="closing-option-row ${selected?"selected":""}" onclick="setClosingTarget('${esc(u.username)}')"><div class="grow"><div class="closing-title">${esc(u.name||u.username)} (@${esc(u.username)})</div><div class="closing-meta">${esc(status)}</div></div><div class="closing-right"><span class="chip ${chip}">${esc(status.replace("HARIAN - ",""))}</span><span class="closing-radio ${selected?"on":""}"></span></div></div>`}).join("");return`<div class="closing-status-list">${globalRow}${userRows||`<div class="empty">Belum ada user closing</div>`}</div>`}
   function renderOps(){
     const target=closingTargetUser(),targetUsername=target?cleanUser(target.username):null,userClosing=targetUsername?getTodayUserClosing(targetUsername):null,globalClosing=getTodayGlobalClosing(),lockedByGlobal=!!(targetUsername&&!userClosing&&globalClosing&&!isClosingCanceledForUser(globalClosing,targetUsername)),activeClosing=targetUsername?(userClosing||(lockedByGlobal?globalClosing:null)):globalClosing,deadlineSnapshot=getClosingDeadlineSnapshot(),delay=activeClosing?Number(activeClosing.delayMinutes||0):closingDelayMinutes(now(),deadlineSnapshot),built=activeClosing?buildClosingBonusByUserForEdit(activeClosing,delay,targetUsername):buildClosingBonusByUser(delay,targetUsername),attList=state.att.filter(a=>!isDeleted(a)&&!isTrialRecord(a)&&extractDateKey(a)===state.attendanceDate),deadlineText=activeClosing?`Deadline snapshot data ini: ${formatClosingDeadline(activeClosing)}`:`Deadline closing baru: ${deadlineSnapshot.deadline}`;
-    return`<div class="wrap">${header("Ops","Closing & absen seperti admin")}${renderClosingDeadlineSettingsCard()}<div class="card pad mb"><div class="row" style="justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><div class="title">Remote Display &amp; TV</div><div class="meta">Layar DeX/HP (Wi-Fi/BT) &amp; TV via Infrared</div></div><div class="row" style="gap:6px;flex-shrink:0"><button class="btn primary" onclick="openAdminRemoteSamsung()"><i class="fas fa-desktop"></i> Remote</button><button class="btn" style="background:#7c3aed;color:#fff" onclick="openAdminMousePad()"><i class="fas fa-mouse"></i> Mouse</button><button class="btn" style="background:#18181b;color:#fff" onclick="openAdminIrTvModal()"><i class="fas fa-power-off"></i> IR TV</button></div></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Akses Oprasional</div><div class="meta">Beri akses menu Ops & QRIS hari ini</div></div><button class="btn primary" onclick="openOpsAccessModal()"><i class="fas fa-key"></i> Beri Akses</button></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Tarik Uang Laci</div><div class="meta">Catat uang ditarik & kembalian laci</div></div><button class="btn green" onclick="openDrawerWithdrawalModal()"><i class="fas fa-money-bill-wave"></i> Tarik Uang</button></div></div>${renderStaffApkOpsCard()}<div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Closing</div><div class="meta">Target bisa Global / per user</div></div><span class="chip ${activeClosing?"ok":"warn"}">${activeClosing?"Sudah Closing":"Belum Closing"}</span></div><div class="sep"></div><select class="input mb" onchange="setClosingTarget(this.value)">${optionClosingUsers()}</select><div class="meta" style="margin:-4px 0 10px">${deadlineText}</div><div class="ops-hero mb"><div class="grid3"><div><div class="tiny">Lewat</div><div class="amt num">${delay} mnt</div></div><div><div class="tiny">Target</div><div class="amt num">${built.targetUsers.length}</div></div><div><div class="tiny">Bonus</div><div class="amt num">${rp(activeClosing?.totalBonus??built.totalBonus)}</div></div></div><div class="meta" style="margin-top:8px">${targetUsername?`Target: ${esc(target?.name||targetUsername)}${lockedByGlobal?" - terkunci global":""}`:"Global: staff yang sudah absen + harian"}</div></div><div class="grid2 mb"><button class="btn primary full" ${activeClosing?"disabled":""} onclick="handleClosingToday()"><i class="fas fa-lock"></i> Closing</button><button class="btn amber full" ${activeClosing?"":"disabled"} onclick="handleEditClosingTime()"><i class="fas fa-clock"></i> Edit Jam</button></div><button class="btn red full" ${activeClosing?"":"disabled"} onclick="handleCancelClosingToday()"><i class="fas fa-unlock"></i> Batal Closing</button></div><div class="card pad"><div class="row" style="justify-content:space-between"><div><div class="title">Absen</div><div class="meta">Tambah, edit, hapus absen pakai PIN</div></div><button class="btn green" onclick="openAdminAttendanceModal()"><i class="fas fa-plus"></i> Tambah</button></div><div class="sep"></div><div class="filter-row mb"><input class="input" type="date" value="${esc(state.attendanceDate)}" onchange="setAttendanceDate(this.value)"><button class="btn" onclick="setAttendanceDate('${dateKey()}')">Hari Ini</button></div>${renderAttendanceList(attList)}</div></div>`
+    return`<div class="wrap">${header("Ops","Closing & absen seperti admin")}${renderClosingDeadlineSettingsCard()}<div class="card pad mb"><div class="row" style="justify-content:space-between;gap:10px;align-items:center"><div style="min-width:0"><div class="title">Remote Display &amp; TV</div><div class="meta">Layar DeX/HP (Wi-Fi/BT) &amp; TV via Infrared</div></div><div class="row" style="gap:6px;flex-shrink:0"><button class="btn primary" onclick="openAdminRemoteSamsung()"><i class="fas fa-desktop"></i> Remote</button><button class="btn" style="background:#18181b;color:#fff" onclick="openAdminIrTvModal()"><i class="fas fa-power-off"></i> IR TV</button></div></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Akses Oprasional</div><div class="meta">Beri akses menu Ops & QRIS hari ini</div></div><button class="btn primary" onclick="openOpsAccessModal()"><i class="fas fa-key"></i> Beri Akses</button></div></div><div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Tarik Uang Laci</div><div class="meta">Catat uang ditarik & kembalian laci</div></div><button class="btn green" onclick="openDrawerWithdrawalModal()"><i class="fas fa-money-bill-wave"></i> Tarik Uang</button></div></div>${renderStaffApkOpsCard()}<div class="card pad mb"><div class="row" style="justify-content:space-between"><div><div class="title">Closing</div><div class="meta">Target bisa Global / per user</div></div><span class="chip ${activeClosing?"ok":"warn"}">${activeClosing?"Sudah Closing":"Belum Closing"}</span></div><div class="sep"></div><select class="input mb" onchange="setClosingTarget(this.value)">${optionClosingUsers()}</select><div class="meta" style="margin:-4px 0 10px">${deadlineText}</div><div class="ops-hero mb"><div class="grid3"><div><div class="tiny">Lewat</div><div class="amt num">${delay} mnt</div></div><div><div class="tiny">Target</div><div class="amt num">${built.targetUsers.length}</div></div><div><div class="tiny">Bonus</div><div class="amt num">${rp(activeClosing?.totalBonus??built.totalBonus)}</div></div></div><div class="meta" style="margin-top:8px">${targetUsername?`Target: ${esc(target?.name||targetUsername)}${lockedByGlobal?" - terkunci global":""}`:"Global: staff yang sudah absen + harian"}</div></div><div class="grid2 mb"><button class="btn primary full" ${activeClosing?"disabled":""} onclick="handleClosingToday()"><i class="fas fa-lock"></i> Closing</button><button class="btn amber full" ${activeClosing?"":"disabled"} onclick="handleEditClosingTime()"><i class="fas fa-clock"></i> Edit Jam</button></div><button class="btn red full" ${activeClosing?"":"disabled"} onclick="handleCancelClosingToday()"><i class="fas fa-unlock"></i> Batal Closing</button></div><div class="card pad"><div class="row" style="justify-content:space-between"><div><div class="title">Absen</div><div class="meta">Tambah, edit, hapus absen pakai PIN</div></div><button class="btn green" onclick="openAdminAttendanceModal()"><i class="fas fa-plus"></i> Tambah</button></div><div class="sep"></div><div class="filter-row mb"><input class="input" type="date" value="${esc(state.attendanceDate)}" onchange="setAttendanceDate(this.value)"><button class="btn" onclick="setAttendanceDate('${dateKey()}')">Hari Ini</button></div>${renderAttendanceList(attList)}</div></div>`
   }
   window.openAdminRemoteSamsung=()=>{const bridge=[window.RockyAndroid,window.Android,window.AndroidPrinter,window.AndroidPrinterBridge].find(b=>b&&(typeof b.openRemoteSamsung==="function"||typeof b.openRemoteScreen==="function"));if(bridge){if(typeof bridge.openRemoteSamsung==="function")bridge.openRemoteSamsung();else bridge.openRemoteScreen();return}toast("Fitur Remote Samsung hanya tersedia di APK AdminLite terbaru",true)};
-  window.openAdminMousePad=()=>{if(typeof window.openSamdexMousePad==="function")return window.openSamdexMousePad();toast("Modul Mouse belum termuat, coba buka ulang aplikasi",true)};
   window.openAdminIrTvModal=()=>{if(typeof window.openSamdexIrTvModal==="function")return window.openSamdexIrTvModal();toast("Modul Remote IR TV belum termuat, coba buka ulang aplikasi",true)};
   window.setClosingTarget=val=>{state.closingTarget=val||"global";render()};window.setAttendanceDate=val=>{const dk=String(val||dateKey()).slice(0,10);state.attendanceDate=dk;loadAttendanceForDate(dk)};
   
@@ -11295,83 +11294,3 @@ function renderTransferPage() {
 window.renderTransferPage = renderTransferPage;
 
 
-
-
-  function openMousePad() {
-    try{window.closeSamdexIrTvModal&&window.closeSamdexIrTvModal()}catch(e){}
-    var ip = "192.168.11.143";
-    try { ip = localStorage.getItem("samdex_mouse_ip") || ip; } catch (e) {}
-    var w = document.createElement("div");
-    w.id = "samdexMouseModal";
-    w.style.cssText = "position:fixed;inset:0;z-index:100000;background:#0b1220;color:#fff;display:flex;flex-direction:column;font-family:sans-serif";
-    w.innerHTML =
-      '<div style="display:flex;gap:8px;align-items:center;padding:12px">' +
-        '<b style="flex:1">🖱️ Mouse STB</b>' +
-        '<span id="smStatus" style="color:#94a3b8;font-size:13px">mencari STB…</span><input id="smIp" type="hidden" value="' + ip + '">' +
-        '<button id="smClose" style="padding:8px 14px;border:0;border-radius:8px;background:#334155;color:#fff">Tutup</button></div>' +
-      '<div id="smPad" style="flex:1;margin:0 12px;border:2px dashed #334155;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#94a3b8;touch-action:none;text-align:center">Geser jari di sini<br>tap = klik, dua jari tap = klik kanan<br>dua jari geser = scroll</div>' +
-      '<div style="display:flex;gap:10px;padding:12px">' +
-        '<button id="smL" style="flex:1;padding:18px;border:0;border-radius:14px;background:#1e293b;color:#fff">Klik Kiri</button>' +
-        '<button id="smR" style="flex:1;padding:18px;border:0;border-radius:14px;background:#1e293b;color:#fff">Klik Kanan</button>' +
-        '<button id="smEsc" style="flex:1;padding:18px;border:0;border-radius:14px;background:#1e293b;color:#fff">Esc</button></div>';
-    document.body.appendChild(w);
-    var mouseHost = ip;
-    function setHost(h) { mouseHost = h; document.getElementById("smIp").value = h;
-      try { localStorage.setItem("samdex_mouse_ip", h); } catch (e) {}
-      var st = document.getElementById("smStatus"); if (st) st.textContent = "STB ketemu ✓"; }
-    function probe(h, ms) { return new Promise(function (res) {
-      var c = new AbortController(); var t = setTimeout(function () { c.abort(); res(null); }, ms || 900);
-      fetch("http://" + h + ":8791/ping", { signal: c.signal, mode: "no-cors" })
-        .then(function () { clearTimeout(t); res(h); })
-        .catch(function () { clearTimeout(t); res(null); }); }); }
-    (async function findStb() {
-      var quick = [ip, "samdex.local"];
-      for (var i = 0; i < quick.length; i++) { var f = await probe(quick[i], 600); if (f) { setHost(f); return; } }
-      var subs = ["192.168.11.", "192.168.0.", "192.168.1.", "192.168.43.", "192.168.100."];
-      var m = ip.match(/^(\d+\.\d+\.\d+\.)/); if (m && subs.indexOf(m[1]) < 0) subs.unshift(m[1]);
-      for (var s = 0; s < subs.length; s++) {
-        for (var start = 2; start < 255; start += 253) {
-          var batch = []; for (var n = start; n < Math.min(start + 253, 255); n++) batch.push(probe(subs[s] + n, 450));
-          var rs = await Promise.all(batch); var hit = rs.filter(Boolean)[0];
-          if (hit) { setHost(hit); return; }
-        }
-      }
-      var st = document.getElementById("smStatus"); if (st) st.textContent = "STB tidak ketemu, cek WiFi sama";
-    })();
-    function send(o) {
-      fetch("http://" + mouseHost + ":8791/api", { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(o) }).catch(function () {});
-    }
-    var pad = document.getElementById("smPad"), last = null, last2 = null, moved = 0, t0 = 0;
-    pad.addEventListener("touchstart", function (e) { e.preventDefault(); t0 = Date.now(); moved = 0;
-      if (e.touches.length == 1) last = [e.touches[0].clientX, e.touches[0].clientY];
-      if (e.touches.length == 2) last2 = (e.touches[0].clientY + e.touches[1].clientY) / 2; }, { passive: false });
-    pad.addEventListener("touchmove", function (e) { e.preventDefault();
-      if (e.touches.length == 1 && last) { var x = e.touches[0].clientX, y = e.touches[0].clientY;
-        var dx = Math.round((x - last[0]) * 2.2), dy = Math.round((y - last[1]) * 2.2);
-        if (dx || dy) { moved += Math.abs(dx) + Math.abs(dy); send({ t: "move", dx: dx, dy: dy }); last = [x, y]; } }
-      if (e.touches.length == 2 && last2 !== null) { var yy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-        var d = yy - last2; if (Math.abs(d) > 24) { send({ t: "scroll", d: d > 0 ? 1 : -1 }); last2 = yy; moved += 99; } } }, { passive: false });
-    pad.addEventListener("touchend", function (e) { e.preventDefault();
-      if (Date.now() - t0 < 300 && moved < 12) send({ t: "click", b: e.changedTouches.length > 1 ? 3 : 1 });
-      last = null; last2 = null; }, { passive: false });
-    document.getElementById("smClose").onclick = function () { w.remove(); };
-    document.getElementById("smL").onclick = function () { send({ t: "click", b: 1 }); };
-    document.getElementById("smR").onclick = function () { send({ t: "click", b: 3 }); };
-    document.getElementById("smEsc").onclick = function () { send({ t: "key", k: "Escape" }); };
-  }
-
-window.openSamdexMousePad = openMousePad;
-
-// Auto-update berkala: cek versi tiap 60 detik & saat aplikasi kembali dibuka
-(function () {
-  if (window.__ROCKY_AUTO_UPDATE__) return; window.__ROCKY_AUTO_UPDATE__ = true;
-  function check() {
-    if (!window.__APP_VERSION__ || document.hidden) return;
-    fetch("index.html?_t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) {
-      var m = html.match(/var v = "([^"]+)"/);
-      if (m && m[1] && m[1] !== window.__APP_VERSION__) location.replace(location.pathname + "?_upd=" + Date.now());
-    }).catch(function () {});
-  }
-  setInterval(check, 60000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
-})();
