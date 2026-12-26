@@ -11307,7 +11307,7 @@ window.renderTransferPage = renderTransferPage;
     w.innerHTML =
       '<div style="display:flex;gap:8px;align-items:center;padding:12px">' +
         '<b style="flex:1">🖱️ Mouse STB</b>' +
-        '<input id="smIp" value="' + ip + '" style="width:130px;padding:8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff">' +
+        '<span id="smStatus" style="color:#94a3b8;font-size:13px">mencari STB…</span><input id="smIp" type="hidden" value="' + ip + '">' +
         '<button id="smClose" style="padding:8px 14px;border:0;border-radius:8px;background:#334155;color:#fff">Tutup</button></div>' +
       '<div id="smPad" style="flex:1;margin:0 12px;border:2px dashed #334155;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#94a3b8;touch-action:none;text-align:center">Geser jari di sini<br>tap = klik, dua jari tap = klik kanan<br>dua jari geser = scroll</div>' +
       '<div style="display:flex;gap:10px;padding:12px">' +
@@ -11315,10 +11315,31 @@ window.renderTransferPage = renderTransferPage;
         '<button id="smR" style="flex:1;padding:18px;border:0;border-radius:14px;background:#1e293b;color:#fff">Klik Kanan</button>' +
         '<button id="smEsc" style="flex:1;padding:18px;border:0;border-radius:14px;background:#1e293b;color:#fff">Esc</button></div>';
     document.body.appendChild(w);
+    var mouseHost = ip;
+    function setHost(h) { mouseHost = h; document.getElementById("smIp").value = h;
+      try { localStorage.setItem("samdex_mouse_ip", h); } catch (e) {}
+      var st = document.getElementById("smStatus"); if (st) st.textContent = "STB ketemu ✓"; }
+    function probe(h, ms) { return new Promise(function (res) {
+      var c = new AbortController(); var t = setTimeout(function () { c.abort(); res(null); }, ms || 900);
+      fetch("http://" + h + ":8791/ping", { signal: c.signal }).then(function (r) { return r.text(); })
+        .then(function (tx) { clearTimeout(t); res(tx.indexOf("SAMDEX_MOUSE_OK") >= 0 ? h : null); })
+        .catch(function () { clearTimeout(t); res(null); }); }); }
+    (async function findStb() {
+      var quick = ["samdex.local", ip];
+      for (var i = 0; i < quick.length; i++) { var f = await probe(quick[i], 1200); if (f) { setHost(f); return; } }
+      var subs = ["192.168.11.", "192.168.0.", "192.168.1.", "192.168.43.", "192.168.100."];
+      var m = ip.match(/^(\d+\.\d+\.\d+\.)/); if (m && subs.indexOf(m[1]) < 0) subs.unshift(m[1]);
+      for (var s = 0; s < subs.length; s++) {
+        for (var start = 2; start < 255; start += 50) {
+          var batch = []; for (var n = start; n < Math.min(start + 50, 255); n++) batch.push(probe(subs[s] + n, 700));
+          var rs = await Promise.all(batch); var hit = rs.filter(Boolean)[0];
+          if (hit) { setHost(hit); return; }
+        }
+      }
+      var st = document.getElementById("smStatus"); if (st) st.textContent = "STB tidak ketemu, cek WiFi sama";
+    })();
     function send(o) {
-      var host = document.getElementById("smIp").value.trim();
-      try { localStorage.setItem("samdex_mouse_ip", host); } catch (e) {}
-      fetch("http://" + host + ":8791/api", { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(o) }).catch(function () {});
+      fetch("http://" + mouseHost + ":8791/api", { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(o) }).catch(function () {});
     }
     var pad = document.getElementById("smPad"), last = null, last2 = null, moved = 0, t0 = 0;
     pad.addEventListener("touchstart", function (e) { e.preventDefault(); t0 = Date.now(); moved = 0;
