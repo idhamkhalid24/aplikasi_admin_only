@@ -11321,8 +11321,8 @@ window.renderTransferPage = renderTransferPage;
       var st = document.getElementById("smStatus"); if (st) st.textContent = "STB ketemu ✓"; }
     function probe(h, ms) { return new Promise(function (res) {
       var c = new AbortController(); var t = setTimeout(function () { c.abort(); res(null); }, ms || 900);
-      fetch("http://" + h + ":8791/ping", { signal: c.signal }).then(function (r) { return r.text(); })
-        .then(function (tx) { clearTimeout(t); res((tx.indexOf("SAMDEX_MOUSE_OK") >= 0 || tx.indexOf("Mouse STB") >= 0) ? h : null); })
+      fetch("http://" + h + ":8791/ping", { signal: c.signal, mode: "no-cors" })
+        .then(function () { clearTimeout(t); res(h); })
         .catch(function () { clearTimeout(t); res(null); }); }); }
     (async function findStb() {
       var quick = [ip, "samdex.local"];
