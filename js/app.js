@@ -11325,13 +11325,13 @@ window.renderTransferPage = renderTransferPage;
         .then(function (tx) { clearTimeout(t); res(tx.indexOf("SAMDEX_MOUSE_OK") >= 0 ? h : null); })
         .catch(function () { clearTimeout(t); res(null); }); }); }
     (async function findStb() {
-      var quick = ["samdex.local", ip];
-      for (var i = 0; i < quick.length; i++) { var f = await probe(quick[i], 1200); if (f) { setHost(f); return; } }
+      var quick = [ip, "samdex.local"];
+      for (var i = 0; i < quick.length; i++) { var f = await probe(quick[i], 600); if (f) { setHost(f); return; } }
       var subs = ["192.168.11.", "192.168.0.", "192.168.1.", "192.168.43.", "192.168.100."];
       var m = ip.match(/^(\d+\.\d+\.\d+\.)/); if (m && subs.indexOf(m[1]) < 0) subs.unshift(m[1]);
       for (var s = 0; s < subs.length; s++) {
-        for (var start = 2; start < 255; start += 50) {
-          var batch = []; for (var n = start; n < Math.min(start + 50, 255); n++) batch.push(probe(subs[s] + n, 700));
+        for (var start = 2; start < 255; start += 253) {
+          var batch = []; for (var n = start; n < Math.min(start + 253, 255); n++) batch.push(probe(subs[s] + n, 450));
           var rs = await Promise.all(batch); var hit = rs.filter(Boolean)[0];
           if (hit) { setHost(hit); return; }
         }
