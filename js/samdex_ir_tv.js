@@ -629,6 +629,7 @@
           '<button type="button" class="sir-btn" data-ir-key="back">↩ Back / Exit</button>' +
         "</div>" +
 
+        '<button type="button" id="samdexMouseBtn" class="sir-btn" style="width:100%;margin-bottom:10px;background:#7c3aed;border-color:#a78bfa;padding:12px">🖱️ Mouse HP (Trackpad STB)</button>' +
         '<details style="background:#020617;border:1px solid #1e293b;border-radius:12px;padding:8px 10px">' +
           '<summary style="font-size:11.5px;font-weight:800;color:#94a3b8;cursor:pointer">Kode Custom (NEC / Pronto Hex)</summary>' +
           '<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">' +
@@ -645,6 +646,7 @@
     document.body.appendChild(wrap);
 
     document.getElementById("samdexIrCloseBtn").onclick = closeModal;
+    document.getElementById("samdexMouseBtn").onclick = openMousePad;
     document.getElementById("samdexIrBrandSelect").onchange = function (e) {
       stopAutoScan(false);
       try { localStorage.setItem(STORAGE_BRAND_KEY, e.target.value); } catch (err) {}
@@ -667,7 +669,51 @@
     updateBrandMeta();
   }
 
+
+  function openMousePad() {
+    closeModal();
+    var ip = "192.168.11.143";
+    try { ip = localStorage.getItem("samdex_mouse_ip") || ip; } catch (e) {}
+    var w = document.createElement("div");
+    w.id = "samdexMouseModal";
+    w.style.cssText = "position:fixed;inset:0;z-index:100000;background:#0b1220;color:#fff;display:flex;flex-direction:column;font-family:sans-serif";
+    w.innerHTML =
+      '<div style="display:flex;gap:8px;align-items:center;padding:12px">' +
+        '<b style="flex:1">🖱️ Mouse STB</b>' +
+        '<input id="smIp" value="' + ip + '" style="width:130px;padding:8px;border-radius:8px;border:1px solid #334155;background:#020617;color:#fff">' +
+        '<button id="smClose" style="padding:8px 14px;border:0;border-radius:8px;background:#334155;color:#fff">Tutup</button></div>' +
+      '<div id="smPad" style="flex:1;margin:0 12px;border:2px dashed #334155;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#94a3b8;touch-action:none;text-align:center">Geser jari di sini<br>tap = klik, dua jari tap = klik kanan<br>dua jari geser = scroll</div>' +
+      '<div style="display:flex;gap:10px;padding:12px">' +
+        '<button id="smL" style="flex:1;padding:18px;border:0;border-radius:14px;background:#1e293b;color:#fff">Klik Kiri</button>' +
+        '<button id="smR" style="flex:1;padding:18px;border:0;border-radius:14px;background:#1e293b;color:#fff">Klik Kanan</button>' +
+        '<button id="smEsc" style="flex:1;padding:18px;border:0;border-radius:14px;background:#1e293b;color:#fff">Esc</button></div>';
+    document.body.appendChild(w);
+    function send(o) {
+      var host = document.getElementById("smIp").value.trim();
+      try { localStorage.setItem("samdex_mouse_ip", host); } catch (e) {}
+      fetch("http://" + host + ":8791/api", { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(o) }).catch(function () {});
+    }
+    var pad = document.getElementById("smPad"), last = null, last2 = null, moved = 0, t0 = 0;
+    pad.addEventListener("touchstart", function (e) { e.preventDefault(); t0 = Date.now(); moved = 0;
+      if (e.touches.length == 1) last = [e.touches[0].clientX, e.touches[0].clientY];
+      if (e.touches.length == 2) last2 = (e.touches[0].clientY + e.touches[1].clientY) / 2; }, { passive: false });
+    pad.addEventListener("touchmove", function (e) { e.preventDefault();
+      if (e.touches.length == 1 && last) { var x = e.touches[0].clientX, y = e.touches[0].clientY;
+        var dx = Math.round((x - last[0]) * 2.2), dy = Math.round((y - last[1]) * 2.2);
+        if (dx || dy) { moved += Math.abs(dx) + Math.abs(dy); send({ t: "move", dx: dx, dy: dy }); last = [x, y]; } }
+      if (e.touches.length == 2 && last2 !== null) { var yy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        var d = yy - last2; if (Math.abs(d) > 24) { send({ t: "scroll", d: d > 0 ? 1 : -1 }); last2 = yy; moved += 99; } } }, { passive: false });
+    pad.addEventListener("touchend", function (e) { e.preventDefault();
+      if (Date.now() - t0 < 300 && moved < 12) send({ t: "click", b: e.changedTouches.length > 1 ? 3 : 1 });
+      last = null; last2 = null; }, { passive: false });
+    document.getElementById("smClose").onclick = function () { w.remove(); };
+    document.getElementById("smL").onclick = function () { send({ t: "click", b: 1 }); };
+    document.getElementById("smR").onclick = function () { send({ t: "click", b: 3 }); };
+    document.getElementById("smEsc").onclick = function () { send({ t: "key", k: "Escape" }); };
+  }
+
   window.openSamdexIrTvModal = openModal;
+  window.openSamdexMousePad = openMousePad;
   window.closeSamdexIrTvModal = closeModal;
   window.SamdexIrTv = {
     open: openModal,
