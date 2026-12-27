@@ -7098,14 +7098,37 @@ const KS_ARC_SVG_PATHS = {
   'fa-bars': '<line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>',
   'fa-rotate': '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
   'fa-motorcycle': '<circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h2.5l2 5"/><path d="M9 17.5h5l3-6H8.5l-2 6"/><path d="M10 11.5V9h3"/>',
+  'fa-bolt': '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   'fa-pen-to-square': '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/>'
+};
+const KS_MENU_COLOR_THEMES = {
+  'Produk':        { fg: '#7c3aed', darkFg: '#c4b5fd' },
+  'Buka Fitur':    { fg: '#d97706', darkFg: '#fcd34d' },
+  'Order':         { fg: '#059669', darkFg: '#6ee7b7' },
+  'Riwayat':       { fg: '#2563eb', darkFg: '#93c5fd' },
+  'Bonus':         { fg: '#db2777', darkFg: '#f9a8d4' },
+  'Ops':           { fg: '#0d9488', darkFg: '#5eead4' },
+  'Gajian':        { fg: '#16a34a', darkFg: '#86efac' },
+  'User':          { fg: '#4f46e5', darkFg: '#a5b4fc' },
+  'PPOB':          { fg: '#ea580c', darkFg: '#fdba74' },
+  'Catatan':       { fg: '#ca8a04', darkFg: '#fde047' },
+  'Transfer':      { fg: '#0284c7', darkFg: '#7dd3fc' },
+  'Printer':       { fg: '#475569', darkFg: '#cbd5e1' },
+  'Rekap':         { fg: '#0891b2', darkFg: '#67e8f9' },
+  'Atur Target':   { fg: '#e11d48', darkFg: '#fda4af' },
+  'Jadwal Target': { fg: '#9333ea', darkFg: '#d8b4fe' },
+  'Backup':        { fg: '#1d4ed8', darkFg: '#93c5fd' }
 };
 function ksArcIcon(icon, size = 23){
   const body = KS_ARC_SVG_PATHS[icon];
   if(!body) return `<i class="fas ${icon}"></i>`;
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
-function ksMenu(label,sub,icon,action){return `<button class="ks-menu-card" onclick="${action}"><div class="ks-menu-ico">${ksArcIcon(icon, 24)}</div><strong>${label}</strong>${sub?`<small>${sub}</small>`:""}</button>`}
+function ksMenu(label,sub,icon,action){
+  const t = KS_MENU_COLOR_THEMES[label];
+  const vars = t ? ` style="--m-fg:${t.fg};--m-dfg:${t.darkFg}"` : '';
+  return `<button class="ks-menu-card"${vars} onclick="${action}"><div class="ks-menu-ico">${ksArcIcon(icon, 24)}</div><strong>${label}</strong>${sub?`<small>${sub}</small>`:""}</button>`;
+}
 function confirmAdminLogout(){
   if(confirm('Keluar dari akun Admin Only?'))logout();
 }
@@ -9399,7 +9422,7 @@ window.renderDrawerWithdrawalCard = function() {
 const __baseRenderHomeProdukPatch=renderHome;
 renderHome = function() {
   let html = __baseRenderHomeProdukPatch();
-  const produkMenu = `<button class="ks-menu-card" onclick="go('products')"><div class="ks-menu-ico">${ksArcIcon('fa-box', 24)}</div><strong>Produk</strong><small>Kelola</small></button>`;
+  const produkMenu = ksMenu('Produk', 'Kelola', 'fa-box', "go('products')");
   if(html.includes('<div class="ks-menu-grid">')){
     html = html.replace('<div class="ks-menu-grid">', `<div class="ks-menu-grid">${produkMenu}`);
   }

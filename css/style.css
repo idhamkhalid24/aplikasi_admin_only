@@ -4543,3 +4543,35 @@ html[data-theme="dark"] .ks-outlet-actions button.ks-logout-btn {
   border-color: rgba(239, 68, 68, 0.28) !important;
 }
 
+/* Warna unik per icon menu home Admin Only (tanpa kotak/shadow belakang) */
+html:not([data-theme="dark"]) .ks-menu-card[style*="--m-fg"] .ks-menu-ico,
+html:not([data-theme="dark"]) .ks-menu-card[style*="--m-fg"]:nth-child(3n) .ks-menu-ico,
+html:not([data-theme="dark"]) .ks-menu-card[style*="--m-fg"]:nth-child(3n+2) .ks-menu-ico {
+  color: var(--m-fg) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+html:not([data-theme="dark"]) .ks-menu-card[style*="--m-fg"] .ks-menu-ico i,
+html:not([data-theme="dark"]) .ks-menu-card[style*="--m-fg"] .ks-menu-ico svg {
+  color: var(--m-fg) !important;
+  filter: none !important;
+}
+html[data-theme="dark"] .ks-menu-card[style*="--m-dfg"] .ks-menu-ico,
+html[data-theme="dark"] .ks-menu-card[style*="--m-dfg"]:nth-child(3n) .ks-menu-ico,
+html[data-theme="dark"] .ks-menu-card[style*="--m-dfg"]:nth-child(3n+2) .ks-menu-ico {
+  color: var(--m-dfg) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .ks-menu-card[style*="--m-dfg"] .ks-menu-ico:before {
+  display: none !important;
+  content: none !important;
+}
+html[data-theme="dark"] .ks-menu-card[style*="--m-dfg"] .ks-menu-ico i,
+html[data-theme="dark"] .ks-menu-card[style*="--m-dfg"] .ks-menu-ico svg {
+  color: var(--m-dfg) !important;
+  filter: none !important;
+}
+
