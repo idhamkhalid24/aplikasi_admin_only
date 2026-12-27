@@ -3344,12 +3344,22 @@ html:not([data-theme="dark"]) .online-header {
   content: none !important;
 }
 
-html:not([data-theme="dark"]) .ks-page-title h1 {
+html:not([data-theme="dark"]) .ks-page-title h1,
+html:not([data-theme="dark"]) .online-title h1 {
   color: #09090b !important;
 }
 
-html:not([data-theme="dark"]) .ks-page-title .sub {
+html:not([data-theme="dark"]) .ks-page-title .sub,
+html:not([data-theme="dark"]) .online-title .sub {
   color: #71717a !important;
+}
+
+html:not([data-theme="dark"]) .online-back,
+html:not([data-theme="dark"]) .online-head-action {
+  background: #ffffff !important;
+  border: 1px solid #e4e4e7 !important;
+  color: #18181b !important;
+  box-shadow: none !important;
 }
 
 /* Calm light login screen */
