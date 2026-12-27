@@ -696,7 +696,7 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
   function askPin(message="Masukkan PIN admin:"){return new Promise(resolve=>{const old=document.getElementById("pinModal");if(old)rawCloseModal("pinModal",{runCallback:true});const wrap=document.createElement("div");wrap.id="pinModal";wrap.className="modal show";wrap.style.zIndex="900";wrap.innerHTML=`<div class="sheet"><div class="sheetHead"><div><div class="title">Konfirmasi PIN</div><div class="meta">${esc(message).replace(/\n/g,"<br>")}</div></div><button class="btn icon" id="pinCancel"><i class="fas fa-xmark"></i></button></div><input id="pinInput" class="input" type="password" inputmode="numeric" placeholder="PIN admin" style="text-align:center;font-size:18px;letter-spacing:.12em"><div class="grid2" style="margin-top:10px"><button class="btn" id="pinNo">Batal</button><button class="btn primary" id="pinOk">Lanjut</button></div></div>`;document.body.appendChild(wrap);let settled=false;const done=v=>{if(settled)return;settled=true;modalCloseCallbacks.delete("pinModal");closeModalWithBack("pinModal",{runCallback:false});resolve(v)};modalCloseCallbacks.set("pinModal",()=>{if(settled)return;settled=true;resolve(null)});pushModalHistory("pinModal");wrap.querySelector("#pinCancel").onclick=()=>done(null);wrap.querySelector("#pinNo").onclick=()=>done(null);wrap.querySelector("#pinOk").onclick=()=>done(String(wrap.querySelector("#pinInput").value||"").trim());wrap.onclick=e=>{if(e.target===wrap)done(null)};setTimeout(()=>wrap.querySelector("#pinInput")?.focus(),50)})}
   function controlButton(){const active=state.page==="control";return`<button class="btn icon controlBtn ${active?"active":""}" onclick="go('control')" title="Catatan Home Staff & Harian"><i class="fas fa-clipboard-list"></i></button>`}function header(title,subtitle){return`<div class="top"><div class="brand"><div><h1>${title}</h1><div class="sub">${subtitle}</div></div></div><div class="row">${themeButton()}${controlButton()}<button class="btn icon" onclick="refreshFromHeader()" title="Refresh data halaman ini"><i class="fas fa-rotate"></i></button><button class="btn icon red" onclick="logout()"><i class="fas fa-right-from-bracket"></i></button></div></div>`}function optionUsers(selected=""){return activeUsers().map(u=>`<option value="${esc(u.username)}" ${cleanUser(selected)===cleanUser(u.username)?"selected":""}>${esc(u.name||u.username)} (@${esc(u.username)})</option>`).join("")}function optionClosingUsers(){const globalStatus=getTodayGlobalClosing()?"SUDAH CLOSING":"GLOBAL";return`<option value="global" ${state.closingTarget==="global"?"selected":""}>Semua / Global - ${globalStatus}</option>`+realActiveUsers().filter(u=>String(u.role||"").toLowerCase()!=="admin").map(u=>`<option value="${esc(u.username)}" ${cleanUser(state.closingTarget)===cleanUser(u.username)?"selected":""}>${esc(u.name||u.username)} (@${esc(u.username)}) - ${closingStatusLabelForUser(u)}</option>`).join("")}function syncUserSelects(){for(const id of["trxUser","bonusUser","attUser"]){const el=$(id);if(el)el.innerHTML=optionUsers(state.user?.username)}}
   function showLogin(){$("tabs").classList.add("hide");$("fab").classList.add("hide");$("view").innerHTML=`<section class="login"><div class="card loginBox loginCardFancy"><div class="loginThemeRow"><span class="chip"><i class="fas fa-palette"></i> <span class="themeLabel">${themeLabel()}</span></span>${themeButton()}</div><div class="loginHero"><h1 style="text-align:center;font-size:24px">Only Admin</h1><div class="sub" style="text-align:center;margin-bottom:16px">Koleksi Terbaik Untuk Muslimah Hebat</div></div><div class="form"><input id="loginUser" class="input" placeholder="Username admin" autocomplete="username"><input id="loginPin" class="input" type="password" inputmode="numeric" placeholder="PIN" autocomplete="current-password"><button class="btn primary full" onclick="login()"><i class="fas fa-unlock-keyhole"></i> Masuk</button></div></div></section>`;syncThemeUi()}async function login(){const username=cleanUser($("loginUser").value),pin=String($("loginPin").value||"").trim();if(!username||!pin)return toast("Username & PIN wajib",true);setBusy(true);try{const res=await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/auth-login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,pin,app:"admin"})});const data=await res.json().catch(()=>null);if(!res.ok||!data?.ok||!data?.sessionToken||!data?.user)throw new Error(data?.error||"Login gagal");const u=data.user;state.user={username:cleanUser(u.username||username),name:u.name||u.username||username,role:u.role||"admin",sessionToken:String(data.sessionToken)};localStorage.setItem(SESSION_KEY,JSON.stringify(state.user));await refreshAll(true);const loginNotifTarget=typeof window.consumePendingAdminNotificationPage==="function"?window.consumePendingAdminNotificationPage():"";go(loginNotifTarget||"home")}catch(e){toast(e.message||"Login gagal",true)}finally{setBusy(false)}}window.login=login;window.logout=()=>{localStorage.removeItem(SESSION_KEY);Object.assign(state,{user:null,tx:[],att:[],closing:[],manual:[],unlockRequests:[]});showLogin()};
-  async function fetchCashFisik(){const dk=state.txDate||dateKey();try{const{data,error}=await cashDb.from("transactions").select("id,date,description,amount,type,category_id,category_name").eq("owner_id",CASH_FISIK_OWNER_ID).eq("date",dk).order("id",{ascending:false});if(error)throw error;state.cashRows=data||[]}catch(e){console.warn("cash fisik supabase gagal",e);state.cashRows=[]}try{const{data,error}=await cashDb.from(CASH_DRAWER_TABLE).select("*").eq("owner_id",CASH_FISIK_OWNER_ID).eq("date_key",dk).order("created_at",{ascending:false}).limit(20);if(error)throw error;state.cashAuditRows=(data||[]).map(normalizeAdminCashDrawerAudit)}catch(e){console.warn("audit laci cash read-only gagal",e);state.cashAuditRows=[]}}
+  async function fetchCashFisik(){const dk=state.txDate||dateKey();try{const{data,error}=await cashDb.from("transactions").select("id,date,description,amount,type,category_id,category_name,created_at").eq("owner_id",CASH_FISIK_OWNER_ID).eq("date",dk).order("id",{ascending:false});if(error)throw error;state.cashRows=data||[]}catch(e){console.warn("cash fisik supabase gagal",e);state.cashRows=[]}try{const{data,error}=await cashDb.from(CASH_DRAWER_TABLE).select("*").eq("owner_id",CASH_FISIK_OWNER_ID).eq("date_key",dk).order("created_at",{ascending:false}).limit(20);if(error)throw error;state.cashAuditRows=(data||[]).map(normalizeAdminCashDrawerAudit)}catch(e){console.warn("audit laci cash read-only gagal",e);state.cashAuditRows=[]}}
   async function refreshAll(force=false, isBackground=false){
     if(!state.user)return;
     const dk=state.txDate || dateKey();
@@ -7231,7 +7231,8 @@ renderHome=function(){
       const pm=String(t.paymentMethod||t.paymentLabel||t.payment||'').toLowerCase();
       return(!pm.includes('qris')&&!pm.includes('transfer'))?sum+adminSettledTxAmount(t):sum;
     },0);
-    totalKembalian=reserveBase+cashAfterReserve;
+    const cashExpAfterReserve=sumAdminPostCloseLaciDeductions(state.cashRows||[],reserveTime);
+    totalKembalian=reserveBase+cashAfterReserve-cashExpAfterReserve;
     const totalLaciNow=cashFisik+(hasYdCash?ydNominal:0);
     const siapSetor=totalLaciNow-totalKembalian;
     const setorLabel=siapSetor<0?'Kurang':'Siap setor';
@@ -8678,10 +8679,41 @@ function computeAdminYesterdaySalesTotal(ydData = state.adminYdDrawerData) {
     .reduce((sum, t) => sum + adminSettledTxAmount(t), 0);
 }
 
+function adminSupabaseTxMs(r) {
+  const idNum = Number(r?.id || 0);
+  if (idNum >= 1000000000000 && idNum < 2000000000000) return idNum;
+  const ct = Date.parse(r?.created_at || r?.createdAt || "");
+  return Number.isFinite(ct) && ct > 0 ? ct : 0;
+}
+
+function isAdminPostCloseLaciDeductionTx(r) {
+  if (!r || String(r.type || "").toLowerCase() !== "expense") return false;
+  if (isAdminCashDrawerAdjustmentTx(r)) return false;
+  const desc = String(r.description || "");
+  if (desc.startsWith(OPS_PREFIX) || isAdminLaciFundedDesc(desc)) return true;
+  if (desc.startsWith(CASHOUT_PREFIX)) {
+    const isAutoQris = desc.includes('[AUTO-QRIS:') || /QRIS\s+otomatis\s+kasir/i.test(desc);
+    return !isAutoQris;
+  }
+  return false;
+}
+
+function sumAdminPostCloseLaciDeductions(cashRows = [], afterMs = 0) {
+  const t0 = Number(afterMs || 0);
+  if (!t0 || !Array.isArray(cashRows)) return 0;
+  let sum = 0;
+  for (const r of cashRows) {
+    if (!isAdminPostCloseLaciDeductionTx(r)) continue;
+    if (adminSupabaseTxMs(r) > t0) sum += Math.abs(Number(r.amount || 0));
+  }
+  return sum;
+}
+
 function computeAdminYesterdayDrawerNominal(ydData = state.adminYdDrawerData) {
   if (!ydData || typeof ydData !== "object") return 0;
   const dws = (ydData.dws || []).filter(w => !w.deleted);
   const txListYd = (ydData.txs || []).filter(t => !t.deleted && !isTrialRecord(t) && !isAdminDigitalUnsettled(t));
+  const cashRowsYd = ydData.cashRows || [];
   if (dws.length) {
     let latestDw = dws[0];
     for (const w of dws) {
@@ -8696,7 +8728,8 @@ function computeAdminYesterdayDrawerNominal(ydData = state.adminYdDrawerData) {
         if (!p.includes("qris") && !p.includes("transfer")) cashTxAfter += Number(t.amount || 0);
       }
     }
-    return leftAmount + cashTxAfter;
+    const cashExpAfter = sumAdminPostCloseLaciDeductions(cashRowsYd, wdTime);
+    return leftAmount + cashTxAfter - cashExpAfter;
   }
   let cashSum = 0;
   for (const t of txListYd) {
@@ -8716,7 +8749,15 @@ async function loadAdminYesterdayDrawerData(force = false) {
     try {
       const dwQ = query(collection(db, 'drawer_withdrawals'), where('dateKey', '==', ydKey), limit(50));
       const txQ = query(collection(db, 'transactions'), where('dateKey', '==', ydKey), limit(180));
-      const [snapDw, snapTx, resYd] = await Promise.all([
+      const cashYdPromise = (typeof cashDb !== 'undefined')
+        ? Promise.resolve(
+            cashDb.from("transactions")
+              .select("id,date,description,amount,type,category_id,category_name,created_at")
+              .eq("owner_id", CASH_FISIK_OWNER_ID)
+              .eq("date", ydKey)
+          ).then(({ data }) => (Array.isArray(data) ? data : [])).catch(() => [])
+        : Promise.resolve([]);
+      const [snapDw, snapTx, resYd, cashRowsYd] = await Promise.all([
         getDocs(dwQ).catch(() => ({ docs: [] })),
         getDocs(txQ).catch(() => ({ docs: [] })),
         Promise.resolve(
@@ -8726,18 +8767,19 @@ async function loadAdminYesterdayDrawerData(force = false) {
             .eq('deleted', false)
             .order('created_at_ms', { ascending: false })
             .limit(1)
-        ).then(({ data }) => (data && data[0] ? data[0] : null)).catch(() => null)
+        ).then(({ data }) => (data && data[0] ? data[0] : null)).catch(() => null),
+        cashYdPromise
       ]);
       const dws_yd = (snapDw.docs || []).map(d => ({ id: d.id, ...d.data() })).filter(w => !w.deleted);
       const txs_yd = (snapTx.docs || []).map(d => ({ id: d.id, ...d.data() })).filter(t => !t.deleted && !isTrialRecord(t));
       if (resYd) {
         dws_yd.push({ createdAtMs: resYd.created_at_ms, remainingAmount: resYd.amount, isReserve: true });
       }
-      state.adminYdDrawerData = { dws: dws_yd, txs: txs_yd, dk: ydKey };
+      state.adminYdDrawerData = { dws: dws_yd, txs: txs_yd, cashRows: cashRowsYd, dk: ydKey };
       if (state.page === 'home' && !document.querySelector('.modal.show') && typeof render === 'function') render();
       return state.adminYdDrawerData;
     } catch (e) {
-      state.adminYdDrawerData = { dws: [], txs: [], dk: ydKey };
+      state.adminYdDrawerData = { dws: [], txs: [], cashRows: [], dk: ydKey };
       return state.adminYdDrawerData;
     } finally {
       state._adminYdDrawerPromise = null;
@@ -8986,7 +9028,7 @@ window.setDrawerDate = async function(val) {
     try {
       if (typeof cashDb !== 'undefined') {
         const { data, error } = await cashDb.from("transactions")
-          .select("id,date,description,amount,type,category_id,category_name")
+          .select("id,date,description,amount,type,category_id,category_name,created_at")
           .eq("owner_id", CASH_FISIK_OWNER_ID)
           .eq("date", dk)
           .order("id", { ascending: false });
@@ -9006,9 +9048,18 @@ window.setDrawerDate = async function(val) {
     try {
       const dwQ_yd = query(collection(db, 'drawer_withdrawals'), where('dateKey', '==', ydKey), limit(50));
       const txQ_yd = query(collection(db, 'transactions'), where('dateKey', '==', ydKey), limit(180));
-      const [snapDw, snapTx] = await Promise.all([
+      const cashYdQ = (typeof cashDb !== 'undefined')
+        ? Promise.resolve(
+            cashDb.from("transactions")
+              .select("id,date,description,amount,type,category_id,category_name,created_at")
+              .eq("owner_id", CASH_FISIK_OWNER_ID)
+              .eq("date", ydKey)
+          ).then(({ data }) => (Array.isArray(data) ? data : [])).catch(() => [])
+        : Promise.resolve([]);
+      const [snapDw, snapTx, cashRowsYd] = await Promise.all([
         getDocs(dwQ_yd),
-        getDocs(txQ_yd)
+        getDocs(txQ_yd),
+        cashYdQ
       ]);
       const dws_yd = snapDw.docs.map(d => ({id: d.id, ...d.data()}));
       const txs_yd = snapTx.docs.map(d => ({id: d.id, ...d.data()})).filter(t => !t.deleted && !isTrialRecord(t));
@@ -9023,14 +9074,14 @@ window.setDrawerDate = async function(val) {
         dws_yd.push({ createdAtMs: res_yd.created_at_ms, remainingAmount: res_yd.amount, isReserve: true });
       }
       
-      state.ydDataForDrawerDate = { dws: dws_yd, txs: txs_yd, dk: ydKey };
+      state.ydDataForDrawerDate = { dws: dws_yd, txs: txs_yd, cashRows: cashRowsYd, dk: ydKey };
       if (dk === dateKey()) {
-        state.adminYdDrawerData = { dws: dws_yd, txs: txs_yd, dk: ydKey };
+        state.adminYdDrawerData = { dws: dws_yd, txs: txs_yd, cashRows: cashRowsYd, dk: ydKey };
       }
     } catch(e) {
-      state.ydDataForDrawerDate = { dws: [], txs: [], dk: ydKey };
+      state.ydDataForDrawerDate = { dws: [], txs: [], cashRows: [], dk: ydKey };
       if (dk === dateKey()) {
-        state.adminYdDrawerData = { dws: [], txs: [], dk: ydKey };
+        state.adminYdDrawerData = { dws: [], txs: [], cashRows: [], dk: ydKey };
       }
     }
 
@@ -9065,32 +9116,7 @@ window.renderDrawerWithdrawalCard = function() {
 
   // Hitung uang kemarin (ydNominal)
   const ydDataForEst = isToday ? state.adminYdDrawerData : state.ydDataForDrawerDate;
-  let ydNominalForEst = 0;
-  if (ydDataForEst) {
-    const dws_yd = (ydDataForEst.dws || []).filter(w => !w.deleted);
-    const txListYd = (ydDataForEst.txs || []).filter(t => !t.deleted && !isTrialRecord(t) && !isAdminDigitalUnsettled(t));
-    if (dws_yd.length) {
-      let latestDw = dws_yd[0];
-      for (const w of dws_yd) { if (Number(w.createdAtMs || 0) > Number(latestDw.createdAtMs || 0)) latestDw = w; }
-      const leftAmount = Number(latestDw.remainingAmount || 0);
-      const wdTime = Number(latestDw.createdAtMs || 0);
-      let cashTxAfter = 0;
-      for (const t of txListYd) {
-        if ((t.createdAtMs || t.dateMs || 0) > wdTime) {
-          const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-          if (!p.includes("qris") && !p.includes("transfer")) cashTxAfter += Number(t.amount || 0);
-        }
-      }
-      ydNominalForEst = leftAmount + cashTxAfter;
-    } else {
-      let cashSumYd = 0;
-      for (const t of txListYd) {
-        const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-        if (!p.includes("qris") && !p.includes("transfer")) cashSumYd += Number(t.amount || 0);
-      }
-      ydNominalForEst = cashSumYd;
-    }
-  }
+  const ydNominalForEst = computeAdminYesterdayDrawerNominal(ydDataForEst);
 
   // Hitung estimasi
   let estHtml = '';
@@ -9156,7 +9182,8 @@ window.renderDrawerWithdrawalCard = function() {
         if (!p.includes('qris') && !p.includes('transfer')) cashTxAfter += Number(t.amount||0);
       }
     }
-    const estimate = leftAmount + cashTxAfter;
+    const cashExpAfter = sumAdminPostCloseLaciDeductions((isToday ? state.cashRows : state.cashRowsForDrawerDate) || [], latestTime);
+    const estimate = leftAmount + cashTxAfter - cashExpAfter;
     estHtml = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
         <div>
@@ -9167,7 +9194,7 @@ window.renderDrawerWithdrawalCard = function() {
         ${isToday && !isReserve ? `<button class="btn red" style="padding:0 8px;min-height:30px;font-size:12px;border-radius:6px;background:#ffffff;border:1px solid #fecaca;color:#dc2626;" onclick="deleteDrawerWithdrawal('${latestDw.id}')" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
       </div>
       <div class="meta" style="margin-top:6px;line-height:1.4">
-        Sisa laci (Rp ${rupiah(leftAmount)}) + Cash setelah ${isReserve ? 'disisihkan' : 'tarikan'} (Rp ${rupiah(cashTxAfter)})
+        Sisa laci (Rp ${rupiah(leftAmount)}) + Cash setelah ${isReserve ? 'disisihkan' : 'tarikan'} (Rp ${rupiah(cashTxAfter)})${cashExpAfter > 0 ? ` − Pengeluaran laci setelahnya (Rp ${rupiah(cashExpAfter)})` : ''}
         <br><span style="font-size:11px;opacity:0.8">${isReserve ? 'Staf menyisihkan Rp ' + rupiah(leftAmount) : 'Owner menarik Rp ' + rupiah(withdrawnAmount)}</span>
       </div>`;
   }
@@ -9202,16 +9229,25 @@ window.renderDrawerWithdrawalCard = function() {
         
         const dwQ = query(collection(db, 'drawer_withdrawals'), where('dateKey', '==', ydKey), limit(50));
         const txQ = query(collection(db, 'transactions'), where('dateKey', '==', ydKey), limit(180));
+        const cashYdQ = (typeof cashDb !== 'undefined')
+          ? Promise.resolve(
+              cashDb.from("transactions")
+                .select("id,date,description,amount,type,category_id,category_name,created_at")
+                .eq("owner_id", CASH_FISIK_OWNER_ID)
+                .eq("date", ydKey)
+            ).then(({ data }) => (Array.isArray(data) ? data : [])).catch(() => [])
+          : Promise.resolve([]);
         
         p2 = Promise.all([
           getDocs(dwQ).then(snap => snap.docs.map(d => ({id:d.id, ...d.data()}))),
           getDocs(txQ).then(snap => snap.docs.map(d => ({id:d.id, ...d.data()}))),
-          supabase.from('staff_change_reserve').select('*').eq('date_key', ydKey).eq('deleted', false).order('created_at_ms', { ascending: false }).limit(1).then(({data}) => data && data[0] ? data[0] : null)
-        ]).then(([dws, txs, res_yd]) => {
+          supabase.from('staff_change_reserve').select('*').eq('date_key', ydKey).eq('deleted', false).order('created_at_ms', { ascending: false }).limit(1).then(({data}) => data && data[0] ? data[0] : null),
+          cashYdQ
+        ]).then(([dws, txs, res_yd, cashRows]) => {
           if (res_yd) dws.push({ createdAtMs: res_yd.created_at_ms, remainingAmount: res_yd.amount, isReserve: true });
-          state.adminYdDrawerData = { dws, txs, dk: ydKey };
+          state.adminYdDrawerData = { dws, txs, cashRows, dk: ydKey };
         }).catch(() => {
-          state.adminYdDrawerData = { dws: [], txs: [], dk: ydKey };
+          state.adminYdDrawerData = { dws: [], txs: [], cashRows: [], dk: ydKey };
         });
       }
 
@@ -9268,35 +9304,10 @@ window.renderDrawerWithdrawalCard = function() {
       
       const cashFisik = adminRoundRp(totalToday - dedTotal);
 
-      // Hitung uang kemarin (berdasarkan data Firebase ydData)
-      let ydNominal = 0;
-      if (ydData) {
-        const dws = (ydData.dws || []).filter(w => !w.deleted);
-        const txListYd = (ydData.txs || []).filter(t => !t.deleted && !isTrialRecord(t) && !isAdminDigitalUnsettled(t));
-        if (dws.length) {
-          let latestDw = dws[0];
-          for (const w of dws) { if ((w.createdAtMs || 0) > (latestDw.createdAtMs || 0)) latestDw = w; }
-          const latestTime = Number(latestDw.createdAtMs || 0);
-          const leftAmount = Number(latestDw.remainingAmount || 0);
-          let cashTxAfter = 0;
-          for (const t of txListYd) {
-            if (Number(t.createdAtMs || 0) > latestTime) {
-              const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-              if (!p.includes("qris") && !p.includes("transfer")) cashTxAfter += Number(t.amount || 0);
-            }
-          }
-          ydNominal = leftAmount + cashTxAfter;
-        } else {
-          let cashSum = 0;
-          for (const t of txListYd) {
-            const p = String(t.paymentMethod || t.paymentLabel || t.payment || "").toLowerCase();
-            if (!p.includes("qris") && !p.includes("transfer")) cashSum += Number(t.amount || 0);
-          }
-          ydNominal = cashSum;
-        }
-      }
+      // Hitung uang kemarin (berdasarkan data Firebase ydData + pengeluaran laci setelah closing kemarin)
+      const ydNominal = computeAdminYesterdayDrawerNominal(ydData);
       
-      // Hitung kembalian plus transaksi masuk setelahnya (mirip logika staf app)
+      // Hitung kembalian plus transaksi masuk & dikurangi pengeluaran laci setelahnya
       const txAfterReserve = txList.filter(t => {
         const tms = Number(t.createdAtMs || 0);
         if (tms <= reserveTime) return false;
@@ -9304,7 +9315,8 @@ window.renderDrawerWithdrawalCard = function() {
         return !pm.includes('qris') && !pm.includes('transfer');
       });
       const cashBaru = txAfterReserve.reduce((s, t) => s + Number(t.amount || 0), 0);
-      const totalKembalian = baseAmount + cashBaru;
+      const cashExpAfterReserve = sumAdminPostCloseLaciDeductions((isToday ? state.cashRows : state.cashRowsForDrawerDate) || [], reserveTime);
+      const totalKembalian = baseAmount + cashBaru - cashExpAfterReserve;
       
       const totalDisetor = cashFisik + ydNominal - totalKembalian;
 
@@ -9343,6 +9355,11 @@ window.renderDrawerWithdrawalCard = function() {
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
             <span style="color:#71717a">Cash masuk setelahnya:</span>
             <span style="font-weight:700;color:#dc2626">- ${rp(cashBaru)}</span>
+          </div>` : ''}
+          ${cashExpAfterReserve > 0 ? `
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+            <span style="color:#71717a">Pengeluaran dari kembalian:</span>
+            <span style="font-weight:700;color:#16a34a">+ ${rp(cashExpAfterReserve)}</span>
           </div>` : ''}
           <div style="display:flex;justify-content:space-between;font-size:12px;border-top:1px dashed #d4d4d8;padding-top:4px;margin-top:4px">
             <span style="font-weight:800;color:#18181b">Total uang laci disetor:</span>
