@@ -594,6 +594,7 @@ function normalizeWaNotifySettings(data) {
   function parseClosingTimeInput(value){const m=String(value||"").trim().replace(".",":").match(/^(\d{1,2}):(\d{2})$/);if(!m)return null;const hour=Number(m[1]),minute=Number(m[2]);if(!Number.isInteger(hour)||!Number.isInteger(minute)||hour<0||hour>23||minute<0||minute>59)return null;return{hour,minute,label:`${String(hour).padStart(2,"0")}:${String(minute).padStart(2,"0")}`}}
   function getUserRate(u){const user=typeof u==="string"?userBy(u):u,raw=Number(user?.transactionBonusRate);if(Number.isFinite(raw)&&raw>=0)return raw;const percent=Number(user?.transactionBonusPercent);if(Number.isFinite(percent)&&percent>=0)return percent/100;return Number(state.bonusSettings.transactionBonusRate||DEFAULT_TRANSACTION_BONUS_RATE)}function getClosingMinute(u){const user=typeof u==="string"?userBy(u):u;if(isDaily(user))return 0;const n=Number(user?.closingBonusPerMinute);return Number.isFinite(n)&&n>=0?n:Number(state.bonusSettings.closingBonusPerMinute||DEFAULT_CLOSING_BONUS_PER_MINUTE)}function closingDelayMinutes(d=now(),source=null){const p=d instanceof Date?d:now(),wib=p.toLocaleTimeString("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).split(":");const current=Number(wib[0])*60+Number(wib[1]);return Math.max(0,current-getClosingDeadlineMinutes(source))}function delayFromTimeLabel(label,source=null){const m=String(label||"").match(/^(\d{1,2}):(\d{2})$/);if(!m)return null;const h=Number(m[1]),min=Number(m[2]);if(h<0||h>23||min<0||min>59)return null;return Math.max(0,h*60+min-getClosingDeadlineMinutes(source))}function currentWibTimeLabel(){return new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Jakarta"}).replace(".",":")}function formatAttendanceTime(rec){return new Date(recordTimeMs(rec)).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jakarta"}).replace(".",":")}
   function cashOutType(rec){const m=String(rec.description||"").match(/^\[CASHOUT:(\w+)\]/i);return m?String(m[1]).toLowerCase():"lainnya"}
+  function isAdminLaciFundedDesc(desc=""){return /\[SUMBER:LACI\]/i.test(String(desc||""))}
   function adminRoundRp(n){return Math.round(Number(n||0))}
   function normalizeAdminCashDrawerAudit(r={}){const diff=adminRoundRp(r.differenceAmount??r.difference_amount??0),status=String(r.status||(diff<0?"minus":diff>0?"lebih":"pas")).toLowerCase(),date=String(r.dateKey||r.date_key||r.date||dateKey()).slice(0,10);return{id:Number(r.id)||0,owner_id:r.owner_id||CASH_FISIK_OWNER_ID,dateKey:date,baseAmount:adminRoundRp(r.baseAmount??r.base_amount??0),expectedAmount:adminRoundRp(r.expectedAmount??r.expected_amount??0),actualAmount:adminRoundRp(r.actualAmount??r.actual_amount??0),differenceAmount:diff,previousAdjustmentAmount:adminRoundRp(r.previousAdjustmentAmount??r.previous_adjustment_amount??0),adjustmentAmount:adminRoundRp(r.adjustmentAmount??r.adjustment_amount??0),status:["minus","pas","lebih"].includes(status)?status:(diff<0?"minus":diff>0?"lebih":"pas"),createdAt:r.createdAt||r.created_at||"",updatedAt:r.updatedAt||r.updated_at||""}}
   function isAdminCashDrawerAdjustmentTx(r={}){const desc=String(r&&r.description||""),cat=String(r&&r.category_name||"").toLowerCase();return desc.startsWith(CASH_DRAWER_ADJ_PREFIX)||cat===CASH_DRAWER_MINUS_CATEGORY_NAME.toLowerCase()||cat===CASH_DRAWER_PLUS_CATEGORY_NAME.toLowerCase()}
@@ -606,6 +607,7 @@ function normalizeWaNotifySettings(data) {
       const desc=String(r.description||""),amount=Math.abs(Number(r.amount||0)),type=String(r.type||"").toLowerCase();
       if(isAdminCashDrawerAdjustmentTx(r))continue;
       if(type==="expense"&&desc.startsWith(OPS_PREFIX))ops+=amount;
+      else if(type==="expense"&&isAdminLaciFundedDesc(desc))lainnya+=amount;
       if(type==="expense"&&desc.startsWith(CASHOUT_PREFIX)){
         const t=cashOutType(r);
         const isAutoQris = desc.includes('[AUTO-QRIS:') || /QRIS\s+otomatis\s+kasir/i.test(desc);
@@ -7585,7 +7587,12 @@ function startTransactionsRealtime(){
         .channel('rocky_admin_cash_realtime_v1')
         .on('postgres_changes',{event:'*',schema:'public',table:'transactions'}, payload=>{
            clearTimeout(txRealtimeDebounceTimer);
-           txRealtimeDebounceTimer = setTimeout(()=>{ refreshAll(true, true); }, 1500);
+           txRealtimeDebounceTimer = setTimeout(()=>{
+             if (typeof setDrawerDate === 'function' && state.drawerDate && state.drawerDate !== dateKey()) {
+               setDrawerDate(state.drawerDate);
+             }
+             refreshAll(true, true);
+           }, 1500);
         })
         .on('postgres_changes',{event:'*',schema:'public',table:'cash_drawer_audits'}, payload=>{
            clearTimeout(txRealtimeDebounceTimer);
@@ -8834,6 +8841,7 @@ window.renderDrawerWithdrawalCard = function() {
       const desc = String(r.description || ""), amount = Math.abs(Number(r.amount || 0)), type = String(r.type || "").toLowerCase();
       if (isAdminCashDrawerAdjustmentTx(r)) continue;
       if (type === "expense" && desc.startsWith(OPS_PREFIX)) ops += amount;
+      else if (type === "expense" && isAdminLaciFundedDesc(desc)) lainnya += amount;
       if (type === "expense" && desc.startsWith(CASHOUT_PREFIX)) {
         const t_c = cashOutType(r);
         const isAutoQris = desc.includes('[AUTO-QRIS:') || /QRIS\s+otomatis\s+kasir/i.test(desc);
@@ -8971,6 +8979,7 @@ window.renderDrawerWithdrawalCard = function() {
         const desc = String(r.description || ""), amount = Math.abs(Number(r.amount || 0)), type = String(r.type || "").toLowerCase();
         if (isAdminCashDrawerAdjustmentTx(r)) continue;
         if (type === "expense" && desc.startsWith(OPS_PREFIX)) ops += amount;
+        else if (type === "expense" && isAdminLaciFundedDesc(desc)) lainnya += amount;
         if (type === "expense" && desc.startsWith(CASHOUT_PREFIX)) {
           const t_c = cashOutType(r);
           const isAutoQris = desc.includes('[AUTO-QRIS:') || /QRIS\s+otomatis\s+kasir/i.test(desc);
