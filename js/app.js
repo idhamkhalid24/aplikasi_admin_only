@@ -10020,6 +10020,7 @@ const BACKUP_DELETABLE_TABLES = [
   'attendance',
   'manualBonuses',
   'drawer_withdrawals',
+  'online_order_items',
   'online_orders',
   'staff_change_reserve',
   'staff_leave_requests',
@@ -10121,18 +10122,31 @@ function normalizeBackupRow(row) {
   return { ...row, _is_doc_table: false };
 }
 
-async function fetchAllRowsFromTable(tableName) {
+async function fetchAllRowsFromTable(tableName, opts = {}) {
+  const throwOnError = opts && opts.throwOnError === true;
   let allRows = [];
   let from = 0;
   const pageSize = 1000;
+  let useOrder = true;
   while (true) {
     try {
-      const { data, error } = await supabase
+      let queryBuilder = supabase
         .from(tableName)
-        .select('*')
-        .range(from, from + pageSize - 1);
+        .select('*');
+      if (useOrder) {
+        queryBuilder = queryBuilder.order('id', { ascending: true });
+      }
+      let { data, error } = await queryBuilder.range(from, from + pageSize - 1);
+      if (error && useOrder && from === 0) {
+        useOrder = false;
+        ({ data, error } = await supabase
+          .from(tableName)
+          .select('*')
+          .range(from, from + pageSize - 1));
+      }
       if (error) {
         console.warn('Error fetching table ' + tableName + ':', error);
+        if (throwOnError) throw error;
         break;
       }
       if (data && data.length) {
@@ -10144,6 +10158,7 @@ async function fetchAllRowsFromTable(tableName) {
       from += pageSize;
     } catch (e) {
       console.warn('Fetch error table ' + tableName + ':', e);
+      if (throwOnError) throw e;
       break;
     }
   }
@@ -10506,12 +10521,13 @@ window.handleResetDatabaseWithPin = async function() {
     }
 
     let deletedTablesCount = 0;
+    const failedTables = [];
     for (const table of BACKUP_DELETABLE_TABLES) {
       try {
         if (table === 'closings') {
           // Hapus closing harian & __pending_qris_*, namun tetap lindungi seluruh dokumen konfigurasi sistem (__*) lainnya.
           // Menggunakan filter ID eksplisit di JS karena karakter '_' pada SQL LIKE merupakan wildcard 1 karakter.
-          const allClosings = await fetchAllRowsFromTable('closings');
+          const allClosings = await fetchAllRowsFromTable('closings', { throwOnError: true });
           const deletableIds = allClosings.map(r => String(r?.id || '')).filter(isDeletableClosingDocId);
           let hasClosingErr = false;
           for (let i = 0; i < deletableIds.length; i += 50) {
@@ -10523,16 +10539,19 @@ window.handleResetDatabaseWithPin = async function() {
             }
           }
           if (!hasClosingErr) deletedTablesCount++;
+          else failedTables.push(table);
           continue;
         }
         const { error } = await supabase.from(table).delete().not('id', 'is', null);
         if (error) {
           console.warn('Gagal hapus tabel ' + table + ':', error);
+          failedTables.push(table);
         } else {
           deletedTablesCount++;
         }
       } catch (err) {
         console.warn('Error delete tabel ' + table + ':', err);
+        failedTables.push(table);
       }
     }
 
@@ -10549,7 +10568,11 @@ window.handleResetDatabaseWithPin = async function() {
     } catch (_) {}
     clearTransactionalLocalCaches();
 
-    toast('Seluruh data transaksi berhasil dihapus!');
+    if (failedTables.length) {
+      toast('Reset selesai sebagian (' + deletedTablesCount + '/' + BACKUP_DELETABLE_TABLES.length + '). Gagal di: ' + failedTables.join(', '), true);
+    } else {
+      toast('Seluruh data transaksi berhasil dihapus!');
+    }
     render();
   } catch (e) {
     toast('Gagal menghapus data: ' + (e.message || e), true);
@@ -10588,13 +10611,31 @@ window.handleBackupFileSelect = function(e) {
       const content = evt.target.result;
       const parsed = JSON.parse(content);
 
-      if (!parsed || (!parsed.tables && typeof parsed !== 'object')) {
+      if (!parsed || typeof parsed !== 'object') {
         return toast('Format file backup tidak valid', true);
       }
 
-      let tablesObj = parsed.tables;
-      if (!tablesObj && typeof parsed === 'object') {
-        tablesObj = parsed;
+      let rawTablesObj = null;
+      if (parsed.tables && typeof parsed.tables === 'object') {
+        rawTablesObj = parsed.tables;
+      } else if (parsed.backup?.data && typeof parsed.backup.data === 'object') {
+        rawTablesObj = parsed.backup.data;
+      } else if (parsed.data && typeof parsed.data === 'object') {
+        rawTablesObj = parsed.data;
+      } else {
+        rawTablesObj = parsed;
+      }
+
+      const allowedRestoreTables = new Set([...ALL_BACKUP_FETCH_TABLES, ...BACKUP_DELETABLE_TABLES]);
+      const tablesObj = {};
+      Object.entries(rawTablesObj || {}).forEach(([tbl, val]) => {
+        if (Array.isArray(val) && (allowedRestoreTables.has(tbl) || DOC_WRAPPED_TABLES.has(tbl) || FLAT_SQL_BACKUP_TABLES.has(tbl))) {
+          tablesObj[tbl] = val;
+        }
+      });
+
+      if (!Object.keys(tablesObj).length) {
+        return toast('Tidak ada tabel yang dikenali di file backup JSON ini', true);
       }
 
       state.backupRestore = {
@@ -10602,9 +10643,9 @@ window.handleBackupFileSelect = function(e) {
         fileName: file.name,
         parsed: {
           app: parsed.app || 'Rocky Hijab POS',
-          exported_at_local: parsed.exported_at_local || parsed.exported_at || new Date().toLocaleString('id-ID'),
-          exported_by: parsed.exported_by || 'Admin',
-          tables: tablesObj || {}
+          exported_at_local: parsed.exported_at_local || parsed.exported_at || parsed.exportedAt || new Date().toLocaleString('id-ID'),
+          exported_by: parsed.exported_by || parsed.exportedBy || 'Admin',
+          tables: tablesObj
         },
         restoreMode: 'transaksional'
       };
@@ -10780,6 +10821,7 @@ window.executeRestoreBackupWithPin = async function() {
   try {
     let restoredCount = 0;
     let failedCount = 0;
+    let usersMissingPinCount = 0;
     const failedTables = [];
     const BATCH_SIZE = 50;
 
@@ -10809,15 +10851,41 @@ window.executeRestoreBackupWithPin = async function() {
           if (isDocWrapped || (r._is_doc_table === true && !FLAT_SQL_BACKUP_TABLES.has(t))) {
             const { id, _server_created_at, _is_doc_table, ...data } = r;
             const cleanId = String(id || makeId(t + '_'));
-            if (t === 'users' && (data.pin === undefined || String(data.pin || '').trim() === '') && existingUserPinById.has(cleanId)) {
-              data.pin = existingUserPinById.get(cleanId);
+            if (t === 'users' && (data.pin === undefined || String(data.pin || '').trim() === '')) {
+              if (existingUserPinById.has(cleanId)) {
+                data.pin = existingUserPinById.get(cleanId);
+              } else {
+                usersMissingPinCount++;
+              }
             }
             return {
               id: cleanId,
               data: data
             };
           } else {
-            const { _server_created_at, _is_doc_table, ...flatRow } = r;
+            const {
+              _server_created_at,
+              _is_doc_table,
+              importedToOfflineAt,
+              importedToOfflineAtMs,
+              offlineImportSource,
+              sourceReadActive,
+              sourceLastSeenAt,
+              sourceLastSeenAtMs,
+              sourceInactiveReason,
+              sourceInactiveAt,
+              sourceInactiveAtMs,
+              offlineSnapshotMonthKey,
+              _offlineSnapshotMonthKey,
+              syncedFromAdminDirectAt,
+              syncedFromAdminDirectAtMs,
+              docId,
+              firestoreId,
+              _docId,
+              ...flatRow
+            } = r;
+            const hasOfflineMeta = r.offlineImportSource !== undefined || r.importedToOfflineAt !== undefined || r.sourceReadActive !== undefined || ['admin_direct', 'kaspribadi_direct', 'desktop_sqlite', 'mobile_html', 'pusat_original'].includes(String(flatRow.source || '').toLowerCase());
+            if (hasOfflineMeta && 'source' in flatRow) delete flatRow.source;
             return flatRow;
           }
         });
@@ -10839,6 +10907,8 @@ window.executeRestoreBackupWithPin = async function() {
 
     if (failedCount > 0) {
       toast('Restore sebagian: ' + restoredCount + ' berhasil, ' + failedCount + ' gagal (' + failedTables.join(', ') + ')', true);
+    } else if (usersMissingPinCount > 0) {
+      toast('Sukses restore ' + restoredCount + ' data. Catatan: ' + usersMissingPinCount + ' user belum memiliki PIN di backup — atur PIN di menu User.');
     } else {
       toast('Sukses! ' + restoredCount + ' data berhasil dipulihkan.');
     }
