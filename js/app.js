@@ -7207,11 +7207,11 @@ renderHome=function(){
   const ydSalesTotal=ydLoaded?Math.max(0,computeAdminYesterdaySalesTotal(state.adminYdDrawerData)):0;
   const isBelowYesterday=ydLoaded&&ydSalesTotal>0&&totalToday<ydSalesTotal;
   const isAboveYesterday=ydLoaded&&ydSalesTotal>0&&totalToday>ydSalesTotal;
-  const topBgStyle=' style="background:#18181b!important;color:#ffffff!important;border:1px solid #18181b!important;box-shadow:none!important"';
+  const topBgStyle=' style="background:linear-gradient(135deg,#7c3aed,#5b21b6)!important;color:#ffffff!important;border:1px solid #6d28d9!important;box-shadow:none!important"';
   const topPrimaryColor='#ffffff';
-  const topSubColor='rgba(255,255,255,.72)';
-  const topDividerColor='rgba(255,255,255,.14)';
-  const topPillBg='rgba(255,255,255,.14)';
+  const topSubColor='rgba(255,255,255,.80)';
+  const topDividerColor='rgba(255,255,255,.18)';
+  const topPillBg='rgba(255,255,255,.18)';
   const topPillColor='#ffffff';
   const topNegativeColor='#fca5a5';
   const hasYdCash=ydLoaded&&ydNominal>0;
