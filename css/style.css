@@ -4513,3 +4513,33 @@ html[data-theme="dark"] .io-check-row,
 html[data-theme="dark"] .io-sum-row,
 html[data-theme="dark"] .io-sum-row.total { color: #f4f4f5; }
 /* Hindari layout meloncat saat keyboard HP muncul */
+
+/* Toolbar 4 tombol aksi header outlet (termasuk icon Keluar menggantikan card Keluar) */
+.ks-outlet-actions {
+  gap: 6px !important;
+}
+.ks-outlet-actions .ks-menu-btn,
+.ks-outlet-actions .ks-edit {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  border-radius: 12px !important;
+}
+.ks-outlet-actions svg,
+.ks-outlet-actions .ks-menu-btn svg,
+.ks-outlet-actions .ks-edit svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+html:not([data-theme="dark"]) .ks-outlet-actions button.ks-logout-btn {
+  color: #dc2626 !important;
+  background: #fef2f2 !important;
+  border-color: #fecaca !important;
+}
+html[data-theme="dark"] .ks-outlet-actions button.ks-logout-btn {
+  color: #f87171 !important;
+  background: rgba(239, 68, 68, 0.14) !important;
+  border-color: rgba(239, 68, 68, 0.28) !important;
+}
+
