@@ -695,7 +695,7 @@ Status: ${unlockStatusText(row)}
 Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) return;if(!confirm("Yakin hapus riwayat buka fitur ini? Data dibuat soft-delete dan tidak mengubah status fitur staff yang sudah dibuka/ditolak."))return;setBusy(true);try{const nowMs=Date.now(),patch={deleted:true,adminRead:true,deletedAt:serverTimestamp(),deletedAtMs:nowMs,deletedBy:state.user.username,deletedByName:state.user.name,updatedAt:serverTimestamp(),updatedAtMs:nowMs,updatedBy:state.user.username,updatedByName:state.user.name};await setDoc(doc(db,STAFF_UNLOCK_TABLE,id),patch,{merge:true});localMerge("unlockRequests",id,patch);finishLocalWrite();toast("Riwayat buka fitur dihapus");render()}catch(e){toast(e.message||"Gagal hapus request",true)}finally{setBusy(false)}};
   function askPin(message="Masukkan PIN admin:"){return new Promise(resolve=>{const old=document.getElementById("pinModal");if(old)rawCloseModal("pinModal",{runCallback:true});const wrap=document.createElement("div");wrap.id="pinModal";wrap.className="modal show";wrap.style.zIndex="900";wrap.innerHTML=`<div class="sheet"><div class="sheetHead"><div><div class="title">Konfirmasi PIN</div><div class="meta">${esc(message).replace(/\n/g,"<br>")}</div></div><button class="btn icon" id="pinCancel"><i class="fas fa-xmark"></i></button></div><input id="pinInput" class="input" type="password" inputmode="numeric" placeholder="PIN admin" style="text-align:center;font-size:18px;letter-spacing:.12em"><div class="grid2" style="margin-top:10px"><button class="btn" id="pinNo">Batal</button><button class="btn primary" id="pinOk">Lanjut</button></div></div>`;document.body.appendChild(wrap);let settled=false;const done=v=>{if(settled)return;settled=true;modalCloseCallbacks.delete("pinModal");closeModalWithBack("pinModal",{runCallback:false});resolve(v)};modalCloseCallbacks.set("pinModal",()=>{if(settled)return;settled=true;resolve(null)});pushModalHistory("pinModal");wrap.querySelector("#pinCancel").onclick=()=>done(null);wrap.querySelector("#pinNo").onclick=()=>done(null);wrap.querySelector("#pinOk").onclick=()=>done(String(wrap.querySelector("#pinInput").value||"").trim());wrap.onclick=e=>{if(e.target===wrap)done(null)};setTimeout(()=>wrap.querySelector("#pinInput")?.focus(),50)})}
   function controlButton(){const active=state.page==="control";return`<button class="btn icon controlBtn ${active?"active":""}" onclick="go('control')" title="Catatan Home Staff & Harian"><i class="fas fa-clipboard-list"></i></button>`}function header(title,subtitle){return`<div class="top"><div class="brand"><div><h1>${title}</h1><div class="sub">${subtitle}</div></div></div><div class="row">${themeButton()}${controlButton()}<button class="btn icon" onclick="refreshFromHeader()" title="Refresh data halaman ini"><i class="fas fa-rotate"></i></button><button class="btn icon red" onclick="logout()"><i class="fas fa-right-from-bracket"></i></button></div></div>`}function optionUsers(selected=""){return activeUsers().map(u=>`<option value="${esc(u.username)}" ${cleanUser(selected)===cleanUser(u.username)?"selected":""}>${esc(u.name||u.username)} (@${esc(u.username)})</option>`).join("")}function optionClosingUsers(){const globalStatus=getTodayGlobalClosing()?"SUDAH CLOSING":"GLOBAL";return`<option value="global" ${state.closingTarget==="global"?"selected":""}>Semua / Global - ${globalStatus}</option>`+realActiveUsers().filter(u=>String(u.role||"").toLowerCase()!=="admin").map(u=>`<option value="${esc(u.username)}" ${cleanUser(state.closingTarget)===cleanUser(u.username)?"selected":""}>${esc(u.name||u.username)} (@${esc(u.username)}) - ${closingStatusLabelForUser(u)}</option>`).join("")}function syncUserSelects(){for(const id of["trxUser","bonusUser","attUser"]){const el=$(id);if(el)el.innerHTML=optionUsers(state.user?.username)}}
-  function showLogin(){$("tabs").classList.add("hide");$("fab").classList.add("hide");$("view").innerHTML=`<section class="login"><div class="card loginBox loginCardFancy"><div class="loginThemeRow"><span class="chip"><i class="fas fa-palette"></i> <span class="themeLabel">${themeLabel()}</span></span>${themeButton()}</div><div class="loginHero"><h1 style="text-align:center;font-size:24px">Only Admin</h1><div class="sub" style="text-align:center;margin-bottom:16px">Koleksi Terbaik Untuk Muslimah Hebat</div></div><div class="form"><input id="loginUser" class="input" placeholder="Username admin" autocomplete="username"><input id="loginPin" class="input" type="password" inputmode="numeric" placeholder="PIN" autocomplete="current-password"><button class="btn primary full" onclick="login()"><i class="fas fa-unlock-keyhole"></i> Masuk</button></div></div></section>`;syncThemeUi()}async function login(){const username=cleanUser($("loginUser").value),pin=String($("loginPin").value||"").trim();if(!username||!pin)return toast("Username & PIN wajib",true);setBusy(true);try{const res=await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/auth-login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,pin,app:"admin"})});const data=await res.json().catch(()=>null);if(!res.ok||!data?.ok||!data?.sessionToken||!data?.user)throw new Error(data?.error||"Login gagal");const u=data.user;state.user={username:cleanUser(u.username||username),name:u.name||u.username||username,role:u.role||"admin",sessionToken:String(data.sessionToken)};localStorage.setItem(SESSION_KEY,JSON.stringify(state.user));await refreshAll(true);go("home")}catch(e){toast(e.message||"Login gagal",true)}finally{setBusy(false)}}window.login=login;window.logout=()=>{localStorage.removeItem(SESSION_KEY);Object.assign(state,{user:null,tx:[],att:[],closing:[],manual:[],unlockRequests:[]});showLogin()};
+  function showLogin(){$("tabs").classList.add("hide");$("fab").classList.add("hide");$("view").innerHTML=`<section class="login"><div class="card loginBox loginCardFancy"><div class="loginThemeRow"><span class="chip"><i class="fas fa-palette"></i> <span class="themeLabel">${themeLabel()}</span></span>${themeButton()}</div><div class="loginHero"><h1 style="text-align:center;font-size:24px">Only Admin</h1><div class="sub" style="text-align:center;margin-bottom:16px">Koleksi Terbaik Untuk Muslimah Hebat</div></div><div class="form"><input id="loginUser" class="input" placeholder="Username admin" autocomplete="username"><input id="loginPin" class="input" type="password" inputmode="numeric" placeholder="PIN" autocomplete="current-password"><button class="btn primary full" onclick="login()"><i class="fas fa-unlock-keyhole"></i> Masuk</button></div></div></section>`;syncThemeUi()}async function login(){const username=cleanUser($("loginUser").value),pin=String($("loginPin").value||"").trim();if(!username||!pin)return toast("Username & PIN wajib",true);setBusy(true);try{const res=await fetch(`${ROCKY_ADMIN_NOTIFY_WORKER_BASE_URL}/auth-login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,pin,app:"admin"})});const data=await res.json().catch(()=>null);if(!res.ok||!data?.ok||!data?.sessionToken||!data?.user)throw new Error(data?.error||"Login gagal");const u=data.user;state.user={username:cleanUser(u.username||username),name:u.name||u.username||username,role:u.role||"admin",sessionToken:String(data.sessionToken)};localStorage.setItem(SESSION_KEY,JSON.stringify(state.user));await refreshAll(true);const loginNotifTarget=typeof window.consumePendingAdminNotificationPage==="function"?window.consumePendingAdminNotificationPage():"";go(loginNotifTarget||"home")}catch(e){toast(e.message||"Login gagal",true)}finally{setBusy(false)}}window.login=login;window.logout=()=>{localStorage.removeItem(SESSION_KEY);Object.assign(state,{user:null,tx:[],att:[],closing:[],manual:[],unlockRequests:[]});showLogin()};
   async function fetchCashFisik(){const dk=state.txDate||dateKey();try{const{data,error}=await cashDb.from("transactions").select("id,date,description,amount,type,category_id,category_name").eq("owner_id",CASH_FISIK_OWNER_ID).eq("date",dk).order("id",{ascending:false});if(error)throw error;state.cashRows=data||[]}catch(e){console.warn("cash fisik supabase gagal",e);state.cashRows=[]}try{const{data,error}=await cashDb.from(CASH_DRAWER_TABLE).select("*").eq("owner_id",CASH_FISIK_OWNER_ID).eq("date_key",dk).order("created_at",{ascending:false}).limit(20);if(error)throw error;state.cashAuditRows=(data||[]).map(normalizeAdminCashDrawerAudit)}catch(e){console.warn("audit laci cash read-only gagal",e);state.cashAuditRows=[]}}
   async function refreshAll(force=false, isBackground=false){
     if(!state.user)return;
@@ -8113,8 +8113,263 @@ refreshAll=async function(force=false, isBackground=false){
 };
 window.refreshAll=refreshAll;
 
+const PENDING_NOTIF_ROUTE_STORAGE_KEY="__rocky_admin_pending_notif_route_v1";
+const NOTIF_ROUTE_PAGE_ALIASES={
+  home:"home",
+  trx:"trx",
+  riwayat:"trx",
+  transaction:"trx",
+  transactions:"trx",
+  staff_transaction:"trx",
+  transaction_delete:"trx",
+  new_transaction:"trx",
+  delete_transaction:"trx",
+  rekap:"rekapTrx",
+  rekaptrx:"rekapTrx",
+  backup:"backupData",
+  backupdata:"backupData",
+  bonus:"bonus",
+  withdraw:"bonus",
+  bonus_withdrawal:"bonus",
+  bonus_withdrawal_request:"bonus",
+  staff_bonus_withdrawal:"bonus",
+  manual_bonus:"bonus",
+  daily_target_bonus:"bonus",
+  target_achieved:"bonus",
+  gajian:"gajian",
+  payroll:"gajian",
+  team:"team",
+  user:"team",
+  users:"team",
+  ops:"ops",
+  attendance:"ops",
+  closing:"ops",
+  kembalian:"ops",
+  kembalian_besok:"ops",
+  cash_drawer_status:"ops",
+  cashier:"cashier",
+  ppob:"ppob",
+  ppob_success:"ppob",
+  ppob_failed:"ppob",
+  zidstore:"ppob",
+  zidstore_success:"ppob",
+  zidstore_failed:"ppob",
+  instantorder:"instantOrder",
+  instant_order:"instantOrder",
+  instant_order_dispatch:"instantOrder",
+  instant_order_delivered:"instantOrder",
+  control:"control",
+  staff_home_note:"control",
+  admin_staff_home_note:"control",
+  transfer:"transfer",
+  unlock:"unlockRequests",
+  unlockrequests:"unlockRequests",
+  feature_unlock_request:"unlockRequests",
+  feature_unlock_review:"unlockRequests",
+  onlineorders:"onlineOrders",
+  online_order:"onlineOrders",
+  online_order_paid:"onlineOrders",
+  products:"products"
+};
+
+function parseAdminNotificationPayload(raw){
+  if(!raw)return null;
+  if(typeof raw==="string"){
+    const trimmed=raw.trim();
+    if(!trimmed||trimmed==="null"||trimmed==="undefined")return null;
+    try{
+      const parsed=JSON.parse(trimmed);
+      return parsed&&typeof parsed==="object"?parsed:null;
+    }catch(e){
+      return {page:trimmed,type:trimmed};
+    }
+  }
+  return typeof raw==="object"?raw:null;
+}
+
+function resolveAdminNotificationTargetPage(rawPayload){
+  const payload=parseAdminNotificationPayload(rawPayload);
+  if(!payload)return "home";
+  const directCandidates=[payload.targetPage,payload.page]
+    .map(v=>String(v||"").trim())
+    .filter(Boolean);
+  for(const cand of directCandidates){
+    if(APP_PAGES.has(cand))return cand;
+    const alias=NOTIF_ROUTE_PAGE_ALIASES[cand.toLowerCase()];
+    if(alias&&APP_PAGES.has(alias))return alias;
+  }
+
+  const type=String(payload.type||"").trim().toLowerCase();
+  const source=String(payload.source||"").trim().toLowerCase();
+  const reqKind=String(payload.requestKind||"").trim().toLowerCase();
+  const combined=`${String(payload.title||"")} ${String(payload.body||"")}`.toLowerCase();
+
+  for(const key of [type,source,reqKind]){
+    if(key&&NOTIF_ROUTE_PAGE_ALIASES[key]&&APP_PAGES.has(NOTIF_ROUTE_PAGE_ALIASES[key])){
+      return NOTIF_ROUTE_PAGE_ALIASES[key];
+    }
+  }
+
+  if(type.includes("unlock")||reqKind.includes("unlock")||combined.includes("buka fitur")||combined.includes("unlock")){
+    return "unlockRequests";
+  }
+  if(type.includes("withdraw")||type.includes("bonus")||type.includes("target")||source.includes("withdraw")||source.includes("bonus")||source.includes("target")||combined.includes("withdraw")||combined.includes("tarik bonus")||combined.includes("request penarikan")||combined.includes("ambil uang laci")||combined.includes("bonus")||combined.includes("target omzet")||combined.includes("target hari ini tercapai")){
+    return "bonus";
+  }
+  if(type.startsWith("instant_order")||source.includes("instant_order")||combined.includes("order instan")||combined.includes("gojek")||combined.includes("gosend")||combined.includes("grab")||combined.includes("lalamove")||combined.includes("kurir")){
+    return "instantOrder";
+  }
+  if(type.startsWith("online_order")||source.includes("online_order")||combined.includes("pesanan online")){
+    return "onlineOrders";
+  }
+  if(type.includes("ppob")||type.includes("zidstore")||source.includes("ppob")||source.includes("zidstore")||combined.includes("ppob")||combined.includes("zidstore")||combined.includes("digiflazz")){
+    return "ppob";
+  }
+  if(type.includes("staff_home_note")||source.includes("staff_home_note")||combined.includes("catatan home")){
+    return "control";
+  }
+  if(type.includes("attendance")||type.includes("closing")||type.includes("kembalian")||type.includes("cash_drawer")||source.includes("staff_cashier")||combined.includes("absen")||combined.includes("closing")||combined.includes("kembalian")||combined.includes("cash fisik")){
+    return "ops";
+  }
+  if(type.includes("transaction")||source.includes("transaction")||combined.includes("transaksi")){
+    return "trx";
+  }
+  if(type.includes("investor")||source.includes("investor")){
+    return "home";
+  }
+  return "home";
+}
+
+function readPendingAdminNotifPayloadFromStorage(){
+  try{
+    if(window.__pendingAdminNotifRoute){
+      const parsed=parseAdminNotificationPayload(window.__pendingAdminNotifRoute);
+      if(parsed)return parsed;
+    }
+    const raw=sessionStorage.getItem(PENDING_NOTIF_ROUTE_STORAGE_KEY);
+    return parseAdminNotificationPayload(raw);
+  }catch(e){
+    return null;
+  }
+}
+
+function storePendingAdminNotifPayload(payload){
+  if(!payload)return;
+  window.__pendingAdminNotifRoute=payload;
+  try{sessionStorage.setItem(PENDING_NOTIF_ROUTE_STORAGE_KEY,JSON.stringify(payload));}catch(e){}
+}
+
+function clearPendingAdminNotifPayload(){
+  window.__pendingAdminNotifRoute=null;
+  try{sessionStorage.removeItem(PENDING_NOTIF_ROUTE_STORAGE_KEY);}catch(e){}
+}
+
+function pullNotificationRouteFromNativeOrUrl(){
+  try{
+    const bridge=[window.RockyAndroid,window.Android,window.AndroidPrinter,window.AndroidPrinterBridge]
+      .find(b=>b&&typeof b.consumePendingNotificationRoute==="function");
+    if(bridge){
+      const raw=bridge.consumePendingNotificationRoute();
+      const parsed=parseAdminNotificationPayload(raw);
+      if(parsed){
+        storePendingAdminNotifPayload(parsed);
+        return parsed;
+      }
+    }
+  }catch(e){}
+  try{
+    const qs=new URLSearchParams(location.search||"");
+    const notifPage=qs.get("notifPage")||qs.get("page")||"";
+    const notifType=qs.get("notifType")||qs.get("type")||"";
+    const notifSource=qs.get("notifSource")||qs.get("source")||"";
+    if(notifPage||notifType||notifSource){
+      const parsed={
+        id:"url_"+Date.now(),
+        page:notifPage,
+        type:notifType,
+        source:notifSource,
+        title:qs.get("notifTitle")||"",
+        body:qs.get("notifBody")||"",
+        ts:Date.now()
+      };
+      storePendingAdminNotifPayload(parsed);
+      return parsed;
+    }
+  }catch(e){}
+  return readPendingAdminNotifPayloadFromStorage();
+}
+
+function refreshDataForNotificationRoute(targetPage){
+  try{
+    if(targetPage==="instantOrder"&&typeof window.ensureInstantOrdersLoaded==="function"){
+      window.ensureInstantOrdersLoaded(true);
+    }else if(targetPage==="onlineOrders"&&typeof window.loadOnlineOrders==="function"){
+      window.loadOnlineOrders(false);
+    }else if(targetPage==="transfer"&&typeof window.ensureTransferLoaded==="function"){
+      window.ensureTransferLoaded();
+    }
+    const nowMs=Date.now();
+    const lastQuick=Number(window.__lastNotifRouteRefreshAtMs||0);
+    if(state.user&&(nowMs-lastQuick>2000)){
+      window.__lastNotifRouteRefreshAtMs=nowMs;
+      refreshAll(true,true).catch(()=>{});
+    }
+  }catch(e){}
+}
+
+function closeStaleModalsForNotificationRoute(){
+  try{
+    document.querySelectorAll(".modal.show").forEach(el=>{
+      if(!el||!el.id||el.id==="pinModal")return;
+      if(typeof closeModal==="function")closeModal(el.id);
+      else el.classList.remove("show");
+    });
+  }catch(e){}
+}
+
+function consumePendingAdminNotificationPage(){
+  const payload=pullNotificationRouteFromNativeOrUrl();
+  if(!payload)return "";
+  clearPendingAdminNotifPayload();
+  const dedupeKey=payload.id?`${payload.id}:${payload.ts||""}`:"";
+  if(dedupeKey)window.__lastHandledAdminNotifKey=dedupeKey;
+  return resolveAdminNotificationTargetPage(payload);
+}
+window.consumePendingAdminNotificationPage=consumePendingAdminNotificationPage;
+
+window.openAdminNotificationRoute=function(rawPayload){
+  try{
+    const bridge=[window.RockyAndroid,window.Android,window.AndroidPrinter,window.AndroidPrinterBridge]
+      .find(b=>b&&typeof b.consumePendingNotificationRoute==="function");
+    if(bridge)bridge.consumePendingNotificationRoute();
+  }catch(e){}
+  const payload=parseAdminNotificationPayload(rawPayload);
+  if(!payload)return "home";
+  const dedupeKey=payload.id?`${payload.id}:${payload.ts||""}`:"";
+  const targetPage=resolveAdminNotificationTargetPage(payload);
+  if(!state.user){
+    storePendingAdminNotifPayload(payload);
+    return targetPage;
+  }
+  clearPendingAdminNotifPayload();
+  if(dedupeKey&&window.__lastHandledAdminNotifKey===dedupeKey){
+    return targetPage;
+  }
+  if(dedupeKey)window.__lastHandledAdminNotifKey=dedupeKey;
+  closeStaleModalsForNotificationRoute();
+  if(state.page!==targetPage){
+    setAppPage(targetPage,{push:true});
+  }else{
+    render();
+  }
+  refreshDataForNotificationRoute(targetPage);
+  try{window.scrollTo({top:0,behavior:"smooth"});}catch(e){window.scrollTo(0,0);}
+  return targetPage;
+};
+
   async function boot(){
     applyTheme(initialTheme());
+    pullNotificationRouteFromNativeOrUrl();
     if(window.__APP_VERSION__ && location.protocol!=="file:"){
       fetch("index.html?_t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(html=>{
         const matches=[...html.matchAll(/var v = "([^"]+)"/g)];
@@ -8147,22 +8402,25 @@ window.refreshAll=refreshAll;
         if(parsedSession.pin!==undefined)delete parsedSession.pin;
         state.user=parsedSession;
         localStorage.setItem(SESSION_KEY,JSON.stringify(state.user));
+        const startupPage=consumePendingAdminNotificationPage()||"home";
         const hasCache = loadCachedAdminState();
         if(hasCache){
           // Buka LANGSUNG tanpa jeda! (Instant Startup < 50ms)
-          setAppPage("home",{push:true});
+          setAppPage(startupPage,{push:true});
           syncThemeUi();
           // Segarkan data di latar belakang tanpa memblokir layar
           refreshAll(true, true).then(()=>{
             saveCachedAdminState();
+            if(state.page!=="home")render();
           }).catch(()=>{});
           return;
         }
         // Jika belum ada cache sama sekali (pertama kali buka): render shell langsung
-        setAppPage("home",{push:true});
+        setAppPage(startupPage,{push:true});
         syncThemeUi();
         await refreshAll(true, false);
         saveCachedAdminState();
+        if(state.page!=="home")render();
         return;
       }catch(e){
         localStorage.removeItem(SESSION_KEY);
