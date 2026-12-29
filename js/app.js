@@ -419,6 +419,71 @@ function normalizeWaNotifySettings(data) {
     const { error } = await supabase.from(ref.collectionName).delete().eq('id', ref.id);
     if (error) throw error;
   }
+  const ADMIN_ARCHIVE_TX_TABLES = new Set([
+    'transactions','closings','attendance','manualBonuses','drawer_withdrawals',
+    'staff_leave_requests','targetBonusRewards','targetNotifications','audit_logs'
+  ]);
+  let _adminPusatArchiveClient = null;
+  let _adminKasArchiveClient = null;
+  function getAdminPusatArchiveClient() {
+    if (!_adminPusatArchiveClient && typeof window !== 'undefined' && window.SamsungArchive) {
+      _adminPusatArchiveClient = window.SamsungArchive.createClient({
+        namespace: 'rocky_pusat',
+        supabaseUrl: SUPABASE_URL,
+        supabaseAnonKey: SUPABASE_ANON_KEY,
+        adminSessionTokenGetter: getAdminSessionToken
+      });
+    }
+    return _adminPusatArchiveClient;
+  }
+  function getAdminKasArchiveClient() {
+    if (!_adminKasArchiveClient && typeof window !== 'undefined' && window.SamsungArchive) {
+      _adminKasArchiveClient = window.SamsungArchive.createClient({
+        namespace: 'kas_pribadi',
+        supabaseUrl: CASH_FISIK_SUPABASE_URL,
+        supabaseAnonKey: CASH_FISIK_SUPABASE_ANON_KEY
+      });
+    }
+    return _adminKasArchiveClient;
+  }
+  function currentAdminMonthKeyWib() {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit' }).format(new Date());
+  }
+  function isMonthKnownLockedInAdmin(mk) {
+    const c = getAdminPusatArchiveClient();
+    return Boolean(c && c._lockedMonthsSet && c._lockedMonthsSet.has(String(mk || '').slice(0, 7)));
+  }
+  function extractArchiveQueryParamsForFirestore(collectionName, whereConstraints = []) {
+    if (!ADMIN_ARCHIVE_TX_TABLES.has(collectionName)) return null;
+    const curMk = currentAdminMonthKeyWib();
+    let eqMonth = '', eqDate = '', dateFrom = '', dateTo = '';
+    for (const c of (whereConstraints || [])) {
+      const f = String(c.field || ''), v = String(c.value || '').trim();
+      if (f === 'monthKey' && c.op === '==') eqMonth = v.slice(0, 7);
+      else if (f === 'dateKey' && c.op === '==') eqDate = v.slice(0, 10);
+      else if (f === 'dateKey' && (c.op === '>=' || c.op === '>')) dateFrom = v.slice(0, 10);
+      else if (f === 'dateKey' && (c.op === '<=' || c.op === '<')) dateTo = v.slice(0, 10);
+      else if (f === 'id' && (c.op === '>=' || c.op === '>')) {
+        const m = v.match(/(\d{4}-\d{2}-\d{2})/);
+        if (m) dateFrom = m[1];
+      } else if (f === 'id' && (c.op === '<=' || c.op === '<')) {
+        const m = v.match(/(\d{4}-\d{2}-\d{2})/);
+        if (m) dateTo = m[1];
+      }
+    }
+    if (eqMonth) return (eqMonth < curMk || isMonthKnownLockedInAdmin(eqMonth)) ? { month: eqMonth, lockedOnly: true } : null;
+    if (eqDate) {
+      const dMk = eqDate.slice(0, 7);
+      return (dMk < curMk || isMonthKnownLockedInAdmin(dMk)) ? { date: eqDate, lockedOnly: true } : null;
+    }
+    if (dateFrom || dateTo) {
+      const fromMk = dateFrom ? dateFrom.slice(0, 7) : '';
+      if (fromMk && fromMk >= curMk && !isMonthKnownLockedInAdmin(fromMk)) return null;
+      return { dateFrom, dateTo, lockedOnly: true };
+    }
+    return null;
+  }
+
   async function getDocs(qy) {
     const constraints = qy.constraints || [];
     const hardLimit = constraints.find((c) => c.kind === 'limit')?.count || 1000;
@@ -426,6 +491,13 @@ function normalizeWaNotifySettings(data) {
     const readLimit = whereConstraints.length ? Math.min(Math.max(hardLimit * 6, hardLimit), 5000) : Math.min(Math.max(hardLimit * 3, hardLimit), 5000);
     let request = supabase.from(qy.collectionName).select('id,data');
     whereConstraints.forEach((c) => { request = applySupabaseWhere(request, c); });
+
+    const archParams = extractArchiveQueryParamsForFirestore(qy.collectionName, whereConstraints);
+    const archClient = archParams ? getAdminPusatArchiveClient() : null;
+    const archPromise = archClient
+      ? archClient.fetchRecords(qy.collectionName, archParams).catch(() => ({ rows: [] }))
+      : Promise.resolve({ rows: [] });
+
     let allData = [];
     let from = 0;
     const pageSize = 1000;
@@ -447,8 +519,13 @@ function normalizeWaNotifySettings(data) {
       from += (to - from + 1);
     }
 
-    if (error) throw error;
-    let rows = (allData || []).map(normalizeRow);
+    const archRes = await archPromise;
+    const archRows = Array.isArray(archRes?.rows) ? archRes.rows.map(normalizeRow) : [];
+    if (error && !archRows.length) throw error;
+    let liveRows = (allData || []).map(normalizeRow);
+    let rows = (archRows.length && window.SamsungArchive)
+      ? window.SamsungArchive.mergeRows(archRows, liveRows, 'id')
+      : liveRows;
     whereConstraints.forEach((c) => { rows = rows.filter((row) => compareWhere(row, c)); });
     rows.sort((a, b) => Number(b.createdAtMs || b.closedAtMs || b.updatedAtMs || 0) - Number(a.createdAtMs || a.closedAtMs || a.updatedAtMs || 0));
     return querySnapshot(rows.slice(0, hardLimit));
@@ -707,6 +784,13 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
     }
     try{
       const mk=monthKey();
+      const archClientInit = getAdminPusatArchiveClient();
+      if (archClientInit) {
+        await Promise.race([
+          archClientInit.getLockedMonthsSet(false).catch(() => {}),
+          new Promise((r) => setTimeout(r, 1200))
+        ]);
+      }
       const txQ=query(collection(db,"transactions"),where("dateKey","==",dk),limit(180));
       const attQ=query(collection(db,"attendance"),where("dateKey","==",dk),limit(80));
       const closingQ=query(collection(db,"closings"),where("dateKey","==",dk),limit(80));
@@ -9029,14 +9113,25 @@ window.setDrawerDate = async function(val) {
     state.txForDrawerDate = txSnap.docs.map(d => ({id: d.id, ...d.data()})).filter(t => !t.deleted && !isTrialRecord(t) && !isAdminDigitalUnsettled(t));
 
     try {
-      const { data } = await supabase
-        .from('staff_change_reserve')
-        .select('*')
-        .eq('date_key', dk)
-        .eq('deleted', false)
-        .order('created_at_ms', { ascending: false })
-        .limit(1);
-      state.reserveForDrawerDate = data && data[0] ? data[0] : null;
+      let reserveRows = [];
+      try {
+        const { data } = await supabase
+          .from('staff_change_reserve')
+          .select('*')
+          .eq('date_key', dk)
+          .eq('deleted', false)
+          .order('created_at_ms', { ascending: false })
+          .limit(1);
+        reserveRows = Array.isArray(data) ? data : [];
+      } catch (_) {}
+      if (!reserveRows.length && dk.slice(0, 7) < monthKey()) {
+        const archClient = getAdminPusatArchiveClient();
+        if (archClient) {
+          const archRes = await archClient.fetchRecords('staff_change_reserve', { date: dk, lockedOnly: true }).catch(() => ({ rows: [] }));
+          reserveRows = (archRes?.rows || []).filter(r => !r.deleted).sort((a, b) => Number(b.created_at_ms || 0) - Number(a.created_at_ms || 0));
+        }
+      }
+      state.reserveForDrawerDate = reserveRows[0] || null;
       if (dk === dateKey()) {
         state.adminChangeReserve = state.reserveForDrawerDate;
       }
@@ -9047,19 +9142,27 @@ window.setDrawerDate = async function(val) {
       }
     }
     
-    // fetch cash_book untuk tanggal ini dari Supabase cashDb
+    // fetch cash_book untuk tanggal ini dari Supabase cashDb (+ fallback Arsip Samsung kas_pribadi)
     try {
+      let cashRows = [];
       if (typeof cashDb !== 'undefined') {
         const { data, error } = await cashDb.from("transactions")
           .select("id,date,description,amount,type,category_id,category_name,created_at")
           .eq("owner_id", CASH_FISIK_OWNER_ID)
           .eq("date", dk)
           .order("id", { ascending: false });
-        if (error) throw error;
-        state.cashRowsForDrawerDate = data || [];
-      } else {
-        state.cashRowsForDrawerDate = [];
+        if (!error && Array.isArray(data)) cashRows = data;
       }
+      if (dk.slice(0, 7) < monthKey()) {
+        const kasArch = getAdminKasArchiveClient();
+        if (kasArch) {
+          const archCash = await kasArch.fetchRecords('transactions', { date: dk, lockedOnly: true }).catch(() => ({ rows: [] }));
+          if (Array.isArray(archCash?.rows) && archCash.rows.length && window.SamsungArchive) {
+            cashRows = window.SamsungArchive.mergeRows(archCash.rows, cashRows, 'id');
+          }
+        }
+      }
+      state.cashRowsForDrawerDate = cashRows;
     } catch(e) {
       state.cashRowsForDrawerDate = [];
     }
@@ -9092,6 +9195,27 @@ window.setDrawerDate = async function(val) {
         const { data: yData } = await supabase.from('staff_change_reserve').select('*').eq('date_key', ydKey).eq('deleted', false).order('created_at_ms', { ascending: false }).limit(1);
         res_yd = yData && yData[0] ? yData[0] : null;
       } catch(e) {}
+      if (!res_yd && ydKey.slice(0, 7) < monthKey()) {
+        try {
+          const archClient = getAdminPusatArchiveClient();
+          if (archClient) {
+            const archResYd = await archClient.fetchRecords('staff_change_reserve', { date: ydKey, lockedOnly: true }).catch(() => ({ rows: [] }));
+            const validYd = (archResYd?.rows || []).filter(r => !r.deleted).sort((a, b) => Number(b.created_at_ms || 0) - Number(a.created_at_ms || 0));
+            res_yd = validYd[0] || null;
+          }
+        } catch(_) {}
+      }
+      if (!cashRowsYd.length && ydKey.slice(0, 7) < monthKey()) {
+        try {
+          const kasArch = getAdminKasArchiveClient();
+          if (kasArch) {
+            const archCashYd = await kasArch.fetchRecords('transactions', { date: ydKey, lockedOnly: true }).catch(() => ({ rows: [] }));
+            if (Array.isArray(archCashYd?.rows) && archCashYd.rows.length) {
+              cashRowsYd.push(...archCashYd.rows);
+            }
+          }
+        } catch(_) {}
+      }
       
       if (res_yd) {
         dws_yd.push({ createdAtMs: res_yd.created_at_ms, remainingAmount: res_yd.amount, isReserve: true });
@@ -10147,6 +10271,7 @@ function normalizeBackupRow(row) {
 
 async function fetchAllRowsFromTable(tableName, opts = {}) {
   const throwOnError = opts && opts.throwOnError === true;
+  const includeArchive = opts && opts.includeArchive === true;
   let allRows = [];
   let from = 0;
   const pageSize = 1000;
@@ -10185,6 +10310,18 @@ async function fetchAllRowsFromTable(tableName, opts = {}) {
       break;
     }
   }
+  if (includeArchive && BACKUP_DELETABLE_TABLES.includes(tableName)) {
+    try {
+      const archClient = getAdminPusatArchiveClient();
+      if (archClient) {
+        const archRes = await archClient.fetchRecords(tableName, { lockedOnly: true, limit: 50000 }).catch(() => ({ rows: [] }));
+        const archRows = Array.isArray(archRes?.rows) ? archRes.rows : [];
+        if (archRows.length && window.SamsungArchive) {
+          return window.SamsungArchive.mergeRows(archRows, allRows, 'id');
+        }
+      }
+    } catch (_) {}
+  }
   return allRows;
 }
 
@@ -10213,7 +10350,7 @@ window.exportBackupJson = async function() {
 
     for (const t of ALL_BACKUP_FETCH_TABLES) {
       try {
-        const rows = await fetchAllRowsFromTable(t);
+        const rows = await fetchAllRowsFromTable(t, { includeArchive: true });
         const normalized = rows.map(r => sanitizeBackupRowForExport(t, r));
         backupData.tables[t] = normalized;
         backupData.summary[t + '_count'] = normalized.length;
@@ -10317,14 +10454,14 @@ window.exportBackupXls = async function() {
     const hasSheetJs = await ensureSheetJsLoaded();
 
     const [txRows, ppobRows, qrisRows, closingRows, attRows, bonusRows, drawerRows, reserveRows, prodRows, userRows] = await Promise.all([
-      fetchAllRowsFromTable('transactions').then(r => r.map(normalizeBackupRow)),
-      fetchAllRowsFromTable('ppob_transactions').then(r => r.map(normalizeBackupRow)),
-      fetchAllRowsFromTable('qris_payments').then(r => r.map(normalizeBackupRow)),
-      fetchAllRowsFromTable('closings').then(r => r.map(normalizeBackupRow)),
-      fetchAllRowsFromTable('attendance').then(r => r.map(normalizeBackupRow)),
-      fetchAllRowsFromTable('manualBonuses').then(r => r.map(normalizeBackupRow)),
-      fetchAllRowsFromTable('drawer_withdrawals').then(r => r.map(normalizeBackupRow)),
-      fetchAllRowsFromTable('staff_change_reserve').then(r => r.map(normalizeBackupRow)),
+      fetchAllRowsFromTable('transactions', { includeArchive: true }).then(r => r.map(normalizeBackupRow)),
+      fetchAllRowsFromTable('ppob_transactions', { includeArchive: true }).then(r => r.map(normalizeBackupRow)),
+      fetchAllRowsFromTable('qris_payments', { includeArchive: true }).then(r => r.map(normalizeBackupRow)),
+      fetchAllRowsFromTable('closings', { includeArchive: true }).then(r => r.map(normalizeBackupRow)),
+      fetchAllRowsFromTable('attendance', { includeArchive: true }).then(r => r.map(normalizeBackupRow)),
+      fetchAllRowsFromTable('manualBonuses', { includeArchive: true }).then(r => r.map(normalizeBackupRow)),
+      fetchAllRowsFromTable('drawer_withdrawals', { includeArchive: true }).then(r => r.map(normalizeBackupRow)),
+      fetchAllRowsFromTable('staff_change_reserve', { includeArchive: true }).then(r => r.map(normalizeBackupRow)),
       fetchAllRowsFromTable('produk').then(r => r.map(normalizeBackupRow)),
       fetchAllRowsFromTable('users').then(r => r.map(row => sanitizeBackupRowForExport('users', row)))
     ]);
@@ -10524,6 +10661,23 @@ window.handleResetDatabaseWithPin = async function() {
   );
   if (!pin) return;
   if (!(await verifyAdminPinOnServer(pin))) return;
+
+  // 1b. Mandatory Samsung Note 20 Archive & Count Check Gate (cek bulan lalu & bulan berjalan)
+  const archClient = getAdminPusatArchiveClient();
+  const curMk = monthKey();
+  const prevMk = window.SamsungArchive ? window.SamsungArchive.previousMonthKey(curMk) : '';
+  if (archClient && curMk) {
+    setBusy(true);
+    try {
+      toast('Mengecek status kunci & jumlah arsip di Samsung...');
+      await archClient.assertSafeBeforeFullReset([prevMk, curMk]);
+    } catch (gateErr) {
+      setBusy(false);
+      alert(gateErr?.message || ('Arsip di Samsung belum dikunci & terverifikasi. Kunci dulu sebelum reset!'));
+      return;
+    }
+    setBusy(false);
+  }
 
   // 2. Secondary confirmation dialog
   const conf = confirm(
@@ -10948,9 +11102,242 @@ window.executeRestoreBackupWithPin = async function() {
   }
 };
 
+window.openSamsungDashboardRemote = async function() {
+  const archClient = getAdminPusatArchiveClient();
+  if (!archClient) return toast('Modul arsip Samsung belum aktif', true);
+  setBusy(true);
+  try {
+    const url = await archClient.discoverUrl(true);
+    if (!url) {
+      toast('URL Cloudflare Tunnel Samsung belum ditemukan di Supabase', true);
+      return;
+    }
+    window.open(url, '_blank', 'noopener');
+  } catch (e) {
+    toast('Gagal membuka Dashboard Samsung: ' + (e?.message || e), true);
+  } finally {
+    setBusy(false);
+  }
+};
+
+window.loadSamsungAdminArchiveInfo = async function(silent = false) {
+  const archClient = getAdminPusatArchiveClient();
+  if (!archClient) return;
+  try {
+    const [ov, url] = await Promise.all([
+      archClient.getOverview(),
+      archClient.discoverUrl(false).catch(() => '')
+    ]);
+    state.samsungArchiveOverview = { ...ov, tunnelUrl: url || archClient.baseUrl || '' };
+    if (!silent) toast('Status arsip Samsung diperbarui');
+  } catch (e) {
+    const fallbackUrl = await archClient.discoverUrl(false).catch(() => '');
+    state.samsungArchiveOverview = { offline: true, error: e?.message || 'Samsung offline', tunnelUrl: fallbackUrl || '' };
+    if (!silent) toast('Samsung offline / belum terhubung: ' + (e?.message || e), true);
+  }
+  if (state.page === 'backupData') render();
+};
+
+window.lockMonthToSamsungAdmin = async function() {
+  const archClient = getAdminPusatArchiveClient();
+  if (!archClient) return toast('Modul arsip Samsung belum aktif', true);
+  const defaultPrev = window.SamsungArchive ? window.SamsungArchive.previousMonthKey(monthKey()) : monthKey();
+  const mk = String(document.getElementById('samsungAdminCloseMonth')?.value || defaultPrev).trim();
+  if (!/^\d{4}-\d{2}$/.test(mk)) return toast('Pilih bulan (YYYY-MM) yang valid', true);
+  if (!confirm('Tutup Buku & Kunci Permanen bulan ' + mk + ' ke Samsung Note 20 (rocky_pusat.db)?\n\nServer Samsung akan menarik data terbaru dari Supabase lalu mengunci arsip bulan ' + mk + '.')) return;
+  setBusy(true);
+  try {
+    toast('Menyinkronkan & mengunci bulan ' + mk + ' di Samsung...');
+    const res = await archClient.lockMonth(mk, { lockedBy: state.user?.username || 'admin' });
+    await window.loadSamsungAdminArchiveInfo(true);
+    toast('Bulan ' + mk + ' LOCKED & VERIFIED (' + (res?.total_records || 0) + ' record aman di Samsung)!');
+  } catch (e) {
+    toast('Gagal kunci bulan ke Samsung: ' + (e?.message || e), true);
+  } finally {
+    setBusy(false);
+  }
+};
+
+window.verifySamsungResetReadiness = async function() {
+  const archClient = getAdminPusatArchiveClient();
+  if (!archClient) return toast('Modul arsip Samsung belum aktif', true);
+  const defaultPrev = window.SamsungArchive ? window.SamsungArchive.previousMonthKey(monthKey()) : monthKey();
+  const mk = String(document.getElementById('samsungAdminCloseMonth')?.value || defaultPrev).trim();
+  if (!/^\d{4}-\d{2}$/.test(mk)) return toast('Pilih bulan yang valid', true);
+  setBusy(true);
+  try {
+    const res = await archClient.verifyReset(mk);
+    state.samsungResetCheckResult = res;
+    if (res?.safe_to_reset) {
+      toast('AMAN RESET: Bulan ' + mk + ' LOCKED & Count cocok (' + (res.total_records || 0) + ' record)');
+    } else {
+      toast('BELUM AMAN RESET bulan ' + mk + ' — kunci terlebih dahulu!', true);
+    }
+    if (state.page === 'backupData') render();
+  } catch (e) {
+    toast('Gagal verifikasi count check: ' + (e?.message || e), true);
+  } finally {
+    setBusy(false);
+  }
+};
+
+function adminExtractRowMonthKeyForReset(rawRow, tableName, orderMonthMap = new Map()) {
+  if (!rawRow || typeof rawRow !== 'object') return '';
+  if (tableName === 'closings' && !isDeletableClosingDocId(rawRow.id)) return '';
+  const d = (rawRow.data && typeof rawRow.data === 'object') ? rawRow.data : rawRow;
+  for (const k of ['month_key', 'monthKey', 'bonusMonth', 'active_month', 'period']) {
+    const v = String(d[k] || rawRow[k] || '').trim().slice(0, 7);
+    if (/^\d{4}-\d{2}$/.test(v)) return v;
+  }
+  for (const k of ['date_key', 'dateKey', 'date', 'start_date']) {
+    const v = String(d[k] || rawRow[k] || '').trim().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v.slice(0, 7);
+  }
+  if (tableName === 'online_order_items') {
+    const oid = String(d.order_id || rawRow.order_id || '').trim();
+    if (oid && orderMonthMap.has(oid)) return orderMonthMap.get(oid);
+  }
+  for (const k of ['createdAtMs', 'closedAtMs', 'created_at_ms', 'updatedAtMs', 'timestampMs']) {
+    const val = Number(d[k] ?? rawRow[k] ?? 0);
+    if (Number.isFinite(val) && val > 0) {
+      const ms = val < 10000000000 ? val * 1000 : val;
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit' }).format(new Date(ms));
+    }
+  }
+  for (const k of ['paid_at', 'closedAt', 'createdAt', 'created_at', 'updated_at']) {
+    const s = String(d[k] || rawRow[k] || '').trim();
+    if (s) {
+      const parsed = Date.parse(s);
+      if (Number.isFinite(parsed)) {
+        return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit' }).format(new Date(parsed));
+      }
+      if (/^\d{4}-\d{2}/.test(s)) return s.slice(0, 7);
+    }
+  }
+  const mId = String(rawRow.id || '').match(/(20\d{2}-\d{2})-\d{2}/);
+  return mId ? mId[1] : '';
+}
+
+window.handleResetPreviousMonthsWithPin = async function() {
+  if (!state.user) return toast('Sesi habis, silakan login ulang', true);
+  const curMk = monthKey();
+  const prevMk = window.SamsungArchive ? window.SamsungArchive.previousMonthKey(curMk) : '';
+  const twoBackMk = (window.SamsungArchive && prevMk) ? window.SamsungArchive.previousMonthKey(prevMk) : '';
+
+  const pin = await askPin(
+    `HAPUS DATA BULAN LALU SAJA (< ${curMk})\n\n` +
+    `Hanya data sebelum ${curMk} yang akan dibersihkan dari Supabase.\n` +
+    `Semua transaksi bulan berjalan (${curMk}) TETAP UTUH di Supabase!\n\n` +
+    `Masukkan PIN Admin untuk konfirmasi:`
+  );
+  if (!pin) return;
+  if (!(await verifyAdminPinOnServer(pin))) return;
+
+  const archClient = getAdminPusatArchiveClient();
+  if (archClient && prevMk) {
+    setBusy(true);
+    try {
+      toast('Mengecek kunci & count-check bulan lalu di Samsung...');
+      await archClient.assertSafeBeforeFullReset([twoBackMk, prevMk].filter(Boolean));
+    } catch (gateErr) {
+      setBusy(false);
+      alert(gateErr?.message || `Arsip bulan ${prevMk} belum dikunci di Samsung!`);
+      return;
+    }
+    setBusy(false);
+  }
+
+  if (!confirm(`KONFIRMASI: Hapus dari Supabase semua data transaksi SEBELUM bulan ${curMk}?\n\nBulan berjalan (${curMk}) tidak disentuh sama sekali.`)) return;
+
+  setBusy(true);
+  try {
+    const orderRows = await fetchAllRowsFromTable('online_orders').catch(() => []);
+    const orderMonthMap = new Map();
+    orderRows.forEach(o => {
+      const oid = String(o?.order_id || o?.id || '').trim();
+      const omk = adminExtractRowMonthKeyForReset(o, 'online_orders');
+      if (oid && omk) orderMonthMap.set(oid, omk);
+    });
+
+    const foundPastMonths = new Set();
+    const deletePlan = [];
+    for (const table of BACKUP_DELETABLE_TABLES) {
+      const rows = (table === 'online_orders') ? orderRows : await fetchAllRowsFromTable(table).catch(() => []);
+      const ids = [];
+      for (const r of rows) {
+        const mk = adminExtractRowMonthKeyForReset(r, table, orderMonthMap);
+        if (mk && mk < curMk && r?.id !== undefined && r?.id !== null) {
+          ids.push(r.id);
+          foundPastMonths.add(mk);
+        }
+      }
+      if (ids.length) deletePlan.push({ table, ids });
+    }
+
+    if (archClient && foundPastMonths.size) {
+      await archClient.assertSafeBeforeFullReset(Array.from(foundPastMonths));
+    }
+
+    let deletedRowsTotal = 0;
+    for (const item of deletePlan) {
+      for (let i = 0; i < item.ids.length; i += 50) {
+        const chunk = item.ids.slice(i, i + 50);
+        const { error } = await supabase.from(item.table).delete().in('id', chunk);
+        if (!error) deletedRowsTotal += chunk.length;
+      }
+    }
+
+    clearTransactionalLocalCaches();
+    if (typeof refreshAll === 'function') await refreshAll(true, true);
+    toast(`Selesai! ${deletedRowsTotal} record bulan sebelum ${curMk} dibersihkan. Bulan aktif ${curMk} & Arsip Samsung tetap aman!`);
+  } catch (e) {
+    toast('Gagal hapus bulan lalu: ' + (e?.message || e), true);
+  } finally {
+    setBusy(false);
+  }
+};
+
+window.unlockSamsungAdminMonth = async function() {
+  const archClient = getAdminPusatArchiveClient();
+  if (!archClient) return toast('Modul arsip Samsung belum aktif', true);
+  const defaultPrev = window.SamsungArchive ? window.SamsungArchive.previousMonthKey(monthKey()) : monthKey();
+  const mk = String(document.getElementById('samsungAdminCloseMonth')?.value || defaultPrev).trim();
+  if (!/^\d{4}-\d{2}$/.test(mk)) return toast('Pilih bulan yang valid', true);
+  const pin = await askPin('UNLOCK DARURAT BULAN ' + mk + '\n\nMasukkan PIN Admin untuk membuka kunci arsip di Samsung:');
+  if (!pin) return;
+  if (!(await verifyAdminPinOnServer(pin))) return;
+  setBusy(true);
+  try {
+    await archClient.unlockMonth(mk, { pin, reason: 'Unlock darurat via Admin Only' });
+    state.samsungResetCheckResult = null;
+    await window.loadSamsungAdminArchiveInfo(true);
+    toast('Kunci bulan ' + mk + ' dibuka sementara.');
+  } catch (e) {
+    toast('Gagal unlock darurat: ' + (e?.message || e), true);
+  } finally {
+    setBusy(false);
+  }
+};
+
 function renderBackupDataPage() {
   const protectedList = Array.from(BACKUP_PROTECTED_TABLES);
   const deletableList = BACKUP_DELETABLE_TABLES;
+  const defaultPrevMk = window.SamsungArchive ? window.SamsungArchive.previousMonthKey(monthKey()) : monthKey();
+  const samOv = state.samsungArchiveOverview || null;
+  if (!samOv && !state._samsungOvRequested) {
+    state._samsungOvRequested = true;
+    setTimeout(() => window.loadSamsungAdminArchiveInfo(true), 60);
+  }
+  const samLockedMonths = (samOv?.months || []).filter(m => m.locked).map(m => m.month_key);
+  const samStatusText = samOv && !samOv.offline
+    ? ('Online (' + Number(samOv.total_records || 0).toLocaleString('id-ID') + ' record · ' + samLockedMonths.length + ' bulan terkunci: ' + (samLockedMonths.join(', ') || 'belum ada') + ')')
+    : (samOv?.offline ? ('Offline / Cache Lokal: ' + esc(samOv.error || '')) : 'Menghubungkan ke Samsung Note 20...');
+  const samVerify = state.samsungResetCheckResult;
+  const samVerifyHtml = samVerify
+    ? ('<div style="margin-top:8px;padding:10px;border-radius:10px;font-size:11.5px;border:1.5px solid ' + (samVerify.safe_to_reset ? '#22c55e' : '#ef4444') + ';background:var(--surface,#fff)">' +
+        '<b style="color:' + (samVerify.safe_to_reset ? '#15803d' : '#b91c1c') + '">' + (samVerify.safe_to_reset ? '✅ AMAN UNTUK RESET SUPABASE' : '⛔ BELUM AMAN UNTUK RESET') + '</b> · Bulan ' + esc(samVerify.month_key) + ' (' + (samVerify.total_records || 0) + ' record)' +
+      '</div>')
+    : '';
 
   const protectedBadges = protectedList.map(t => 
     '<span class="backup-pill-badge backup-pill-safe"><i class="fas fa-check"></i> ' + esc(t) + '</span>'
@@ -11047,6 +11434,30 @@ function renderBackupDataPage() {
         '<div class="meta" style="font-size:11px;margin-top:2px">Format file: backup_rocky_hijab_FULL_*.json</div>' +
       '</div>' +
       renderRestorePreviewHtml() +
+    '</div>' +
+
+    // Card 3b: Samsung Note 20 Archive & Tutup Buku
+    '<div class="card pad mb" style="border-radius:20px;padding:20px 18px;border:1.5px solid #0ea5e9">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">' +
+        '<div style="display:flex;align-items:center;gap:8px">' +
+          '<i class="fas fa-server" style="color:#0284c7;font-size:17px"></i>' +
+          '<strong style="font-size:14.5px;color:var(--text-main)">Samsung Note 20 Archive (rocky_pusat.db)</strong>' +
+        '</div>' +
+        '<button class="btn icon" onclick="loadSamsungAdminArchiveInfo(false)" title="Cek Status Samsung"><i class="fas fa-rotate"></i></button>' +
+      '</div>' +
+      '<div class="meta" style="font-size:11.5px;margin-bottom:8px;line-height:1.5">' + samStatusText + '</div>' +
+      (samOv?.tunnelUrl ? '<div class="meta" style="font-size:10.5px;margin-bottom:10px;word-break:break-all;color:#0369a1"><i class="fas fa-globe"></i> Tunnel 4G/5G: <b>' + esc(samOv.tunnelUrl) + '</b></div>' : '') +
+      '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">' +
+        '<input type="month" id="samsungAdminCloseMonth" class="input" style="max-width:170px" value="' + esc(defaultPrevMk) + '">' +
+        '<button class="btn primary" style="flex:1" onclick="lockMonthToSamsungAdmin()"><i class="fas fa-lock"></i> Tutup Buku &amp; Kunci Bulan</button>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+        '<button class="btn" onclick="verifySamsungResetReadiness()"><i class="fas fa-check-double"></i> Cek Count Check</button>' +
+        '<button class="btn" style="color:#b45309;border-color:#f59e0b" onclick="unlockSamsungAdminMonth()"><i class="fas fa-unlock"></i> Unlock Darurat (PIN)</button>' +
+      '</div>' +
+      '<button class="btn full" style="margin-top:8px;background:#0284c7;color:#fff;font-weight:800;border-color:#0284c7" onclick="openSamsungDashboardRemote()"><i class="fas fa-up-right-from-square"></i> Buka Dashboard Samsung (WiFi &amp; 4G/5G)</button>' +
+      '<button class="btn full" style="margin-top:8px;background:#ea580c;color:#fff;font-weight:800;border-color:#ea580c" onclick="handleResetPreviousMonthsWithPin()"><i class="fas fa-broom"></i> Hapus Bulan Lalu di Supabase (Sisakan Bulan Aktif)</button>' +
+      samVerifyHtml +
     '</div>' +
 
     // Card 4: Zona Bahaya (Reset Transaksi)
@@ -11146,8 +11557,23 @@ async function fetchQrisPaymentsForDate(dk) {
     .eq("date_key", cleanDk)
     .order("created_at", { ascending: false })
     .limit(500);
-  if (error) throw error;
-  return (data || []).filter((r) => {
+  let rows = Array.isArray(data) ? data : [];
+  if (cleanDk.slice(0, 7) < monthKey() || isMonthKnownLockedInAdmin(cleanDk.slice(0, 7))) {
+    const archClient = getAdminPusatArchiveClient();
+    if (archClient) {
+      const archRes = await archClient.fetchRecords("qris_payments", { date: cleanDk, lockedOnly: true }).catch(() => ({ rows: [] }));
+      if (Array.isArray(archRes?.rows) && archRes.rows.length && window.SamsungArchive) {
+        rows = window.SamsungArchive.mergeRows(archRes.rows, rows, "id");
+      } else if (error) {
+        throw error;
+      }
+    } else if (error) {
+      throw error;
+    }
+  } else if (error) {
+    throw error;
+  }
+  return rows.filter((r) => {
     if (!isQrisRowPaid(r)) return false;
     const uname = cleanUser(r.cashier_username || "");
     const u = uname ? userBy(uname) : null;
@@ -11167,8 +11593,23 @@ async function fetchQrisPaymentsForMonth(mk) {
     .lt("date_key", nextStart)
     .order("created_at", { ascending: false })
     .limit(2000);
-  if (error) throw error;
-  return (data || []).filter((r) => {
+  let rows = Array.isArray(data) ? data : [];
+  if (cleanMk < monthKey() || isMonthKnownLockedInAdmin(cleanMk)) {
+    const archClient = getAdminPusatArchiveClient();
+    if (archClient) {
+      const archRes = await archClient.fetchRecords("qris_payments", { month: cleanMk, lockedOnly: true }).catch(() => ({ rows: [] }));
+      if (Array.isArray(archRes?.rows) && archRes.rows.length && window.SamsungArchive) {
+        rows = window.SamsungArchive.mergeRows(archRes.rows, rows, "id");
+      } else if (error) {
+        throw error;
+      }
+    } else if (error) {
+      throw error;
+    }
+  } else if (error) {
+    throw error;
+  }
+  return rows.filter((r) => {
     if (!isQrisRowPaid(r)) return false;
     const uname = cleanUser(r.cashier_username || "");
     const u = uname ? userBy(uname) : null;
