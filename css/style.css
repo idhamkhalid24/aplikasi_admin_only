@@ -4585,3 +4585,74 @@ html[data-theme="dark"] .ks-menu-card[style*="--m-dfg"] .ks-menu-ico svg {
   filter: none !important;
 }
 
+
+/* === REKAP PER TAHUN, CUSTOM, & RINCIAN BONUS/OPS OVERRIDES === */
+.trx-mode-toggle {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.trx-mode-btn {
+  gap: 6px;
+  padding: 9px 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 440px) {
+  .trx-mode-toggle {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.trx-range-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 8px;
+}
+.trx-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.trx-quick-chip {
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-main);
+  cursor: pointer;
+}
+.trx-quick-chip.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.trx-staff-card {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+.trx-kpi-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.trx-kpi-mini {
+  background: var(--surface-inset);
+  border-radius: 10px;
+  padding: 7px 8px;
+}
+.trx-subtab-bar-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--surface-inset);
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}

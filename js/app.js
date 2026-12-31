@@ -488,7 +488,7 @@ function normalizeWaNotifySettings(data) {
     const constraints = qy.constraints || [];
     const hardLimit = constraints.find((c) => c.kind === 'limit')?.count || 1000;
     const whereConstraints = constraints.filter((c) => c.kind === 'where');
-    const readLimit = whereConstraints.length ? Math.min(Math.max(hardLimit * 6, hardLimit), 5000) : Math.min(Math.max(hardLimit * 3, hardLimit), 5000);
+    const readLimit = whereConstraints.length ? Math.min(Math.max(hardLimit * 6, hardLimit), Math.max(5000, hardLimit)) : Math.min(Math.max(hardLimit * 3, hardLimit), Math.max(5000, hardLimit));
     let request = supabase.from(qy.collectionName).select('id,data');
     whereConstraints.forEach((c) => { request = applySupabaseWhere(request, c); });
 
@@ -539,7 +539,7 @@ function normalizeWaNotifySettings(data) {
   const esc=s=>String(s??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c])),cleanUser=s=>String(s||"").trim().toLowerCase().replace(/[^a-z0-9_.-]/g,""),now=()=>new Date(),dateKey=(d=now())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,monthKey=(d=now())=>dateKey(d).slice(0,7),rupiah=n=>new Intl.NumberFormat("id-ID").format(Math.round(Number(n||0))),rp=n=>`Rp ${rupiah(n)}`;
   let cachedPpobIpSettings={ppobPublicIp:"",ppobLocalIp:"192.168.1.100",ppobPort:3001,ipUpdatedAtMs:0,ipUpdatedBy:"",ipUpdatedByName:""};
   try{const rawIp=localStorage.getItem("rocky_ppob_ip_settings_v1");if(rawIp){const pIp=JSON.parse(rawIp);if(pIp&&typeof pIp==="object")cachedPpobIpSettings={...cachedPpobIpSettings,...pIp}}}catch(e){}
-  const state={page:"home",user:null,users:[],tx:[],att:[],closing:[],manual:[],drawerWithdrawals:[],unlockRequests:[],trxViewMode:"month",trxSelectedDate:dateKey(),trxSelectedMonth:monthKey(),trxUserFilter:"all",trxPaymentFilter:"all",trxMonthTab:"rekap",trxDateCache:{},trxMonthCache:{},trxDateLoaded:{},trxMonthLoaded:{},bonusHistoryFilter:"month",bonusSelectedMonth:monthKey(),loadedBonusMonths:{},bonusSettings:{transactionBonusRate:DEFAULT_TRANSACTION_BONUS_RATE,transactionBonusPercent:1.5,closingBonusPerMinute:DEFAULT_CLOSING_BONUS_PER_MINUTE,closingDeadlineTime:DEFAULT_CLOSING_DEADLINE_TIME,closingDeadlineHour:DEFAULT_CLOSING_DEADLINE_HOUR,closingDeadlineMinute:DEFAULT_CLOSING_DEADLINE_MINUTE,closingDeadlineMinutes:(DEFAULT_CLOSING_DEADLINE_HOUR*60)+DEFAULT_CLOSING_DEADLINE_MINUTE},cashRows:[],cashAuditRows:[],lastRefresh:0,closingTarget:"global",attendanceDate:dateKey(),monthlyLoaded:false,monthlyLoadedAtMs:0,dayLoadedKey:"",loadedAttendanceDates:{},staffDailyHomeNote:{id:STAFF_DAILY_NOTE_DOC_ID,note:DEFAULT_STAFF_DAILY_NOTE,enabled:true,updatedAtMs:0,updatedBy:"",updatedByName:""},rismaManualClosing:{id:RISMA_MANUAL_CLOSING_DOC_ID,enabled:true,allowedUsers:[],allowedNames:{},updatedAtMs:0,updatedBy:"",updatedByName:""},cloudflareNotifySettings:{mode:"admin",adminEnabled:true,serverEnabled:false,cloudflareEnabled:true,updatedAtMs:0,updatedByName:""},receiptSettings:{id:RECEIPT_TEXT_DOC_ID,...DEFAULT_RECEIPT_TEXT_SETTINGS,updatedAtMs:0,updatedBy:"",updatedByName:""},digiflazzBalance:{deposit:195299,updatedAtMs:Date.now()},ppobSettings:{...cachedPpobIpSettings},staffApkRelease:null};
+  const state={page:"home",user:null,users:[],tx:[],att:[],closing:[],manual:[],drawerWithdrawals:[],unlockRequests:[],trxViewMode:"month",trxSelectedDate:dateKey(),trxSelectedMonth:monthKey(),trxSelectedYear:String(monthKey()).slice(0,4),trxCustomStart:`${monthKey()}-01`,trxCustomEnd:dateKey(),trxUserFilter:"all",trxPaymentFilter:"all",trxDateTab:"semua",trxMonthTab:"rekap",trxYearTab:"rekap",trxCustomTab:"rekap",trxVisibleListLimit:80,trxDateCache:{},trxMonthCache:{},trxYearCache:{},trxCustomCache:{},trxDateLoaded:{},trxMonthLoaded:{},trxYearLoaded:{},trxCustomLoaded:{},trxDateExtrasCache:{},trxMonthExtrasCache:{},trxYearExtrasCache:{},trxCustomExtrasCache:{},bonusHistoryFilter:"month",bonusSelectedMonth:monthKey(),loadedBonusMonths:{},bonusSettings:{transactionBonusRate:DEFAULT_TRANSACTION_BONUS_RATE,transactionBonusPercent:1.5,closingBonusPerMinute:DEFAULT_CLOSING_BONUS_PER_MINUTE,closingDeadlineTime:DEFAULT_CLOSING_DEADLINE_TIME,closingDeadlineHour:DEFAULT_CLOSING_DEADLINE_HOUR,closingDeadlineMinute:DEFAULT_CLOSING_DEADLINE_MINUTE,closingDeadlineMinutes:(DEFAULT_CLOSING_DEADLINE_HOUR*60)+DEFAULT_CLOSING_DEADLINE_MINUTE},cashRows:[],cashAuditRows:[],lastRefresh:0,closingTarget:"global",attendanceDate:dateKey(),monthlyLoaded:false,monthlyLoadedAtMs:0,dayLoadedKey:"",loadedAttendanceDates:{},staffDailyHomeNote:{id:STAFF_DAILY_NOTE_DOC_ID,note:DEFAULT_STAFF_DAILY_NOTE,enabled:true,updatedAtMs:0,updatedBy:"",updatedByName:""},rismaManualClosing:{id:RISMA_MANUAL_CLOSING_DOC_ID,enabled:true,allowedUsers:[],allowedNames:{},updatedAtMs:0,updatedBy:"",updatedByName:""},cloudflareNotifySettings:{mode:"admin",adminEnabled:true,serverEnabled:false,cloudflareEnabled:true,updatedAtMs:0,updatedByName:""},receiptSettings:{id:RECEIPT_TEXT_DOC_ID,...DEFAULT_RECEIPT_TEXT_SETTINGS,updatedAtMs:0,updatedBy:"",updatedByName:""},digiflazzBalance:{deposit:195299,updatedAtMs:Date.now()},ppobSettings:{...cachedPpobIpSettings},staffApkRelease:null};
   /* === FIREBASE READ SAVER PATCH === */
   function nextMonthStartKey(mk=monthKey()){const[y,m]=String(mk||monthKey()).split("-").map(Number),d=new Date(y||new Date().getFullYear(),m||new Date().getMonth()+1,1);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-01`}
   function localSortKey(r){return Number(r?.closedAtMs||r?.createdAtMs||r?.updatedAtMs||r?.deletedAtMs||0)||0}
@@ -909,7 +909,11 @@ Masukkan PIN admin:`);if(!pin)return;if (!(await verifyAdminPinOnServer(pin))) r
         }
       }
       if(pageBefore==="rekapTrx"){
-        if(typeof loadTrxForMonth === 'function' && state.trxViewMode === 'month'){
+        if(state.trxViewMode === 'year' && typeof loadTrxForYear === 'function'){
+          await loadTrxForYear(state.trxSelectedYear, true);
+        } else if(state.trxViewMode === 'custom' && typeof loadTrxForCustomRange === 'function'){
+          await loadTrxForCustomRange(state.trxCustomStart, state.trxCustomEnd, true);
+        } else if(typeof loadTrxForMonth === 'function' && state.trxViewMode === 'month'){
           await loadTrxForMonth(state.trxSelectedMonth, true);
         } else if(typeof loadTrxForDate === 'function'){
           await loadTrxForDate(state.trxSelectedDate, true);
@@ -6157,13 +6161,11 @@ function findTxById(id){
   const sid = String(id);
   let t = (state.tx||[]).find(x => String(x.id) === sid);
   if(t) return t;
-  for(const k in (state.trxDateCache||{})){
-    t = (state.trxDateCache[k]||[]).find(x => String(x.id) === sid);
-    if(t) return t;
-  }
-  for(const k in (state.trxMonthCache||{})){
-    t = (state.trxMonthCache[k]||[]).find(x => String(x.id) === sid);
-    if(t) return t;
+  for(const cacheObj of [state.trxDateCache, state.trxMonthCache, state.trxYearCache, state.trxCustomCache]){
+    for(const k in (cacheObj||{})){
+      t = (cacheObj[k]||[]).find(x => String(x.id) === sid);
+      if(t) return t;
+    }
   }
   return null;
 }
@@ -6172,47 +6174,127 @@ function syncSavedTxToCaches(savedTx){
   if(!savedTx||!savedTx.id) return;
   const dk = String(savedTx.dateKey||dateKey()).slice(0,10);
   const mk = String(savedTx.monthKey||monthKey()).slice(0,7);
-  if(state.trxDateCache[dk]){
-    const arr = state.trxDateCache[dk];
+  const yr = mk.slice(0,4);
+  const patchBucket = (arr) => {
+    if(!Array.isArray(arr)) return;
     const idx = arr.findIndex(x => String(x.id) === String(savedTx.id));
     if(idx >= 0) arr[idx] = {...arr[idx], ...savedTx};
     else arr.unshift(savedTx);
     arr.sort((a,b) => txTimeMs(b) - txTimeMs(a));
-  }
-  if(state.trxMonthCache[mk]){
-    const arr = state.trxMonthCache[mk];
-    const idx = arr.findIndex(x => String(x.id) === String(savedTx.id));
-    if(idx >= 0) arr[idx] = {...arr[idx], ...savedTx};
-    else arr.unshift(savedTx);
-    arr.sort((a,b) => txTimeMs(b) - txTimeMs(a));
+  };
+  patchBucket(state.trxDateCache[dk]);
+  patchBucket(state.trxMonthCache[mk]);
+  patchBucket(state.trxYearCache[yr]);
+  for(const k in (state.trxCustomCache||{})){
+    const [s, e] = String(k).split("__");
+    if(s && e && dk >= s && dk <= e) patchBucket(state.trxCustomCache[k]);
   }
 }
 
 function syncDeletedTxToCaches(id, patch){
   const sid = String(id);
-  for(const k in (state.trxDateCache||{})){
-    const arr = state.trxDateCache[k]||[];
-    const idx = arr.findIndex(x => String(x.id) === sid);
-    if(idx >= 0){
-      if(patch) arr[idx] = {...arr[idx], ...patch};
-      else arr.splice(idx, 1);
-    }
-  }
-  for(const k in (state.trxMonthCache||{})){
-    const arr = state.trxMonthCache[k]||[];
-    const idx = arr.findIndex(x => String(x.id) === sid);
-    if(idx >= 0){
-      if(patch) arr[idx] = {...arr[idx], ...patch};
-      else arr.splice(idx, 1);
+  for(const cacheObj of [state.trxDateCache, state.trxMonthCache, state.trxYearCache, state.trxCustomCache]){
+    for(const k in (cacheObj||{})){
+      const arr = cacheObj[k]||[];
+      const idx = arr.findIndex(x => String(x.id) === sid);
+      if(idx >= 0){
+        if(patch) arr[idx] = {...arr[idx], ...patch};
+        else arr.splice(idx, 1);
+      }
     }
   }
 }
 
 let trxLoadingDate = false;
 let trxLoadingMonth = false;
+let trxLoadingYear = false;
+let trxLoadingCustom = false;
+
+function dedupeMergeById(aRows = [], bRows = []) {
+  if (window.SamsungArchive) return window.SamsungArchive.mergeRows(aRows, bRows, 'id');
+  const m = new Map();
+  [...(aRows || []), ...(bRows || [])].forEach(r => { if (r && r.id != null) m.set(String(r.id), r); });
+  return Array.from(m.values());
+}
+
+async function loadCashRowsForRange(dateFrom, dateTo) {
+  const curMk = currentAdminMonthKeyWib();
+  const fromMk = String(dateFrom || '').slice(0, 7);
+  const toMk = String(dateTo || '').slice(0, 7);
+  const kasArch = getAdminKasArchiveClient();
+  const archPromise = (kasArch && fromMk < curMk)
+    ? kasArch.fetchRecords('transactions', { dateFrom, dateTo, lockedOnly: true, limit: 25000 }).catch(() => ({ rows: [] }))
+    : Promise.resolve({ rows: [] });
+  const livePromise = (toMk >= curMk || !kasArch)
+    ? (async () => {
+        const out = [];
+        let from = 0;
+        const pageSize = 1000;
+        while (out.length < 15000) {
+          const { data, error } = await cashDb
+            .from("transactions")
+            .select("id,date,description,amount,type,category_id,category_name,created_at")
+            .eq("owner_id", CASH_FISIK_OWNER_ID)
+            .gte("date", dateFrom)
+            .lte("date", dateTo)
+            .order("id", { ascending: false })
+            .range(from, from + pageSize - 1);
+          if (error) break;
+          if (data && data.length) out.push(...data);
+          if (!data || data.length < pageSize) break;
+          from += pageSize;
+        }
+        return out;
+      })().catch(() => [])
+    : Promise.resolve([]);
+  const [archRes, liveRows] = await Promise.all([archPromise, livePromise]);
+  const archRows = Array.isArray(archRes?.rows) ? archRes.rows : [];
+  let merged = dedupeMergeById(archRows, liveRows);
+  if (dateFrom <= dateKey() && dateTo >= dateKey() && Array.isArray(state.cashRows) && state.cashRows.length) {
+    merged = dedupeMergeById(merged, state.cashRows.filter(r => {
+      const d = String(r?.date || '').slice(0, 10);
+      return d >= dateFrom && d <= dateTo;
+    }));
+  }
+  return merged.filter(r => {
+    const d = String(r?.date || r?.dateKey || '').slice(0, 10);
+    return d >= dateFrom && d <= dateTo;
+  });
+}
+
+async function loadPeriodExtrasForRange(dateFrom, dateTo) {
+  const toRows = (snap) => (snap?.docs || []).map(d => ({ id: d.id, ...d.data() }));
+  const [closingSnap, manualSnap, attSnap, dwSnap, cashRows] = await Promise.all([
+    getDocs(query(collection(db, "closings"), where("dateKey", ">=", dateFrom), where("dateKey", "<=", dateTo), limit(4000))).catch(() => ({ docs: [] })),
+    getDocs(query(collection(db, "manualBonuses"), where("dateKey", ">=", dateFrom), where("dateKey", "<=", dateTo), limit(6000))).catch(() => ({ docs: [] })),
+    getDocs(query(collection(db, "attendance"), where("dateKey", ">=", dateFrom), where("dateKey", "<=", dateTo), limit(6000))).catch(() => ({ docs: [] })),
+    getDocs(query(collection(db, "drawer_withdrawals"), where("dateKey", ">=", dateFrom), where("dateKey", "<=", dateTo), limit(4000))).catch(() => ({ docs: [] })),
+    loadCashRowsForRange(dateFrom, dateTo).catch(() => [])
+  ]);
+
+  let closings = toRows(closingSnap).filter(r => isRealClosingDoc(r) && !isDeleted(r));
+  let manualBonuses = toRows(manualSnap).filter(r => !isDeleted(r));
+  let attendance = toRows(attSnap).filter(r => !isDeleted(r) && !isTrialRecord(r));
+  let drawerWithdrawals = toRows(dwSnap).filter(r => !isDeleted(r));
+
+  const today = dateKey();
+  if (dateFrom <= today && dateTo >= today) {
+    const inRange = (r) => {
+      const dk = extractDateKey(r);
+      return dk >= dateFrom && dk <= dateTo;
+    };
+    closings = dedupeMergeById(closings, (state.closing || []).filter(r => isRealClosingDoc(r) && !isDeleted(r) && inRange(r)));
+    manualBonuses = dedupeMergeById(manualBonuses, (state.manual || []).filter(r => !isDeleted(r) && inRange(r)));
+    attendance = dedupeMergeById(attendance, (state.att || []).filter(r => !isDeleted(r) && !isTrialRecord(r) && inRange(r)));
+    drawerWithdrawals = dedupeMergeById(drawerWithdrawals, (state.drawerWithdrawals || []).filter(r => !isDeleted(r) && inRange(r)));
+  }
+
+  return { closings, manualBonuses, attendance, drawerWithdrawals, cashRows };
+}
 
 window.fetchAndShowTrxDate = async function(dk, force=false){
   if(!dk) dk = state.trxSelectedDate || dateKey();
+  state.trxVisibleListLimit = 80;
   trxLoadingDate = true;
   render();
   try{
@@ -6228,6 +6310,7 @@ window.fetchAndShowTrxDate = async function(dk, force=false){
 
 window.fetchAndShowTrxMonth = async function(mk, force=false){
   if(!mk) mk = state.trxSelectedMonth || monthKey();
+  state.trxVisibleListLimit = 80;
   trxLoadingMonth = true;
   render();
   try{
@@ -6241,13 +6324,55 @@ window.fetchAndShowTrxMonth = async function(mk, force=false){
   }
 };
 
+window.fetchAndShowTrxYear = async function(yr, force=false){
+  const cleanYr = String(yr || state.trxSelectedYear || monthKey().slice(0,4)).slice(0,4);
+  if(!/^\d{4}$/.test(cleanYr)) return toast("Tahun tidak valid", true);
+  state.trxSelectedYear = cleanYr;
+  state.trxVisibleListLimit = 80;
+  trxLoadingYear = true;
+  render();
+  try{
+    await loadTrxForYear(cleanYr, force);
+    state.trxYearLoaded[cleanYr] = true;
+  }catch(e){
+    toast("Gagal memuat laporan tahunan: " + (e.message||e), true);
+  }finally{
+    trxLoadingYear = false;
+    render();
+  }
+};
+
+window.fetchAndShowTrxCustom = async function(force=true){
+  let s = String(state.trxCustomStart || `${monthKey()}-01`).slice(0,10);
+  let e = String(state.trxCustomEnd || dateKey()).slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s) || !/^\d{4}-\d{2}-\d{2}$/.test(e)){
+    return toast("Pilih tanggal awal & akhir yang valid", true);
+  }
+  if(s > e){ [s, e] = [e, s]; state.trxCustomStart = s; state.trxCustomEnd = e; }
+  state.trxVisibleListLimit = 80;
+  trxLoadingCustom = true;
+  render();
+  try{
+    await loadTrxForCustomRange(s, e, force);
+    state.trxCustomLoaded[`${s}__${e}`] = true;
+  }catch(err){
+    toast("Gagal memuat laporan custom: " + (err.message||err), true);
+  }finally{
+    trxLoadingCustom = false;
+    render();
+  }
+};
+
 async function loadTrxForDate(dk, force=false){
   if(!dk) dk = dateKey();
-  if(!force && state.trxDateCache[dk]) return state.trxDateCache[dk];
+  if(!force && state.trxDateCache[dk] && state.trxDateExtrasCache[dk]) return state.trxDateCache[dk];
   setBusy(true);
   try{
     const q = query(collection(db, "transactions"), where("dateKey", "==", dk), limit(2500));
-    const snap = await getDocs(q);
+    const [snap, extras] = await Promise.all([
+      getDocs(q),
+      loadPeriodExtrasForRange(dk, dk)
+    ]);
     const rows = [];
     snap.forEach(docSnap => {
       const d = { id: docSnap.id, ...docSnap.data() };
@@ -6262,6 +6387,7 @@ async function loadTrxForDate(dk, force=false){
     }
     rows.sort((a,b) => txTimeMs(b) - txTimeMs(a));
     state.trxDateCache[dk] = rows;
+    state.trxDateExtrasCache[dk] = extras;
     state.trxDateLoaded[dk] = true;
     return rows;
   }catch(e){
@@ -6276,11 +6402,14 @@ window.loadTrxForDate = loadTrxForDate;
 
 async function loadTrxForMonth(mk, force=false){
   if(!mk) mk = monthKey();
-  if(!force && state.trxMonthCache[mk]) return state.trxMonthCache[mk];
+  if(!force && state.trxMonthCache[mk] && state.trxMonthExtrasCache[mk]) return state.trxMonthCache[mk];
   setBusy(true);
   try{
     const q = query(collection(db, "transactions"), where("monthKey", "==", mk), limit(4000));
-    const snap = await getDocs(q);
+    const [snap, extras] = await Promise.all([
+      getDocs(q),
+      loadPeriodExtrasForRange(`${mk}-01`, `${mk}-31`)
+    ]);
     const rows = [];
     snap.forEach(docSnap => {
       const d = { id: docSnap.id, ...docSnap.data() };
@@ -6296,6 +6425,7 @@ async function loadTrxForMonth(mk, force=false){
     }
     rows.sort((a,b) => txTimeMs(b) - txTimeMs(a));
     state.trxMonthCache[mk] = rows;
+    state.trxMonthExtrasCache[mk] = extras;
     state.trxMonthLoaded[mk] = true;
     const byDate = {};
     rows.forEach(r => {
@@ -6320,6 +6450,64 @@ async function loadTrxForMonth(mk, force=false){
 }
 window.loadTrxForMonth = loadTrxForMonth;
 
+async function loadTrxForRange(dateFrom, dateTo, cacheKey, txCache, loadedMap, extrasCache, force=false){
+  if(!force && txCache[cacheKey] && extrasCache[cacheKey]) return txCache[cacheKey];
+  setBusy(true);
+  try{
+    const q = query(
+      collection(db, "transactions"),
+      where("dateKey", ">=", dateFrom),
+      where("dateKey", "<=", dateTo),
+      limit(25000)
+    );
+    const [snap, extras] = await Promise.all([
+      getDocs(q),
+      loadPeriodExtrasForRange(dateFrom, dateTo)
+    ]);
+    const rows = [];
+    snap.forEach(docSnap => {
+      const d = { id: docSnap.id, ...docSnap.data() };
+      if(!isDeleted(d) && !isTrialRecord(d)) rows.push(d);
+    });
+    if(dateFrom <= dateKey() && dateTo >= dateKey()){
+      const localRows = (visibleTx()||[]).filter(t => {
+        const dk = extractDateKey(t);
+        return dk >= dateFrom && dk <= dateTo;
+      });
+      const map = new Map();
+      rows.forEach(r => map.set(String(r.id), r));
+      localRows.forEach(r => map.set(String(r.id), r));
+      rows.length = 0;
+      map.forEach(v => rows.push(v));
+    }
+    rows.sort((a,b) => txTimeMs(b) - txTimeMs(a));
+    txCache[cacheKey] = rows;
+    extrasCache[cacheKey] = extras;
+    loadedMap[cacheKey] = true;
+    return rows;
+  }catch(e){
+    console.error("loadTrxForRange error", e);
+    toast("Gagal memuat transaksi periode: " + (e.message||e), true);
+    return txCache[cacheKey] || [];
+  }finally{
+    setBusy(false);
+  }
+}
+
+async function loadTrxForYear(yr, force=false){
+  const y = String(yr || monthKey().slice(0,4)).slice(0,4);
+  return loadTrxForRange(`${y}-01-01`, `${y}-12-31`, y, state.trxYearCache, state.trxYearLoaded, state.trxYearExtrasCache, force);
+}
+window.loadTrxForYear = loadTrxForYear;
+
+async function loadTrxForCustomRange(startDk, endDk, force=false){
+  let s = String(startDk || `${monthKey()}-01`).slice(0,10);
+  let e = String(endDk || dateKey()).slice(0,10);
+  if(s > e) [s, e] = [e, s];
+  return loadTrxForRange(s, e, `${s}__${e}`, state.trxCustomCache, state.trxCustomLoaded, state.trxCustomExtrasCache, force);
+}
+window.loadTrxForCustomRange = loadTrxForCustomRange;
+
 function filterTrxList(list){
   return (list||[]).filter(t => {
     if(isDeleted(t) || isTrialRecord(t)) return false;
@@ -6338,14 +6526,28 @@ function filterTrxList(list){
 
 function getActiveTrxDateList(){
   const dk = state.trxSelectedDate || dateKey();
-  const baseList = state.trxDateCache[dk] || [];
-  return filterTrxList(baseList);
+  return filterTrxList(state.trxDateCache[dk] || []);
 }
 
 function getActiveTrxMonthList(){
   const mk = state.trxSelectedMonth || monthKey();
-  const baseList = state.trxMonthCache[mk] || [];
-  return filterTrxList(baseList);
+  return filterTrxList(state.trxMonthCache[mk] || []);
+}
+
+function getActiveTrxYearList(){
+  const yr = String(state.trxSelectedYear || monthKey().slice(0,4)).slice(0,4);
+  return filterTrxList(state.trxYearCache[yr] || []);
+}
+
+function getCustomRangeKey(){
+  let s = String(state.trxCustomStart || `${monthKey()}-01`).slice(0,10);
+  let e = String(state.trxCustomEnd || dateKey()).slice(0,10);
+  if(s > e) [s, e] = [e, s];
+  return `${s}__${e}`;
+}
+
+function getActiveTrxCustomList(){
+  return filterTrxList(state.trxCustomCache[getCustomRangeKey()] || []);
 }
 
 function openAdminLiteTxDetail(id){
@@ -6520,8 +6722,460 @@ window.printFilteredMonthSummary = function(){
   openReceiptPreview(receiptTextForMonthSummary(list, state.trxSelectedMonth||monthKey()), "Rekap Bulanan - " + (state.trxSelectedMonth||monthKey()));
 };
 
+function computeTrxPeriodMetrics(filteredTxList, extras = {}, userFilter = state.trxUserFilter){
+  const settled = (filteredTxList || []).filter(t => !isAdminDigitalUnsettled(t));
+  const totalOmzet = settled.reduce((s,t) => s + Number(t.amount||0), 0);
+  const totalCash = settled.reduce((s,t) => {
+    const isQ = txPaymentMethod(t) === "qris_transfer" || t.isNonCashPayment === true;
+    return s + (isQ ? 0 : Number(t.amount||0));
+  }, 0);
+  const totalQris = totalOmzet - totalCash;
+  const totalQty = settled.reduce((s,t) => s + getAdminTxTotalQty(t.note), 0);
+
+  const ppobList = settled.filter(t => isAdminPpobTx(t));
+  const ppob = {
+    count: ppobList.length,
+    omset: ppobList.reduce((s,t) => s + Number(t.amount||t.price_sell||0), 0),
+    modal: ppobList.reduce((s,t) => s + Number(t.price_modal||0), 0),
+    profit: ppobList.reduce((s,t) => s + Number(t.profit||Math.max(0, (t.amount||t.price_sell||0) - (t.price_modal||0))), 0),
+  };
+
+  const zidList = settled.filter(t => isAdminZidStoreTx(t));
+  const zid = {
+    count: zidList.length,
+    omset: zidList.reduce((s,t) => s + Number(t.amount||t.price_sell||0), 0),
+    modal: zidList.reduce((s,t) => s + Number(t.price_modal||0), 0),
+    profit: zidList.reduce((s,t) => s + Number(t.profit||Math.max(0, (t.amount||t.price_sell||0) - (t.price_modal||0))), 0),
+  };
+
+  const selectedU = (userFilter && userFilter !== "all") ? cleanUser(userFilter) : "";
+  const closingsAll = (extras.closings || []).filter(c => isRealClosingDoc(c) && !isDeleted(c) && c.closed === true && c.canceled !== true);
+  const manualsAll = (extras.manualBonuses || []).filter(b => !isDeleted(b) && !isTrialRecord(b));
+  const attAll = (extras.attendance || []).filter(a => !isDeleted(a) && !isTrialRecord(a));
+  const dwAll = (extras.drawerWithdrawals || []).filter(w => !isDeleted(w));
+  const cashAll = extras.cashRows || [];
+
+  const staffMeta = new Map();
+  const ensureStaff = (rawU) => {
+    const uname = cleanUser(rawU);
+    if(!uname) return null;
+    const uObj = userBy(uname);
+    if(uObj && String(uObj.role || "").toLowerCase() === "admin") return null;
+    if(!staffMeta.has(uname)){
+      staffMeta.set(uname, {
+        username: uname,
+        name: uObj?.name || uname,
+        role: uObj?.role || "staff",
+        isDailyUser: Boolean(uObj && isDaily(uObj)),
+        omzet: 0,
+        trxCount: 0,
+        qty: 0,
+        hadirDates: new Set(),
+        bonusTrx: 0,
+        gajiHarian: 0,
+        bonusClosing: 0,
+        bonusManual: 0,
+        bonusTarget: 0,
+        bonusManualAdd: 0,
+        bonusManualSub: 0,
+        diambil: 0,
+        totalBonus: 0,
+        sisaBonus: 0,
+      });
+    }
+    return staffMeta.get(uname);
+  };
+
+  if(!selectedU){
+    realActiveUsers().filter(u => String(u.role||"").toLowerCase() !== "admin").forEach(u => ensureStaff(u.username));
+  } else {
+    ensureStaff(selectedU);
+  }
+
+  const dayMap = {};
+  const monthMap = {};
+  const ensureDay = (dk) => {
+    if(!dayMap[dk]) dayMap[dk] = { dateKey: dk, total: 0, count: 0, qty: 0, cash: 0, qris: 0, bonusTrx: 0, opsTotal: 0 };
+    return dayMap[dk];
+  };
+  const ensureMonth = (mk) => {
+    if(!monthMap[mk]) monthMap[mk] = { monthKey: mk, total: 0, count: 0, qty: 0, cash: 0, qris: 0, ppobProfit: 0, bonusTotal: 0, diambil: 0, opsTotal: 0, closingCount: 0, days: new Set() };
+    return monthMap[mk];
+  };
+
+  settled.forEach(t => {
+    const dk = extractDateKey(t);
+    const mk = dk ? dk.slice(0, 7) : "";
+    const amt = Number(t.amount || 0);
+    const isQ = txPaymentMethod(t) === "qris_transfer" || t.isNonCashPayment === true;
+    const qty = getAdminTxTotalQty(t.note);
+    const bAmt = txBonusAmount(t);
+
+    if(dk){
+      const d = ensureDay(dk);
+      d.total += amt; d.count += 1; d.qty += qty; d.bonusTrx += bAmt;
+      if(isQ) d.qris += amt; else d.cash += amt;
+    }
+    if(mk){
+      const m = ensureMonth(mk);
+      m.total += amt; m.count += 1; m.qty += qty; m.bonusTotal += bAmt;
+      if(dk) m.days.add(dk);
+      if(isQ) m.qris += amt; else m.cash += amt;
+      if(isAdminPpobTx(t) || isAdminZidStoreTx(t)){
+        m.ppobProfit += Number(t.profit || Math.max(0, (t.amount||t.price_sell||0) - (t.price_modal||0)));
+      }
+    }
+
+    const row = ensureStaff(t.user || t.username || t.createdBy);
+    if(row){
+      row.omzet += amt;
+      row.trxCount += 1;
+      row.qty += qty;
+      if(txIsDaily(t)) row.gajiHarian += bAmt;
+      else row.bonusTrx += bAmt;
+    }
+  });
+
+  // Collect any non-admin usernames appearing in closings / manuals / attendance when All selected
+  if(!selectedU){
+    closingsAll.forEach(c => {
+      if(c.user) ensureStaff(c.user);
+      Object.keys(c.bonusByUser || {}).forEach(k => ensureStaff(k));
+    });
+    manualsAll.forEach(b => ensureStaff(b.user || b.username));
+    attAll.forEach(a => ensureStaff(a.user || a.username));
+  }
+
+  let closingCount = 0;
+  closingsAll.forEach(c => {
+    const dk = extractDateKey(c);
+    const mk = dk ? dk.slice(0, 7) : "";
+    let countedForFilter = !selectedU;
+    let cBonusSum = 0;
+    for(const [uname, row] of staffMeta.entries()){
+      if(row.isDailyUser) continue;
+      const val = closingBonusStoredValueForUser(c, uname);
+      if(val > 0 || (selectedU && cleanUser(c.user) === uname) || (selectedU && c.scope === "global" && !isClosingCanceledForUser(c, uname))){
+        countedForFilter = true;
+      }
+      row.bonusClosing += val;
+      cBonusSum += val;
+    }
+    if(countedForFilter){
+      closingCount += 1;
+      if(mk){
+        const m = ensureMonth(mk);
+        m.closingCount += 1;
+        m.bonusTotal += cBonusSum;
+      }
+    }
+  });
+
+  attAll.forEach(a => {
+    const uname = cleanUser(a.user || a.username);
+    if(selectedU && uname !== selectedU) return;
+    const dk = extractDateKey(a);
+    const row = ensureStaff(uname);
+    if(row && dk) row.hadirDates.add(dk);
+  });
+
+  manualsAll.forEach(b => {
+    const uname = cleanUser(b.user || b.username);
+    if(selectedU && uname !== selectedU) return;
+    const row = ensureStaff(uname);
+    const dk = extractDateKey(b);
+    const mk = dk ? dk.slice(0, 7) : "";
+    if(isBonusWithdrawalRow(b)){
+      const st = String(b.status || "").toLowerCase();
+      if(st === "approved" || st === "success" || (!st && b.source === BONUS_WITHDRAWAL_TYPE)){
+        const wdAmt = bonusWithdrawalAmount(b);
+        if(row) row.diambil += wdAmt;
+        if(mk) ensureMonth(mk).diambil += wdAmt;
+      }
+    } else {
+      const amt = Number(b.amount || 0);
+      if(row){
+        row.bonusManual += amt;
+        if(isTargetAutoBonusRow(b)) row.bonusTarget += amt;
+        else if(amt >= 0) row.bonusManualAdd += amt;
+        else row.bonusManualSub += Math.abs(amt);
+      }
+      if(mk) ensureMonth(mk).bonusTotal += amt;
+    }
+  });
+
+  const staffRows = Array.from(staffMeta.values()).map(r => {
+    const totalBonus = moneyValue(r.bonusTrx + r.gajiHarian + r.bonusClosing + r.bonusManual);
+    const diambil = moneyValue(r.diambil);
+    const sisaBonus = Math.max(0, moneyValue(totalBonus - diambil));
+    return {
+      ...r,
+      hadirDays: r.hadirDates.size,
+      totalBonus,
+      diambil,
+      sisaBonus,
+    };
+  }).filter(r => selectedU ? true : (r.omzet > 0 || r.trxCount > 0 || r.totalBonus !== 0 || r.diambil > 0 || r.hadirDays > 0))
+    .sort((a,b) => b.omzet - a.omzet || b.totalBonus - a.totalBonus || String(a.name).localeCompare(String(b.name)));
+
+  const bonusTrx = staffRows.reduce((s,r) => s + r.bonusTrx, 0);
+  const gajiHarian = staffRows.reduce((s,r) => s + r.gajiHarian, 0);
+  const bonusClosing = staffRows.reduce((s,r) => s + r.bonusClosing, 0);
+  const bonusManual = staffRows.reduce((s,r) => s + r.bonusManual, 0);
+  const bonusTarget = staffRows.reduce((s,r) => s + r.bonusTarget, 0);
+  const bonusManualPure = bonusManual - bonusTarget;
+  const totalBonusHak = staffRows.reduce((s,r) => s + r.totalBonus, 0);
+  const bonusDiambil = staffRows.reduce((s,r) => s + r.diambil, 0);
+  const sisaBonus = Math.max(0, totalBonusHak - bonusDiambil);
+  const hadirCount = staffRows.reduce((s,r) => s + r.hadirDays, 0);
+
+  let opsTotal = 0, cashoutBonus = 0, cashoutTabungan = 0, cashoutManualQris = 0, cashoutLainnya = 0;
+  cashAll.forEach(r => {
+    const desc = String(r?.description || "");
+    const amt = Math.abs(Number(r?.amount || 0));
+    const type = String(r?.type || "").toLowerCase();
+    const dk = String(r?.date || r?.dateKey || "").slice(0, 10);
+    const mk = dk ? dk.slice(0, 7) : "";
+    if(isAdminCashDrawerAdjustmentTx(r)) return;
+    if(type === "expense" && desc.startsWith(OPS_PREFIX)){
+      opsTotal += amt;
+      if(dk) ensureDay(dk).opsTotal += amt;
+      if(mk) ensureMonth(mk).opsTotal += amt;
+    } else if(type === "expense" && isAdminLaciFundedDesc(desc)){
+      cashoutLainnya += amt;
+    }
+    if(type === "expense" && desc.startsWith(CASHOUT_PREFIX)){
+      const ct = cashOutType(r);
+      const isAutoQris = desc.includes('[AUTO-QRIS:') || /QRIS\s+otomatis\s+kasir/i.test(desc);
+      if(ct === "qris"){ if(!isAutoQris) cashoutManualQris += amt; }
+      else if(ct === "tabungan") cashoutTabungan += amt;
+      else if(ct === "bonus") cashoutBonus += amt;
+      else cashoutLainnya += amt;
+    }
+  });
+  const tarikLaciTotal = dwAll.reduce((s,w) => s + Math.abs(Number(w?.amount || 0)), 0);
+
+  const days = Object.values(dayMap).sort((a,b) => b.dateKey.localeCompare(a.dateKey));
+  const months = Object.values(monthMap).map(m => ({ ...m, activeDays: m.days.size })).sort((a,b) => b.monthKey.localeCompare(a.monthKey));
+
+  return {
+    settled,
+    rawCount: (filteredTxList || []).length,
+    totalOmzet,
+    totalCash,
+    totalQris,
+    totalQty,
+    ppob,
+    zid,
+    bonusTrx,
+    gajiHarian,
+    bonusClosing,
+    bonusTarget,
+    bonusManualPure,
+    bonusManual,
+    totalBonusHak,
+    bonusDiambil,
+    sisaBonus,
+    hadirCount,
+    closingCount,
+    opsTotal,
+    cashoutBonus,
+    cashoutTabungan,
+    cashoutManualQris,
+    cashoutLainnya,
+    tarikLaciTotal,
+    staffRows,
+    days,
+    months,
+  };
+}
+
+function receiptTextForPeriodMetrics(m, periodLabel, breakdownMode = "day"){
+  const rows = (breakdownMode === "month")
+    ? m.months.map(x => `${formatIndoMonthYear(x.monthKey).padEnd(14).slice(0,14)} : ${String(x.count).padStart(3)} trx | ${rp(x.total)}`)
+    : m.days.map(d => `${d.dateKey.slice(8,10)} ${formatIndoDateShort(d.dateKey).slice(3,6)} : ${String(d.count).padStart(3)} trx | ${rp(d.total)}`);
+  return "ROCKY HIJAB\nREKAP " + String(periodLabel || "").toUpperCase() + "\n" + receiptLine() +
+    "\nPeriode  : " + periodLabel +
+    "\nAdmin    : " + (state.user?.name || state.user?.username || "-") +
+    "\nTransaksi: " + m.settled.length + " trx (" + m.totalQty + " pcs)" +
+    "\n" + receiptLine() +
+    "\n" + (rows.length ? rows.join("\n") : "-") +
+    "\n" + receiptLine() +
+    "\n" + receiptSummaryLine("TOTAL CASH", rp(m.totalCash)) +
+    "\n" + receiptSummaryLine("TOTAL QRIS", rp(m.totalQris)) +
+    "\n" + receiptSummaryLine("TOTAL OMZET", rp(m.totalOmzet)) +
+    "\n" + receiptSummaryLine("TOTAL BONUS", rp(m.totalBonusHak)) +
+    "\n" + receiptSummaryLine("SUDAH AMBIL", rp(m.bonusDiambil)) +
+    "\n" + receiptSummaryLine("SISA BONUS", rp(m.sisaBonus)) +
+    "\n" + receiptSummaryLine("OPS [OPS]", rp(m.opsTotal)) +
+    "\n" + receiptSummaryLine("TARIK LACI", rp(m.tarikLaciTotal)) +
+    (m.ppob.count ? ("\n" + receiptSummaryLine("LABA PPOB", rp(m.ppob.profit))) : "") +
+    "\n" + receiptLine() + "\nTerima kasih\n\n\n";
+}
+
+window.printTrxYearSummary = function(){
+  const list = getActiveTrxYearList();
+  const extras = state.trxYearExtrasCache[String(state.trxSelectedYear)] || {};
+  const m = computeTrxPeriodMetrics(list, extras);
+  if(!list.length && !m.totalBonusHak && !m.opsTotal) return toast("Tidak ada data untuk dicetak", true);
+  openReceiptPreview(receiptTextForPeriodMetrics(m, "TAHUN " + state.trxSelectedYear, "month"), "Rekap Tahun " + state.trxSelectedYear);
+};
+
+window.printTrxCustomSummary = function(){
+  const list = getActiveTrxCustomList();
+  const extras = state.trxCustomExtrasCache[getCustomRangeKey()] || {};
+  const m = computeTrxPeriodMetrics(list, extras);
+  if(!list.length && !m.totalBonusHak && !m.opsTotal) return toast("Tidak ada data untuk dicetak", true);
+  const label = `${state.trxCustomStart} s/d ${state.trxCustomEnd}`;
+  openReceiptPreview(receiptTextForPeriodMetrics(m, label, m.months.length > 2 ? "month" : "day"), "Rekap Custom " + label);
+};
+
+window.exportCurrentTrxPeriodXls = async function(mode){
+  const mMode = mode || state.trxViewMode || "month";
+  let periodTitle = "", fileTag = "", list = [], extras = {};
+  if(mMode === "date"){
+    const dk = state.trxSelectedDate || dateKey();
+    periodTitle = formatIndoDateLong(dk); fileTag = dk;
+    list = getActiveTrxDateList(); extras = state.trxDateExtrasCache[dk] || {};
+  } else if(mMode === "year"){
+    const yr = String(state.trxSelectedYear || monthKey().slice(0,4)).slice(0,4);
+    periodTitle = "Tahun " + yr; fileTag = "tahun_" + yr;
+    list = getActiveTrxYearList(); extras = state.trxYearExtrasCache[yr] || {};
+  } else if(mMode === "custom"){
+    const rk = getCustomRangeKey();
+    const [s, e] = rk.split("__");
+    periodTitle = `${s} s/d ${e}`; fileTag = `custom_${s}_${e}`;
+    list = getActiveTrxCustomList(); extras = state.trxCustomExtrasCache[rk] || {};
+  } else {
+    const mk = state.trxSelectedMonth || monthKey();
+    periodTitle = formatIndoMonthYear(mk); fileTag = mk;
+    list = getActiveTrxMonthList(); extras = state.trxMonthExtrasCache[mk] || {};
+  }
+  const m = computeTrxPeriodMetrics(list, extras);
+  setBusy(true);
+  try{
+    toast("Menyiapkan Excel Rekap...");
+    const hasSheetJs = await ensureSheetJsLoaded();
+    if(hasSheetJs && window.XLSX){
+      const wb = XLSX.utils.book_new();
+      const ringkasanRows = [
+        { "Keterangan": "Periode", "Nilai": periodTitle },
+        { "Keterangan": "Filter Kasir", "Nilai": state.trxUserFilter === "all" ? "Semua Kasir" : state.trxUserFilter },
+        { "Keterangan": "Total Transaksi (Sukses)", "Nilai": m.settled.length },
+        { "Keterangan": "Total Qty (pcs)", "Nilai": m.totalQty },
+        { "Keterangan": "Total Omzet (Rp)", "Nilai": m.totalOmzet },
+        { "Keterangan": "Cash (Rp)", "Nilai": m.totalCash },
+        { "Keterangan": "QRIS / Transfer (Rp)", "Nilai": m.totalQris },
+        { "Keterangan": "PPOB Omzet (Rp)", "Nilai": m.ppob.omset },
+        { "Keterangan": "PPOB Modal (Rp)", "Nilai": m.ppob.modal },
+        { "Keterangan": "PPOB Laba (Rp)", "Nilai": m.ppob.profit },
+        { "Keterangan": "Total Bonus Hak (Rp)", "Nilai": m.totalBonusHak },
+        { "Keterangan": "Bonus Transaksi Staff (Rp)", "Nilai": m.bonusTrx },
+        { "Keterangan": "Gaji / Bonus Harian (Rp)", "Nilai": m.gajiHarian },
+        { "Keterangan": "Bonus Closing (Rp)", "Nilai": m.bonusClosing },
+        { "Keterangan": "Bonus Target Otomatis (Rp)", "Nilai": m.bonusTarget },
+        { "Keterangan": "Bonus Manual (+/-) (Rp)", "Nilai": m.bonusManualPure },
+        { "Keterangan": "Bonus Sudah Diambil (Rp)", "Nilai": m.bonusDiambil },
+        { "Keterangan": "Sisa Bonus Belum Diambil (Rp)", "Nilai": m.sisaBonus },
+        { "Keterangan": "Total Closing Tercatat", "Nilai": m.closingCount },
+        { "Keterangan": "Total Absen Hadir (hari-user)", "Nilai": m.hadirCount },
+        { "Keterangan": "Operasional Toko [OPS] (Rp)", "Nilai": m.opsTotal },
+        { "Keterangan": "Tarik Laci (Rp)", "Nilai": m.tarikLaciTotal },
+        { "Keterangan": "Cashout Tabungan (Rp)", "Nilai": m.cashoutTabungan },
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ringkasanRows), "Ringkasan");
+
+      const staffSheetRows = m.staffRows.map(r => ({
+        "Username": r.username,
+        "Nama": r.name,
+        "Role": r.role,
+        "Hadir (Hari)": r.hadirDays,
+        "Jumlah Trx": r.trxCount,
+        "Qty (pcs)": r.qty,
+        "Omzet (Rp)": r.omzet,
+        "Bonus Trx (Rp)": r.bonusTrx,
+        "Harian (Rp)": r.gajiHarian,
+        "Bonus Closing (Rp)": r.bonusClosing,
+        "Bonus Manual/Target (Rp)": r.bonusManual,
+        "Total Hak Bonus (Rp)": r.totalBonus,
+        "Sudah Diambil (Rp)": r.diambil,
+        "Sisa Bonus (Rp)": r.sisaBonus,
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(staffSheetRows.length ? staffSheetRows : [{ "Info": "Tidak ada data staff" }]), "Per Staff & Bonus");
+
+      const monthSheetRows = m.months.map(x => ({
+        "Bulan": x.monthKey,
+        "Hari Aktif": x.activeDays,
+        "Jumlah Trx": x.count,
+        "Qty (pcs)": x.qty,
+        "Total Omzet (Rp)": x.total,
+        "Cash (Rp)": x.cash,
+        "QRIS (Rp)": x.qris,
+        "Total Bonus (Rp)": x.bonusTotal,
+        "Operasional [OPS] (Rp)": x.opsTotal,
+        "Laba Digital/PPOB (Rp)": x.ppobProfit,
+      }));
+      if(monthSheetRows.length){
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(monthSheetRows), "Per Bulan");
+      }
+
+      const daySheetRows = m.days.map(d => ({
+        "Tanggal": d.dateKey,
+        "Jumlah Trx": d.count,
+        "Qty (pcs)": d.qty,
+        "Total Omzet (Rp)": d.total,
+        "Cash (Rp)": d.cash,
+        "QRIS (Rp)": d.qris,
+        "Bonus Trx (Rp)": d.bonusTrx,
+        "Operasional [OPS] (Rp)": d.opsTotal,
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(daySheetRows.length ? daySheetRows : [{ "Info": "Tidak ada rincian harian" }]), "Per Hari");
+
+      const txSheetRows = list.map(t => ({
+        "ID": t.id || "",
+        "Tanggal": extractDateKey(t),
+        "Waktu": txTimeLabel(t),
+        "Kasir": t.name || userName(t.user) || "",
+        "Produk / Keterangan": t.note || "",
+        "Nominal (Rp)": Number(t.amount || 0),
+        "Bonus Trx (Rp)": txBonusAmount(t),
+        "Metode": formatBackupTxPayment(t),
+        "Status": formatBackupTxStatus(t),
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(txSheetRows.length ? txSheetRows : [{ "Info": "Tidak ada transaksi" }]), "Transaksi");
+
+      const opsSheetRows = (extras.cashRows || []).filter(r => !isAdminCashDrawerAdjustmentTx(r)).map(r => ({
+        "Tanggal": String(r.date || r.dateKey || "").slice(0,10),
+        "Tipe": r.type || "",
+        "Kategori": r.category_name || "",
+        "Nominal (Rp)": Number(r.amount || 0),
+        "Keterangan": r.description || "",
+      }));
+      if(opsSheetRows.length){
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(opsSheetRows), "Ops & Kas Laci");
+      }
+
+      XLSX.writeFile(wb, `rekap_rocky_hijab_${fileTag}.xlsx`);
+      toast("File Excel Rekap berhasil diunduh!");
+    } else {
+      generateFallbackHtmlXls({ transactions: list });
+      toast("File Excel (.xls) berhasil diunduh!");
+    }
+  }catch(err){
+    toast("Gagal export Excel: " + (err?.message || err), true);
+  }finally{
+    setBusy(false);
+  }
+};
+
 window.setTrxMode = function(mode){
   state.trxViewMode = mode;
+  state.trxVisibleListLimit = 80;
+  render();
+};
+
+window.showMoreTrxItems = function(){
+  state.trxVisibleListLimit = Number(state.trxVisibleListLimit || 80) + 100;
   render();
 };
 
@@ -6564,6 +7218,57 @@ window.setTrxMonthCurrent = function(){
   render();
 };
 
+window.changeTrxYear = function(val){
+  const clean = String(val || "").replace(/\D/g, "").slice(0,4);
+  if(clean.length === 4){
+    state.trxSelectedYear = clean;
+    render();
+  }
+};
+
+window.shiftTrxYear = function(delta){
+  const cur = Number(state.trxSelectedYear || monthKey().slice(0,4)) || new Date().getFullYear();
+  state.trxSelectedYear = String(cur + delta);
+  render();
+};
+
+window.setTrxYearCurrent = function(){
+  state.trxSelectedYear = monthKey().slice(0,4);
+  render();
+};
+
+window.changeTrxCustomRange = function(startVal, endVal){
+  if(startVal) state.trxCustomStart = String(startVal).slice(0,10);
+  if(endVal) state.trxCustomEnd = String(endVal).slice(0,10);
+  render();
+};
+
+window.applyCustomQuickPreset = function(preset){
+  const todayDk = dateKey();
+  const parts = todayDk.split("-").map(Number);
+  const dt = new Date(parts[0], parts[1]-1, parts[2]);
+  let s = todayDk, e = todayDk;
+  if(preset === "today"){
+    s = todayDk; e = todayDk;
+  } else if(preset === "7d"){
+    const d7 = new Date(dt); d7.setDate(d7.getDate() - 6);
+    s = dateKey(d7); e = todayDk;
+  } else if(preset === "30d"){
+    const d30 = new Date(dt); d30.setDate(d30.getDate() - 29);
+    s = dateKey(d30); e = todayDk;
+  } else if(preset === "this_month"){
+    s = `${todayDk.slice(0,7)}-01`; e = todayDk;
+  } else if(preset === "this_year"){
+    s = `${todayDk.slice(0,4)}-01-01`; e = todayDk;
+  } else if(preset === "last_year"){
+    const ly = String((Number(todayDk.slice(0,4)) || 2027) - 1);
+    s = `${ly}-01-01`; e = `${ly}-12-31`;
+  }
+  state.trxCustomStart = s;
+  state.trxCustomEnd = e;
+  fetchAndShowTrxCustom(false);
+};
+
 window.changeTrxUserFilter = function(val){
   state.trxUserFilter = val || "all";
   render();
@@ -6574,22 +7279,175 @@ window.changeTrxPaymentFilter = function(val){
   render();
 };
 
+window.setTrxDateTab = function(tab){
+  state.trxDateTab = tab || "semua";
+  render();
+};
+
 window.setTrxMonthTab = function(tab){
   state.trxMonthTab = tab || "rekap";
   render();
 };
 
+window.setTrxYearTab = function(tab){
+  state.trxYearTab = tab || "rekap";
+  render();
+};
+
+window.setTrxCustomTab = function(tab){
+  state.trxCustomTab = tab || "rekap";
+  render();
+};
+
+window.viewTrxMonthFromYear = function(mk){
+  if(!mk) return;
+  state.trxSelectedMonth = String(mk).slice(0,7);
+  state.trxViewMode = "month";
+  state.trxMonthTab = "rekap";
+  state.page = "rekapTrx";
+  fetchAndShowTrxMonth(state.trxSelectedMonth, false);
+  try{ window.scrollTo({top: 0, behavior: "smooth"}); }catch(e){}
+};
+
 window.viewTrxDateFromMonth = function(dk){
   state.trxSelectedDate = dk;
   state.trxViewMode = "date";
-  const mk = String(dk).slice(0,7);
-  const mList = state.trxMonthCache[mk] || [];
-  state.trxDateCache[dk] = mList.filter(t => extractDateKey(t) === dk);
-  state.trxDateLoaded[dk] = true;
+  state.trxDateTab = "semua";
   state.page = "rekapTrx";
-  render();
+  if(state.trxDateLoaded?.[dk] && state.trxDateExtrasCache?.[dk]){
+    render();
+  } else {
+    fetchAndShowTrxDate(dk, false);
+  }
   try{ window.scrollTo({top: 0, behavior: "smooth"}); }catch(e){}
 };
+
+function renderTrxModeToggle(activeMode){
+  const modes = [
+    ["date", "fa-calendar-day", "Per Tanggal"],
+    ["month", "fa-calendar-alt", "Per Bulan"],
+    ["year", "fa-calendar", "Per Tahun"],
+    ["custom", "fa-sliders", "Custom"],
+  ];
+  return '<div class="trx-mode-toggle mb">' +
+    modes.map(([k, ico, lbl]) =>
+      `<button class="trx-mode-btn ${activeMode===k?"active":""}" onclick="setTrxMode('${k}')"><i class="fas ${ico}"></i><span>${lbl}</span></button>`
+    ).join("") +
+  '</div>';
+}
+
+function renderTrxStaffBonusList(m){
+  if(!m.staffRows.length) return '<div class="empty">Belum ada data staff / bonus pada periode ini</div>';
+  return m.staffRows.map(r =>
+    '<div class="trx-staff-card">' +
+      '<div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px">' +
+        '<div class="grow">' +
+          '<div style="font-size:13.5px;font-weight:850;color:var(--text-main)">' + esc(r.name) + ' <span class="meta" style="font-weight:600">(@' + esc(r.username) + ' · ' + esc(r.role) + ')</span></div>' +
+          '<div class="meta" style="font-size:11px;margin-top:2px">Hadir: <b>' + r.hadirDays + ' hari</b> · <b>' + r.trxCount + ' trx</b> (' + r.qty + ' pcs) · Omzet: <b>' + rp(r.omzet) + '</b></div>' +
+        '</div>' +
+        '<div style="text-align:right;flex-shrink:0">' +
+          '<div class="tiny">Sisa Bonus</div>' +
+          '<div class="amt num" style="font-size:14px;color:var(--primary)">' + rp(r.sisaBonus) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="trx-kpi-mini-grid">' +
+        '<div class="trx-kpi-mini"><div class="tiny">Bonus Trx</div><b class="num" style="font-size:12px">' + rp(r.bonusTrx + r.gajiHarian) + '</b></div>' +
+        '<div class="trx-kpi-mini"><div class="tiny">Closing</div><b class="num" style="font-size:12px">' + rp(r.bonusClosing) + '</b></div>' +
+        '<div class="trx-kpi-mini"><div class="tiny">Manual/Target</div><b class="num" style="font-size:12px">' + rp(r.bonusManual) + '</b></div>' +
+        '<div class="trx-kpi-mini"><div class="tiny">Total Hak</div><b class="num" style="font-size:12px;color:var(--success)">' + rp(r.totalBonus) + '</b></div>' +
+        '<div class="trx-kpi-mini"><div class="tiny">Diambil</div><b class="num" style="font-size:12px;color:#b45309">' + rp(r.diambil) + '</b></div>' +
+        '<div class="trx-kpi-mini"><div class="tiny">Sisa</div><b class="num" style="font-size:12px;color:var(--primary)">' + rp(r.sisaBonus) + '</b></div>' +
+      '</div>' +
+    '</div>'
+  ).join("");
+}
+
+function renderTrxDigitalCardsHtml(m, periodSuffix){
+  const ppobCard = m.ppob.count ? ('<div class="card pad mb" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:16px;">' +
+    '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+      '<div style="display:flex;align-items:center;gap:8px;">' +
+        '<div style="width:30px;height:30px;border-radius:8px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-bolt"></i></div>' +
+        '<div><div style="font-weight:800;font-size:13px;color:#166534;">PRODUK DIGITAL (PPOB) ' + esc(periodSuffix) + '</div>' +
+        '<div class="meta" style="font-size:11px;">' + m.ppob.count + ' transaksi sukses · Non-bonus staf</div></div>' +
+      '</div><span class="chip ok" style="font-size:10px;">Laba Bersih</span>' +
+    '</div>' +
+    '<div class="grid3" style="gap:8px;text-align:center;">' +
+      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Omzet PPOB</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">' + rp(m.ppob.omset) + '</div></div>' +
+      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Modal Digiflazz</div><div class="amt num" style="font-size:13.5px;color:#dc2626;">' + rp(m.ppob.modal) + '</div></div>' +
+      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#16a34a;font-weight:900;">' + rp(m.ppob.profit) + '</div></div>' +
+    '</div></div>') : "";
+
+  const zidCard = m.zid.count ? ('<div class="card pad mb" style="background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:16px;">' +
+    '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+      '<div style="display:flex;align-items:center;gap:8px;">' +
+        '<div style="width:30px;height:30px;border-radius:8px;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-store"></i></div>' +
+        '<div><div style="font-weight:800;font-size:13px;color:#312e81;">ZIDSTORE ' + esc(periodSuffix) + '</div>' +
+        '<div class="meta" style="font-size:11px;">' + m.zid.count + ' transaksi sukses</div></div>' +
+      '</div><span class="chip" style="background:#4f46e5;color:#fff;font-size:10px;">Laba Bersih</span>' +
+    '</div>' +
+    '<div class="grid3" style="gap:8px;text-align:center;">' +
+      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #e0e7ff;"><div class="tiny" style="color:var(--muted);">Omzet</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">' + rp(m.zid.omset) + '</div></div>' +
+      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #e0e7ff;"><div class="tiny" style="color:var(--muted);">Modal</div><div class="amt num" style="font-size:13.5px;color:#dc2626;">' + rp(m.zid.modal) + '</div></div>' +
+      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #e0e7ff;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#4f46e5;font-weight:900;">' + rp(m.zid.profit) + '</div></div>' +
+    '</div></div>') : "";
+
+  return ppobCard + zidCard;
+}
+
+function renderTrxSummaryCardsHtml(m, opts = {}){
+  const { mode, periodSuffix, printAction, printLabel } = opts;
+  const omzetCard = '<div class="card pad mb">' +
+    '<div class="grid2">' +
+      '<div><div class="tiny">Total Omzet ' + esc(periodSuffix) + '</div><div class="amt num" style="color:var(--primary)">' + rp(m.totalOmzet) + '</div></div>' +
+      '<div><div class="tiny">Transaksi &amp; Barang</div><div class="amt num">' + m.settled.length + ' trx (' + m.totalQty + ' pcs)</div></div>' +
+      '<div><div class="tiny">Cash</div><div class="amt num" style="font-size:13px;color:var(--success)">' + rp(m.totalCash) + '</div></div>' +
+      '<div><div class="tiny">QRIS / Transfer</div><div class="amt num" style="font-size:13px;color:var(--primary)">' + rp(m.totalQris) + '</div></div>' +
+    '</div>' +
+  '</div>';
+
+  const bonusCard = '<div class="card pad mb" style="border-color:rgba(16,185,129,.35)">' +
+    '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">' +
+      '<div><div class="tiny" style="color:var(--success)"><i class="fas fa-gift"></i> Ringkasan Bonus &amp; Absensi</div>' +
+      '<div class="amt num" style="color:var(--success);font-size:17px">' + rp(m.totalBonusHak) + '</div></div>' +
+      '<div style="text-align:right"><div class="tiny">Sisa Belum Diambil</div><div class="amt num" style="font-size:14px;color:var(--primary)">' + rp(m.sisaBonus) + '</div></div>' +
+    '</div>' +
+    '<div class="trx-kpi-mini-grid">' +
+      '<div class="trx-kpi-mini"><div class="tiny">Bonus Trx</div><b class="num" style="font-size:12px">' + rp(m.bonusTrx) + '</b></div>' +
+      '<div class="trx-kpi-mini"><div class="tiny">Bonus Closing</div><b class="num" style="font-size:12px">' + rp(m.bonusClosing) + '</b></div>' +
+      '<div class="trx-kpi-mini"><div class="tiny">Manual / Target</div><b class="num" style="font-size:12px">' + rp(m.bonusManual) + '</b></div>' +
+      '<div class="trx-kpi-mini"><div class="tiny">Gaji Harian</div><b class="num" style="font-size:12px">' + rp(m.gajiHarian) + '</b></div>' +
+      '<div class="trx-kpi-mini"><div class="tiny">Sudah Diambil</div><b class="num" style="font-size:12px;color:#b45309">' + rp(m.bonusDiambil) + '</b></div>' +
+      '<div class="trx-kpi-mini"><div class="tiny">Absen / Closing</div><b class="num" style="font-size:12px">' + m.hadirCount + ' hr · ' + m.closingCount + ' cl</b></div>' +
+    '</div>' +
+  '</div>';
+
+  const opsCard = '<div class="card pad mb">' +
+    '<div class="tiny" style="margin-bottom:6px"><i class="fas fa-receipt"></i> Operasional &amp; Arus Laci</div>' +
+    '<div class="trx-kpi-mini-grid">' +
+      '<div class="trx-kpi-mini"><div class="tiny">Operasional [OPS]</div><b class="num" style="font-size:12px;color:#dc2626">' + rp(m.opsTotal) + '</b></div>' +
+      '<div class="trx-kpi-mini"><div class="tiny">Tarik Laci</div><b class="num" style="font-size:12px">' + rp(m.tarikLaciTotal) + '</b></div>' +
+      '<div class="trx-kpi-mini"><div class="tiny">Cashout Tabungan</div><b class="num" style="font-size:12px">' + rp(m.cashoutTabungan) + '</b></div>' +
+    '</div>' +
+  '</div>';
+
+  const actionCard = '<div class="card pad mb trx-print-card">' +
+    '<div class="grid2" style="gap:8px">' +
+      '<button class="btn primary full" onclick="' + printAction + '"><i class="fas fa-print"></i> ' + esc(printLabel) + '</button>' +
+      '<button class="btn green full" onclick="exportCurrentTrxPeriodXls(\'' + esc(mode) + '\')"><i class="fas fa-file-excel"></i> Download Excel</button>' +
+    '</div>' +
+  '</div>';
+
+  return omzetCard + bonusCard + opsCard + renderTrxDigitalCardsHtml(m, periodSuffix) + actionCard;
+}
+
+function renderPaginatedTxListHtml(list){
+  const cap = Number(state.trxVisibleListLimit || 80);
+  const shown = list.slice(0, cap);
+  const rem = list.length - shown.length;
+  return renderTxList(shown, true) + (rem > 0
+    ? ('<button class="btn full" style="margin-top:8px" onclick="showMoreTrxItems()"><i class="fas fa-chevron-down"></i> Tampilkan 100 Berikutnya (tersisa ' + rem + ' trx)</button>')
+    : '');
+}
 
 function renderTrxFilterBar(){
   const staffUsers = (state.users||[]).filter(u => cleanUser(u.username) && !isDeleted(u));
@@ -6619,15 +7477,66 @@ function renderTrxFilterBar(){
   '</div>';
 }
 
+function renderTrxDayCardsHtml(days){
+  if(!days.length) return '<div class="empty">Belum ada transaksi di periode ini</div>';
+  return days.map(day =>
+    '<div class="trx-day-card">' +
+      '<div class="trx-day-card-head">' +
+        '<div style="min-width:0;flex:1">' +
+          '<div class="trx-day-date">' + formatIndoDateLong(day.dateKey) + '</div>' +
+          '<div class="trx-day-meta">' +
+            '<span><i class="fas fa-receipt" style="color:var(--text-muted)"></i> <b>' + day.count + '</b> trx</span>' +
+            '<span><i class="fas fa-shirt" style="color:var(--text-muted)"></i> <b>' + day.qty + '</b> pcs</span>' +
+            '<span><i class="fas fa-money-bill-wave" style="color:var(--success)"></i> ' + rp(day.cash) + '</span>' +
+            '<span><i class="fas fa-qrcode" style="color:var(--primary)"></i> ' + rp(day.qris) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div style="text-align:right;flex-shrink:0">' +
+          '<div class="trx-day-amt">' + rp(day.total) + '</div>' +
+          '<button class="btn" style="min-height:28px;padding:3px 9px;font-size:11px;font-weight:700;border-radius:8px;margin-top:6px" onclick="viewTrxDateFromMonth(\'' + day.dateKey + '\')">' +
+            '<i class="fas fa-arrow-right"></i> Lihat Trx' +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  ).join("");
+}
+
+function renderTrxMonthCardsHtml(months){
+  if(!months.length) return '<div class="empty">Belum ada transaksi pada tahun / periode ini</div>';
+  return months.map(mon =>
+    '<div class="trx-day-card">' +
+      '<div class="trx-day-card-head">' +
+        '<div style="min-width:0;flex:1">' +
+          '<div class="trx-day-date">' + formatIndoMonthYear(mon.monthKey) + '</div>' +
+          '<div class="trx-day-meta">' +
+            '<span><b>' + mon.activeDays + '</b> hari aktif · <b>' + mon.count + '</b> trx</span>' +
+            '<span><i class="fas fa-money-bill-wave" style="color:var(--success)"></i> ' + rp(mon.cash) + '</span>' +
+            '<span><i class="fas fa-qrcode" style="color:var(--primary)"></i> ' + rp(mon.qris) + '</span>' +
+          '</div>' +
+          '<div class="trx-day-meta" style="margin-top:4px">' +
+            '<span style="color:var(--success)">Bonus: <b>' + rp(mon.bonusTotal) + '</b></span>' +
+            (mon.diambil ? '<span style="color:#b45309">Ambil: <b>' + rp(mon.diambil) + '</b></span>' : '') +
+            '<span style="color:#dc2626">Ops: <b>' + rp(mon.opsTotal) + '</b></span>' +
+          '</div>' +
+        '</div>' +
+        '<div style="text-align:right;flex-shrink:0">' +
+          '<div class="trx-day-amt">' + rp(mon.total) + '</div>' +
+          '<button class="btn" style="min-height:28px;padding:3px 9px;font-size:11px;font-weight:700;border-radius:8px;margin-top:6px" onclick="viewTrxMonthFromYear(\'' + mon.monthKey + '\')">' +
+            '<i class="fas fa-arrow-right"></i> Buka Bulan' +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  ).join("");
+}
+
 function renderTrxDateView(){
   const dk = state.trxSelectedDate || dateKey();
   const isToday = dk === dateKey();
-  const isLoaded = Boolean(state.trxDateLoaded && state.trxDateLoaded[dk]);
-  
-  const navBar = '<div class="trx-mode-toggle mb">' +
-    '<button class="trx-mode-btn active" onclick="setTrxMode(\'date\')"><i class="fas fa-calendar-day"></i> Per Tanggal</button>' +
-    '<button class="trx-mode-btn" onclick="setTrxMode(\'month\')"><i class="fas fa-calendar-alt"></i> Per Bulan</button>' +
-  '</div>' +
+  const isLoaded = Boolean(state.trxDateLoaded && state.trxDateLoaded[dk] && state.trxDateExtrasCache?.[dk]);
+
+  const navBar = renderTrxModeToggle('date') +
   '<div class="trx-nav-bar">' +
     '<button class="trx-nav-btn" onclick="shiftTrxDate(-1)" title="Hari Sebelumnya"><i class="fas fa-chevron-left"></i></button>' +
     '<div style="display:flex;align-items:center;gap:6px">' +
@@ -6639,127 +7548,67 @@ function renderTrxDateView(){
   '<div style="text-align:center;font-size:13px;font-weight:750;color:var(--text-main);margin:-4px 0 10px">' +
     formatIndoDateLong(dk) + (isToday ? ' <span class="chip" style="font-size:10px;padding:2px 7px;background:var(--primary-soft);color:var(--primary);margin-left:4px">Hari Ini</span>' : '') +
   '</div>';
-  
+
   if(trxLoadingDate){
     return navBar + '<div class="card pad mb" style="text-align:center;padding:34px 16px;border-radius:16px">' +
       '<i class="fas fa-circle-notch fa-spin" style="font-size:26px;color:var(--primary);margin-bottom:8px"></i>' +
-      '<div style="font-size:13.5px;font-weight:750;color:var(--text-main)">Memuat transaksi tanggal ' + formatIndoDateShort(dk) + '...</div>' +
+      '<div style="font-size:13.5px;font-weight:750;color:var(--text-main)">Memuat data tanggal ' + formatIndoDateShort(dk) + '...</div>' +
     '</div>';
   }
-  
+
   if(!isLoaded){
     return navBar + '<div class="card pad mb read-saver-card" style="text-align:center;padding:28px 16px;border-radius:18px">' +
       '<div style="width:48px;height:48px;border-radius:14px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:22px;margin:0 auto 12px">' +
         '<i class="fas fa-calendar-day"></i>' +
       '</div>' +
-      '<div style="font-weight:800;font-size:14.5px;color:var(--text-main);margin-bottom:4px">' +
-        'Transaksi ' + formatIndoDateLong(dk) +
-      '</div>' +
-      '<div class="meta" style="font-size:11.5px;max-width:320px;margin:0 auto 16px">' +
-        'Data transaksi tidak diambil otomatis agar aplikasi tetap cepat & hemat kuota. Tekan tombol di bawah untuk menampilkan data.' +
-      '</div>' +
+      '<div style="font-weight:800;font-size:14.5px;color:var(--text-main);margin-bottom:4px">Transaksi ' + formatIndoDateLong(dk) + '</div>' +
+      '<div class="meta" style="font-size:11.5px;max-width:320px;margin:0 auto 16px">Data transaksi, bonus &amp; operasional ditarik dari server arsip &amp; Supabase saat dibuka.</div>' +
       '<button class="btn primary" style="min-height:44px;padding:0 24px;font-size:13px;font-weight:800;border-radius:12px;display:inline-flex;align-items:center;gap:8px" onclick="fetchAndShowTrxDate(\'' + dk + '\')">' +
-        '<i class="fas fa-cloud-arrow-down"></i> Tampilkan Data Transaksi' +
+        '<i class="fas fa-cloud-arrow-down"></i> Tampilkan Data Tanggal Ini' +
       '</button>' +
     '</div>';
   }
-  
+
   const list = getActiveTrxDateList();
-  const settled = list.filter(t => !isAdminDigitalUnsettled(t));
-  const total = settled.reduce((s,t)=>s+Number(t.amount||0), 0);
-  const totalCash = settled.reduce((s,t)=>{
-    const isQ = txPaymentMethod(t)==="qris_transfer" || t.isNonCashPayment===true;
-    return s + (isQ ? 0 : Number(t.amount||0));
-  }, 0);
-  const totalQris = total - totalCash;
-  const totalQty = settled.reduce((s,t)=>s+getAdminTxTotalQty(t.note), 0);
-  
+  const extras = state.trxDateExtrasCache[dk] || {};
+  const m = computeTrxPeriodMetrics(list, extras);
+
   const statusBar = '<div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px">' +
     '<div class="meta" style="font-size:11px;font-weight:700;color:var(--success)">' +
-      '<i class="fas fa-check-circle"></i> Data termuat: ' + list.length + ' transaksi' +
+      '<i class="fas fa-check-circle"></i> ' + formatIndoDateShort(dk) + ': ' + m.settled.length + ' trx · Bonus ' + rp(m.totalBonusHak) +
     '</div>' +
     '<button class="btn" style="min-height:28px;padding:2px 8px;font-size:10.5px;font-weight:700;border-radius:8px" onclick="fetchAndShowTrxDate(\'' + dk + '\', true)">' +
       '<i class="fas fa-rotate"></i> Muat Ulang' +
     '</button>' +
   '</div>';
-  
-  const printBtn = list.length ? ('<div class="card pad mb trx-print-card">' +
-    '<button class="btn primary full" onclick="printFilteredDateTransactions()">' +
-      '<i class="fas fa-print"></i> Cetak Struk Transaksi (' + list.length + ')' +
-    '</button>' +
-    '<div class="meta" style="margin-top:6px">Cetak struk ringkasan & seluruh transaksi tanggal ini.</div>' +
-  '</div>') : "";
-  
-  const ppobItems = list.filter(t => isAdminPpobTx(t) && !isAdminDigitalUnsettled(t));
-  const ppobOmset = ppobItems.reduce((s,t)=>s+Number(t.amount||t.price_sell||0),0);
-  const ppobModal = ppobItems.reduce((s,t)=>s+Number(t.price_modal||0),0);
-  const ppobProfit = ppobItems.reduce((s,t)=>s+Number(t.profit||Math.max(0, (t.amount||t.price_sell||0) - (t.price_modal||0))),0);
-  const ppobDateCard = ppobItems.length ? ('<div class="card pad mb" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:16px;">' +
-    '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-      '<div style="display:flex;align-items:center;gap:8px;">' +
-        '<div style="width:30px;height:30px;border-radius:8px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;">' +
-          '<i class="fas fa-bolt"></i>' +
-        '</div>' +
-        '<div>' +
-          '<div style="font-weight:800;font-size:13px;color:#166534;">PRODUK DIGITAL (PPOB) TANGGAL INI</div>' +
-          '<div class="meta" style="font-size:11px;">' + ppobItems.length + ' transaksi • Non-bonus staf</div>' +
-        '</div>' +
-      '</div>' +
-      '<span class="chip ok" style="font-size:10px;">Laba Bersih</span>' +
-    '</div>' +
-    '<div class="grid3" style="gap:8px;text-align:center;">' +
-      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;">' +
-        '<div class="tiny" style="color:var(--muted);">Omzet PPOB</div>' +
-        '<div class="amt num" style="font-size:13.5px;color:var(--text-main);">' + rp(ppobOmset) + '</div>' +
-      '</div>' +
-      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;">' +
-        '<div class="tiny" style="color:var(--muted);">Modal Digiflazz</div>' +
-        '<div class="amt num" style="font-size:13.5px;color:#dc2626;">' + rp(ppobModal) + '</div>' +
-      '</div>' +
-      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;">' +
-        '<div class="tiny" style="color:var(--muted);">Keuntungan</div>' +
-        '<div class="amt num" style="font-size:13.5px;color:#16a34a;font-weight:900;">' + rp(ppobProfit) + '</div>' +
-      '</div>' +
-    '</div>' +
-  '</div>') : "";
+
+  const curTab = state.trxDateTab === "staff" ? "staff" : "semua";
+  const subTabs = '<div class="trx-subtab-bar">' +
+    '<button class="trx-subtab-btn ' + (curTab==="semua"?"active":"") + '" onclick="setTrxDateTab(\'semua\')"><i class="fas fa-list"></i> Transaksi (' + list.length + ')</button>' +
+    '<button class="trx-subtab-btn ' + (curTab==="staff"?"active":"") + '" onclick="setTrxDateTab(\'staff\')"><i class="fas fa-users"></i> Per Staff &amp; Bonus (' + m.staffRows.length + ')</button>' +
+  '</div>';
+
+  const tabBody = curTab === "staff" ? renderTrxStaffBonusList(m) : renderPaginatedTxListHtml(list);
 
   return navBar +
     statusBar +
     renderTrxFilterBar() +
-    '<div class="card pad mb">' +
-      '<div class="grid2">' +
-        '<div>' +
-          '<div class="tiny">Total Omzet</div>' +
-          '<div class="amt num" style="color:var(--primary)">' + rp(total) + '</div>' +
-        '</div>' +
-        '<div>' +
-          '<div class="tiny">Jumlah Data</div>' +
-          '<div class="amt num">' + list.length + ' trx (' + totalQty + ' pcs)</div>' +
-        '</div>' +
-        '<div>' +
-          '<div class="tiny">Cash</div>' +
-          '<div class="amt num" style="font-size:13px;color:var(--success)">' + rp(totalCash) + '</div>' +
-        '</div>' +
-        '<div>' +
-          '<div class="tiny">QRIS / Transfer</div>' +
-          '<div class="amt num" style="font-size:13px;color:var(--primary)">' + rp(totalQris) + '</div>' +
-        '</div>' +
-      '</div>' +
-    '</div>' +
-    ppobDateCard +
-    printBtn +
-    renderTxList(list, true);
+    renderTrxSummaryCardsHtml(m, {
+      mode: "date",
+      periodSuffix: formatIndoDateShort(dk),
+      printAction: "printFilteredDateTransactions()",
+      printLabel: "Cetak Struk (" + list.length + ")"
+    }) +
+    subTabs +
+    tabBody;
 }
 
 function renderTrxMonthView(){
   const mk = state.trxSelectedMonth || monthKey();
   const isCurrentMonth = mk === monthKey();
-  const isLoaded = Boolean(state.trxMonthLoaded && state.trxMonthLoaded[mk]);
-  
-  const navBar = '<div class="trx-mode-toggle mb">' +
-    '<button class="trx-mode-btn" onclick="setTrxMode(\'date\')"><i class="fas fa-calendar-day"></i> Per Tanggal</button>' +
-    '<button class="trx-mode-btn active" onclick="setTrxMode(\'month\')"><i class="fas fa-calendar-alt"></i> Per Bulan</button>' +
-  '</div>' +
+  const isLoaded = Boolean(state.trxMonthLoaded && state.trxMonthLoaded[mk] && state.trxMonthExtrasCache?.[mk]);
+
+  const navBar = renderTrxModeToggle('month') +
   '<div class="trx-nav-bar">' +
     '<button class="trx-nav-btn" onclick="shiftTrxMonth(-1)" title="Bulan Lalu"><i class="fas fa-chevron-left"></i></button>' +
     '<div style="display:flex;align-items:center;gap:6px">' +
@@ -6771,169 +7620,223 @@ function renderTrxMonthView(){
   '<div style="text-align:center;font-size:13px;font-weight:750;color:var(--text-main);margin:-4px 0 10px">' +
     formatIndoMonthYear(mk) + (isCurrentMonth ? ' <span class="chip" style="font-size:10px;padding:2px 7px;background:var(--primary-soft);color:var(--primary);margin-left:4px">Bulan Berjalan</span>' : '') +
   '</div>';
-  
+
   if(trxLoadingMonth){
     return navBar + '<div class="card pad mb" style="text-align:center;padding:34px 16px;border-radius:16px">' +
       '<i class="fas fa-circle-notch fa-spin" style="font-size:26px;color:var(--primary);margin-bottom:8px"></i>' +
-      '<div style="font-size:13.5px;font-weight:750;color:var(--text-main)">Memuat rekap transaksi bulan ' + formatIndoMonthYear(mk) + '...</div>' +
+      '<div style="font-size:13.5px;font-weight:750;color:var(--text-main)">Memuat rekap bulan ' + formatIndoMonthYear(mk) + '...</div>' +
     '</div>';
   }
-  
+
   if(!isLoaded){
     return navBar + '<div class="card pad mb read-saver-card" style="text-align:center;padding:28px 16px;border-radius:18px">' +
       '<div style="width:48px;height:48px;border-radius:14px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:22px;margin:0 auto 12px">' +
         '<i class="fas fa-calendar-alt"></i>' +
       '</div>' +
-      '<div style="font-weight:800;font-size:14.5px;color:var(--text-main);margin-bottom:4px">' +
-        'Rekap Bulan ' + formatIndoMonthYear(mk) +
-      '</div>' +
-      '<div class="meta" style="font-size:11.5px;max-width:320px;margin:0 auto 16px">' +
-        'Data bulanan hanya diambil saat dipanggil agar tidak membebani database dan handphone.' +
-      '</div>' +
+      '<div style="font-weight:800;font-size:14.5px;color:var(--text-main);margin-bottom:4px">Rekap Bulan ' + formatIndoMonthYear(mk) + '</div>' +
+      '<div class="meta" style="font-size:11.5px;max-width:320px;margin:0 auto 16px">Data omzet, bonus, absen, closing &amp; operasional bulan ini ditarik dari STB Arsip + Supabase.</div>' +
       '<button class="btn primary" style="min-height:44px;padding:0 24px;font-size:13px;font-weight:800;border-radius:12px;display:inline-flex;align-items:center;gap:8px" onclick="fetchAndShowTrxMonth(\'' + mk + '\')">' +
         '<i class="fas fa-cloud-arrow-down"></i> Tampilkan Rekap Bulanan' +
       '</button>' +
     '</div>';
   }
-  
+
   const monthList = getActiveTrxMonthList();
-  const settledMonth = monthList.filter(t => !isAdminDigitalUnsettled(t));
-  const total = settledMonth.reduce((s,t)=>s+Number(t.amount||0), 0);
-  const totalCash = settledMonth.reduce((s,t)=>{
-    const isQ = txPaymentMethod(t)==="qris_transfer" || t.isNonCashPayment===true;
-    return s + (isQ ? 0 : Number(t.amount||0));
-  }, 0);
-  const totalQris = total - totalCash;
-  const totalQty = settledMonth.reduce((s,t)=>s+getAdminTxTotalQty(t.note), 0);
-  
-  const dayMap = {};
-  settledMonth.forEach(t => {
-    const dk = extractDateKey(t);
-    if(!dayMap[dk]) dayMap[dk] = { dateKey: dk, total: 0, count: 0, qty: 0, cash: 0, qris: 0 };
-    const amt = Number(t.amount||0);
-    const isQ = txPaymentMethod(t)==="qris_transfer" || t.isNonCashPayment===true;
-    dayMap[dk].total += amt;
-    dayMap[dk].count += 1;
-    dayMap[dk].qty += getAdminTxTotalQty(t.note);
-    if(isQ) dayMap[dk].qris += amt;
-    else dayMap[dk].cash += amt;
-  });
-  const days = Object.values(dayMap).sort((a,b)=>b.dateKey.localeCompare(a.dateKey));
-  const activeDays = days.length;
-  
+  const extras = state.trxMonthExtrasCache[mk] || {};
+  const m = computeTrxPeriodMetrics(monthList, extras);
+  const activeDays = m.days.length;
+
   const statusBar = '<div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px">' +
     '<div class="meta" style="font-size:11px;font-weight:700;color:var(--success)">' +
-      '<i class="fas fa-check-circle"></i> Periode ' + formatIndoMonthYear(mk) + ': ' + monthList.length + ' transaksi (' + activeDays + ' hari aktif)' +
+      '<i class="fas fa-check-circle"></i> ' + formatIndoMonthYear(mk) + ': ' + m.settled.length + ' trx (' + activeDays + ' hr) · Bonus ' + rp(m.totalBonusHak) +
     '</div>' +
     '<button class="btn" style="min-height:28px;padding:2px 8px;font-size:10.5px;font-weight:700;border-radius:8px" onclick="fetchAndShowTrxMonth(\'' + mk + '\', true)">' +
       '<i class="fas fa-rotate"></i> Muat Ulang' +
     '</button>' +
   '</div>';
-  
-  const printBtn = monthList.length ? ('<div class="card pad mb trx-print-card">' +
-    '<button class="btn primary full" onclick="printFilteredMonthSummary()">' +
-      '<i class="fas fa-print"></i> Cetak Rekap Bulanan (' + formatIndoMonthYear(mk) + ')' +
-    '</button>' +
-    '<div class="meta" style="margin-top:6px">Cetak struk ringkasan bulanan & rincian tiap hari ke printer bluetooth.</div>' +
-  '</div>') : "";
-  
-  let tabContent = "";
-  if(state.trxMonthTab === "semua"){
-    tabContent = renderTxList(monthList, true);
-  } else {
-    if(!days.length){
-      tabContent = '<div class="empty">Belum ada transaksi di bulan ini</div>';
-    } else {
-      tabContent = days.map(day => 
-        '<div class="trx-day-card">' +
-          '<div class="trx-day-card-head">' +
-            '<div style="min-width:0;flex:1">' +
-              '<div class="trx-day-date">' + formatIndoDateLong(day.dateKey) + '</div>' +
-              '<div class="trx-day-meta">' +
-                '<span><i class="fas fa-receipt" style="color:var(--text-muted)"></i> <b>' + day.count + '</b> trx</span>' +
-                '<span><i class="fas fa-shirt" style="color:var(--text-muted)"></i> <b>' + day.qty + '</b> pcs</span>' +
-                '<span><i class="fas fa-money-bill-wave" style="color:var(--success)"></i> ' + rp(day.cash) + '</span>' +
-                '<span><i class="fas fa-qrcode" style="color:var(--primary)"></i> ' + rp(day.qris) + '</span>' +
-              '</div>' +
-            '</div>' +
-            '<div style="text-align:right;flex-shrink:0">' +
-              '<div class="trx-day-amt">' + rp(day.total) + '</div>' +
-              '<button class="btn" style="min-height:28px;padding:3px 9px;font-size:11px;font-weight:700;border-radius:8px;margin-top:6px" onclick="viewTrxDateFromMonth(\'' + day.dateKey + '\')">' +
-                '<i class="fas fa-arrow-right"></i> Lihat Trx' +
-              '</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>'
-      ).join("");
-    }
-  }
-  
-  const ppobMonthList = monthList.filter(t => isAdminPpobTx(t) && !isAdminDigitalUnsettled(t));
-  const ppobMonthOmset = ppobMonthList.reduce((s,t)=>s+Number(t.amount||t.price_sell||0),0);
-  const ppobMonthModal = ppobMonthList.reduce((s,t)=>s+Number(t.price_modal||0),0);
-  const ppobMonthProfit = ppobMonthList.reduce((s,t)=>s+Number(t.profit||Math.max(0, (t.amount||t.price_sell||0) - (t.price_modal||0))),0);
-  const ppobMonthCard = ppobMonthList.length ? ('<div class="card pad mb" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:16px;">' +
-    '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-      '<div style="display:flex;align-items:center;gap:8px;">' +
-        '<div style="width:30px;height:30px;border-radius:8px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;">' +
-          '<i class="fas fa-bolt"></i>' +
-        '</div>' +
-        '<div>' +
-          '<div style="font-weight:800;font-size:13px;color:#166534;">PRODUK DIGITAL (PPOB) BULAN INI</div>' +
-          '<div class="meta" style="font-size:11px;">' + ppobMonthList.length + ' transaksi • Non-bonus staf</div>' +
-        '</div>' +
-      '</div>' +
-      '<span class="chip ok" style="font-size:10px;">Laba Bersih</span>' +
-    '</div>' +
-    '<div class="grid3" style="gap:8px;text-align:center;">' +
-      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;">' +
-        '<div class="tiny" style="color:var(--muted);">Omzet PPOB</div>' +
-        '<div class="amt num" style="font-size:13.5px;color:var(--text-main);">' + rp(ppobMonthOmset) + '</div>' +
-      '</div>' +
-      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;">' +
-        '<div class="tiny" style="color:var(--muted);">Modal Digiflazz</div>' +
-        '<div class="amt num" style="font-size:13.5px;color:#dc2626;">' + rp(ppobMonthModal) + '</div>' +
-      '</div>' +
-      '<div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;">' +
-        '<div class="tiny" style="color:var(--muted);">Keuntungan</div>' +
-        '<div class="amt num" style="font-size:13.5px;color:#16a34a;font-weight:900;">' + rp(ppobMonthProfit) + '</div>' +
-      '</div>' +
-    '</div>' +
-  '</div>') : "";
+
+  const curTab = ["rekap", "staff", "semua"].includes(state.trxMonthTab) ? state.trxMonthTab : "rekap";
+  const subTabs = '<div class="trx-subtab-bar-3">' +
+    '<button class="trx-subtab-btn ' + (curTab==="rekap"?"active":"") + '" onclick="setTrxMonthTab(\'rekap\')"><i class="fas fa-layer-group"></i> Harian (' + activeDays + ')</button>' +
+    '<button class="trx-subtab-btn ' + (curTab==="staff"?"active":"") + '" onclick="setTrxMonthTab(\'staff\')"><i class="fas fa-users"></i> Staff &amp; Bonus</button>' +
+    '<button class="trx-subtab-btn ' + (curTab==="semua"?"active":"") + '" onclick="setTrxMonthTab(\'semua\')"><i class="fas fa-list"></i> Trx (' + monthList.length + ')</button>' +
+  '</div>';
+
+  const tabContent = curTab === "semua"
+    ? renderPaginatedTxListHtml(monthList)
+    : (curTab === "staff" ? renderTrxStaffBonusList(m) : renderTrxDayCardsHtml(m.days));
 
   return navBar +
     statusBar +
     renderTrxFilterBar() +
-    '<div class="card pad mb">' +
-      '<div class="grid2">' +
-        '<div>' +
-          '<div class="tiny">Total Omzet Bulan Ini</div>' +
-          '<div class="amt num" style="color:var(--primary)">' + rp(total) + '</div>' +
-        '</div>' +
-        '<div>' +
-          '<div class="tiny">Hari Aktif</div>' +
-          '<div class="amt num">' + activeDays + ' hari (' + monthList.length + ' trx)</div>' +
-        '</div>' +
-        '<div>' +
-          '<div class="tiny">Cash</div>' +
-          '<div class="amt num" style="font-size:13px;color:var(--success)">' + rp(totalCash) + '</div>' +
-        '</div>' +
-        '<div>' +
-          '<div class="tiny">QRIS / Transfer</div>' +
-          '<div class="amt num" style="font-size:13px;color:var(--primary)">' + rp(totalQris) + '</div>' +
-        '</div>' +
+    renderTrxSummaryCardsHtml(m, {
+      mode: "month",
+      periodSuffix: formatIndoMonthYear(mk).toUpperCase(),
+      printAction: "printFilteredMonthSummary()",
+      printLabel: "Cetak Rekap Bulan"
+    }) +
+    subTabs +
+    tabContent;
+}
+
+function renderTrxYearView(){
+  const curYear = monthKey().slice(0,4);
+  const yr = String(state.trxSelectedYear || curYear).slice(0,4);
+  const isCurrentYear = yr === curYear;
+  const isLoaded = Boolean(state.trxYearLoaded && state.trxYearLoaded[yr] && state.trxYearExtrasCache?.[yr]);
+
+  const navBar = renderTrxModeToggle('year') +
+  '<div class="trx-nav-bar">' +
+    '<button class="trx-nav-btn" onclick="shiftTrxYear(-1)" title="Tahun Lalu"><i class="fas fa-chevron-left"></i></button>' +
+    '<div style="display:flex;align-items:center;gap:6px">' +
+      '<input type="number" min="2024" max="2035" class="input" style="flex:1;height:40px;min-height:40px;font-size:14px;font-weight:800;text-align:center;padding:4px 8px;border-radius:11px" value="' + esc(yr) + '" onchange="changeTrxYear(this.value)">' +
+      (isCurrentYear ? '' : '<button class="btn" style="min-height:40px;padding:0 10px;font-size:11px;font-weight:700;border-radius:10px;white-space:nowrap" onclick="setTrxYearCurrent()">Tahun Ini</button>') +
+    '</div>' +
+    '<button class="trx-nav-btn" onclick="shiftTrxYear(1)" title="Tahun Depan"><i class="fas fa-chevron-right"></i></button>' +
+  '</div>' +
+  '<div style="text-align:center;font-size:13px;font-weight:750;color:var(--text-main);margin:-4px 0 10px">' +
+    'Laporan Tahun ' + esc(yr) + (isCurrentYear ? ' <span class="chip" style="font-size:10px;padding:2px 7px;background:var(--primary-soft);color:var(--primary);margin-left:4px">Tahun Berjalan</span>' : '') +
+  '</div>';
+
+  if(trxLoadingYear){
+    return navBar + '<div class="card pad mb" style="text-align:center;padding:34px 16px;border-radius:16px">' +
+      '<i class="fas fa-circle-notch fa-spin" style="font-size:26px;color:var(--primary);margin-bottom:8px"></i>' +
+      '<div style="font-size:13.5px;font-weight:750;color:var(--text-main)">Memuat laporan penuh tahun ' + esc(yr) + '...</div>' +
+    '</div>';
+  }
+
+  if(!isLoaded){
+    return navBar + '<div class="card pad mb read-saver-card" style="text-align:center;padding:28px 16px;border-radius:18px">' +
+      '<div style="width:48px;height:48px;border-radius:14px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:22px;margin:0 auto 12px">' +
+        '<i class="fas fa-calendar"></i>' +
       '</div>' +
-    '</div>' +
-    ppobMonthCard +
-    printBtn +
-    '<div class="trx-subtab-bar">' +
-      '<button class="trx-subtab-btn ' + (state.trxMonthTab==="rekap"?"active":"") + '" onclick="setTrxMonthTab(\'rekap\')">' +
-        '<i class="fas fa-layer-group"></i> Rekap Harian (' + activeDays + ' Hari)' +
+      '<div style="font-weight:800;font-size:14.5px;color:var(--text-main);margin-bottom:4px">Laporan Tahunan ' + esc(yr) + '</div>' +
+      '<div class="meta" style="font-size:11.5px;max-width:320px;margin:0 auto 16px">Menggabungkan omzet, PPOB, bonus staff, absensi, closing &amp; operasional Januari–Desember ' + esc(yr) + ' dari arsip STB + Supabase.</div>' +
+      '<button class="btn primary" style="min-height:44px;padding:0 24px;font-size:13px;font-weight:800;border-radius:12px;display:inline-flex;align-items:center;gap:8px" onclick="fetchAndShowTrxYear(\'' + esc(yr) + '\')">' +
+        '<i class="fas fa-cloud-arrow-down"></i> Tampilkan Laporan Tahun ' + esc(yr) +
       '</button>' +
-      '<button class="trx-subtab-btn ' + (state.trxMonthTab==="semua"?"active":"") + '" onclick="setTrxMonthTab(\'semua\')">' +
-        '<i class="fas fa-list"></i> Semua Transaksi (' + monthList.length + ')' +
-      '</button>' +
+    '</div>';
+  }
+
+  const yearList = getActiveTrxYearList();
+  const extras = state.trxYearExtrasCache[yr] || {};
+  const m = computeTrxPeriodMetrics(yearList, extras);
+
+  const statusBar = '<div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px">' +
+    '<div class="meta" style="font-size:11px;font-weight:700;color:var(--success)">' +
+      '<i class="fas fa-check-circle"></i> Tahun ' + esc(yr) + ': ' + m.months.length + ' bln · ' + m.settled.length + ' trx · Bonus ' + rp(m.totalBonusHak) +
     '</div>' +
+    '<button class="btn" style="min-height:28px;padding:2px 8px;font-size:10.5px;font-weight:700;border-radius:8px" onclick="fetchAndShowTrxYear(\'' + esc(yr) + '\', true)">' +
+      '<i class="fas fa-rotate"></i> Muat Ulang' +
+    '</button>' +
+  '</div>';
+
+  const curTab = ["rekap", "staff", "semua"].includes(state.trxYearTab) ? state.trxYearTab : "rekap";
+  const subTabs = '<div class="trx-subtab-bar-3">' +
+    '<button class="trx-subtab-btn ' + (curTab==="rekap"?"active":"") + '" onclick="setTrxYearTab(\'rekap\')"><i class="fas fa-layer-group"></i> Per Bulan (' + m.months.length + ')</button>' +
+    '<button class="trx-subtab-btn ' + (curTab==="staff"?"active":"") + '" onclick="setTrxYearTab(\'staff\')"><i class="fas fa-users"></i> Staff &amp; Bonus</button>' +
+    '<button class="trx-subtab-btn ' + (curTab==="semua"?"active":"") + '" onclick="setTrxYearTab(\'semua\')"><i class="fas fa-list"></i> Trx (' + yearList.length + ')</button>' +
+  '</div>';
+
+  const tabContent = curTab === "semua"
+    ? renderPaginatedTxListHtml(yearList)
+    : (curTab === "staff" ? renderTrxStaffBonusList(m) : renderTrxMonthCardsHtml(m.months));
+
+  return navBar +
+    statusBar +
+    renderTrxFilterBar() +
+    renderTrxSummaryCardsHtml(m, {
+      mode: "year",
+      periodSuffix: "TAHUN " + yr,
+      printAction: "printTrxYearSummary()",
+      printLabel: "Cetak Rekap Tahun"
+    }) +
+    subTabs +
+    tabContent;
+}
+
+function renderTrxCustomView(){
+  const rk = getCustomRangeKey();
+  const [s, e] = rk.split("__");
+  const isLoaded = Boolean(state.trxCustomLoaded && state.trxCustomLoaded[rk] && state.trxCustomExtrasCache?.[rk]);
+  const prevYear = String((Number(monthKey().slice(0,4)) || 2027) - 1);
+
+  const presets = [
+    ["today", "Hari Ini"],
+    ["7d", "7 Hari"],
+    ["30d", "30 Hari"],
+    ["this_month", "Bulan Ini"],
+    ["this_year", "Tahun Ini"],
+    ["last_year", "Tahun " + prevYear],
+  ];
+
+  const navBar = renderTrxModeToggle('custom') +
+  '<div class="card pad mb" style="padding:10px 12px;margin-bottom:10px">' +
+    '<div class="trx-quick-chips">' +
+      presets.map(([k, lbl]) => `<button type="button" class="trx-quick-chip" onclick="applyCustomQuickPreset('${k}')">${lbl}</button>`).join("") +
+    '</div>' +
+    '<div class="trx-range-grid">' +
+      '<div><label style="font-size:10.5px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:3px">Dari Tanggal</label>' +
+      '<input type="date" class="input" style="height:38px;min-height:38px;font-size:12px;font-weight:700;padding:4px 8px;border-radius:10px" value="' + esc(s) + '" onchange="changeTrxCustomRange(this.value, null)"></div>' +
+      '<div><label style="font-size:10.5px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:3px">Sampai Tanggal</label>' +
+      '<input type="date" class="input" style="height:38px;min-height:38px;font-size:12px;font-weight:700;padding:4px 8px;border-radius:10px" value="' + esc(e) + '" onchange="changeTrxCustomRange(null, this.value)"></div>' +
+    '</div>' +
+    '<button class="btn primary full" style="min-height:40px;font-size:12.5px;font-weight:800;border-radius:11px" onclick="fetchAndShowTrxCustom(true)">' +
+      '<i class="fas fa-magnifying-glass-chart"></i> Tampilkan Laporan Custom' +
+    '</button>' +
+  '</div>';
+
+  if(trxLoadingCustom){
+    return navBar + '<div class="card pad mb" style="text-align:center;padding:34px 16px;border-radius:16px">' +
+      '<i class="fas fa-circle-notch fa-spin" style="font-size:26px;color:var(--primary);margin-bottom:8px"></i>' +
+      '<div style="font-size:13.5px;font-weight:750;color:var(--text-main)">Memuat rentang ' + esc(s) + ' s/d ' + esc(e) + '...</div>' +
+    '</div>';
+  }
+
+  if(!isLoaded){
+    return navBar + '<div class="card pad mb read-saver-card" style="text-align:center;padding:24px 16px;border-radius:18px">' +
+      '<div style="font-weight:800;font-size:14px;color:var(--text-main);margin-bottom:4px">Pilih Tanggal &amp; Cek Semua Data</div>' +
+      '<div class="meta" style="font-size:11.5px;max-width:320px;margin:0 auto">Klik salah satu tombol cepat di atas atau pilih tanggal bebas lalu klik <b>Tampilkan Laporan Custom</b>.</div>' +
+    '</div>';
+  }
+
+  const customList = getActiveTrxCustomList();
+  const extras = state.trxCustomExtrasCache[rk] || {};
+  const m = computeTrxPeriodMetrics(customList, extras);
+  const useMonthlyBreakdown = m.days.length > 45 && m.months.length > 1;
+
+  const statusBar = '<div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px">' +
+    '<div class="meta" style="font-size:11px;font-weight:700;color:var(--success)">' +
+      '<i class="fas fa-check-circle"></i> ' + formatIndoDateShort(s) + ' – ' + formatIndoDateShort(e) + ': ' + m.settled.length + ' trx · Bonus ' + rp(m.totalBonusHak) +
+    '</div>' +
+    '<button class="btn" style="min-height:28px;padding:2px 8px;font-size:10.5px;font-weight:700;border-radius:8px" onclick="fetchAndShowTrxCustom(true)">' +
+      '<i class="fas fa-rotate"></i> Muat Ulang' +
+    '</button>' +
+  '</div>';
+
+  const curTab = ["rekap", "staff", "semua"].includes(state.trxCustomTab) ? state.trxCustomTab : "rekap";
+  const subTabs = '<div class="trx-subtab-bar-3">' +
+    '<button class="trx-subtab-btn ' + (curTab==="rekap"?"active":"") + '" onclick="setTrxCustomTab(\'rekap\')"><i class="fas fa-layer-group"></i> ' + (useMonthlyBreakdown ? ('Bulanan (' + m.months.length + ')') : ('Harian (' + m.days.length + ')')) + '</button>' +
+    '<button class="trx-subtab-btn ' + (curTab==="staff"?"active":"") + '" onclick="setTrxCustomTab(\'staff\')"><i class="fas fa-users"></i> Staff &amp; Bonus</button>' +
+    '<button class="trx-subtab-btn ' + (curTab==="semua"?"active":"") + '" onclick="setTrxCustomTab(\'semua\')"><i class="fas fa-list"></i> Trx (' + customList.length + ')</button>' +
+  '</div>';
+
+  const tabContent = curTab === "semua"
+    ? renderPaginatedTxListHtml(customList)
+    : (curTab === "staff"
+      ? renderTrxStaffBonusList(m)
+      : (useMonthlyBreakdown ? renderTrxMonthCardsHtml(m.months) : renderTrxDayCardsHtml(m.days)));
+
+  return navBar +
+    statusBar +
+    renderTrxFilterBar() +
+    renderTrxSummaryCardsHtml(m, {
+      mode: "custom",
+      periodSuffix: formatIndoDateShort(s) + " – " + formatIndoDateShort(e),
+      printAction: "printTrxCustomSummary()",
+      printLabel: "Cetak Rekap Custom"
+    }) +
+    subTabs +
     tabContent;
 }
 
@@ -6959,8 +7862,12 @@ renderTrx = function(){
 };
 
 function renderTrxReportPage(){
-  const subView = state.trxViewMode === 'month' ? renderTrxMonthView() : renderTrxDateView();
-  return '<div class="wrap">' + header("Rekap Transaksi","Data transaksi per tanggal & bulan") + subView + '</div>';
+  let subView = "";
+  if(state.trxViewMode === 'month') subView = renderTrxMonthView();
+  else if(state.trxViewMode === 'year') subView = renderTrxYearView();
+  else if(state.trxViewMode === 'custom') subView = renderTrxCustomView();
+  else subView = renderTrxDateView();
+  return '<div class="wrap">' + header("Rekap & Laporan","Omzet, bonus, absensi & kas per periode") + subView + '</div>';
 }
 window.renderTrxReportPage = renderTrxReportPage;
 
@@ -7382,7 +8289,7 @@ renderHome=function(){
     ['Catatan','Home Staff','fa-clipboard-list',"go('control')"],
     ['Transfer','EDC & QRIS','fa-money-bill-transfer',"go('transfer')"],
     ['Printer','Pengaturan','fa-print',"openPrinterSettingsModal()"],
-    ['Rekap','Bulanan','fa-calendar-days',"go('rekapTrx')"],
+    ['Rekap','Laporan','fa-calendar-days',"go('rekapTrx')"],
     ['Atur Target','Harian','fa-sliders',"openAdminDailyTargetSettings()"],
     ['Jadwal Target','Harian','fa-calendar-alt',"openAdminTargetScheduleModal()"],
     ['Backup','Data','fa-database',"go('backupData')"]
@@ -10411,8 +11318,16 @@ function clearTransactionalLocalCaches() {
   state.staffLeaveRequests = [];
   state.trxDateCache = {};
   state.trxMonthCache = {};
+  state.trxYearCache = {};
+  state.trxCustomCache = {};
   state.trxDateLoaded = {};
   state.trxMonthLoaded = {};
+  state.trxYearLoaded = {};
+  state.trxCustomLoaded = {};
+  state.trxDateExtrasCache = {};
+  state.trxMonthExtrasCache = {};
+  state.trxYearExtrasCache = {};
+  state.trxCustomExtrasCache = {};
   state.transferQrisDateCache = {};
   state.transferQrisMonthCache = {};
   state.transferQrisDateLoaded = {};
