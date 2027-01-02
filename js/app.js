@@ -3276,16 +3276,18 @@ function isTxAfterLatestWithdrawal(t){
   const dk=String(t.dateKey||"").slice(0,10);
   if(!dk)return false;
   let latestMs=0;
-  if(state.drawerWithdrawals&&state.drawerWithdrawals.length){
-    const dws=state.drawerWithdrawals.filter(w=>!w.deleted&&String(w.dateKey||"").slice(0,10)===dk);
+  const dwSource=(dk===dateKey())?(state.drawerWithdrawals||[]):(dk===String(state.drawerDate||"").slice(0,10)?(state.drawerWithdrawalsForDate||[]):[]);
+  if(dwSource.length){
+    const dws=dwSource.filter(w=>!w.deleted&&String(w.dateKey||"").slice(0,10)===dk);
     if(dws.length){
       let latestDw=dws[0];
       for(const w of dws){if((w.createdAtMs||0)>(latestDw.createdAtMs||0))latestDw=w;}
       latestMs=Number(latestDw.createdAtMs||0);
     }
   }
-  if(dk===dateKey()&&state.adminChangeReserve&&!state.adminChangeReserve.deleted){
-    const rms=Number(state.adminChangeReserve.created_at_ms||0);
+  const reserveSource=(dk===dateKey())?state.adminChangeReserve:(dk===String(state.drawerDate||"").slice(0,10)?state.reserveForDrawerDate:null);
+  if(reserveSource&&!reserveSource.deleted){
+    const rms=Number(reserveSource.created_at_ms||0);
     if(rms>latestMs)latestMs=rms;
   }
   if(latestMs===0)return false;
@@ -6161,6 +6163,8 @@ function findTxById(id){
   const sid = String(id);
   let t = (state.tx||[]).find(x => String(x.id) === sid);
   if(t) return t;
+  t = (state.txForDrawerDate||[]).find(x => String(x.id) === sid);
+  if(t) return t;
   for(const cacheObj of [state.trxDateCache, state.trxMonthCache, state.trxYearCache, state.trxCustomCache]){
     for(const k in (cacheObj||{})){
       t = (cacheObj[k]||[]).find(x => String(x.id) === sid);
@@ -6182,6 +6186,9 @@ function syncSavedTxToCaches(savedTx){
     else arr.unshift(savedTx);
     arr.sort((a,b) => txTimeMs(b) - txTimeMs(a));
   };
+  if(String(state.drawerDate||"").slice(0,10) === dk && Array.isArray(state.txForDrawerDate)){
+    patchBucket(state.txForDrawerDate);
+  }
   patchBucket(state.trxDateCache[dk]);
   patchBucket(state.trxMonthCache[mk]);
   patchBucket(state.trxYearCache[yr]);
@@ -6193,6 +6200,13 @@ function syncSavedTxToCaches(savedTx){
 
 function syncDeletedTxToCaches(id, patch){
   const sid = String(id);
+  if(Array.isArray(state.txForDrawerDate)){
+    const idx = state.txForDrawerDate.findIndex(x => String(x.id) === sid);
+    if(idx >= 0){
+      if(patch) state.txForDrawerDate[idx] = {...state.txForDrawerDate[idx], ...patch};
+      else state.txForDrawerDate.splice(idx, 1);
+    }
+  }
   for(const cacheObj of [state.trxDateCache, state.trxMonthCache, state.trxYearCache, state.trxCustomCache]){
     for(const k in (cacheObj||{})){
       const arr = cacheObj[k]||[];
@@ -6683,9 +6697,15 @@ window.printFilteredDateTransactions = function(){
 };
 
 window.printTodayTransactions = function(){
-  const items = [...todayTx()].sort((a,b)=>txTimeMs(a)-txTimeMs(b));
-  if(!items.length) return toast("Belum ada transaksi hari ini", true);
-  openReceiptPreview(receiptTextForTodayTransactions(), "Struk Transaksi Hari Ini");
+  const dk = (typeof activeTrxPageDateKey === "function") ? activeTrxPageDateKey() : dateKey();
+  const baseList = (typeof activeTrxPageList === "function") ? activeTrxPageList() : todayTx();
+  const items = [...baseList].sort((a,b)=>txTimeMs(a)-txTimeMs(b));
+  if(!items.length) return toast(dk === dateKey() ? "Belum ada transaksi hari ini" : ("Belum ada transaksi tanggal " + formatIndoDateShort(dk)), true);
+  if(dk === dateKey()){
+    openReceiptPreview(receiptTextForTodayTransactions(), "Struk Transaksi Hari Ini");
+  } else {
+    openReceiptPreview(receiptTextForDateTransactions(items, dk), "Struk Trx - " + dk);
+  }
 };
 
 function receiptTextForMonthSummary(monthList, mk){
@@ -7840,25 +7860,57 @@ function renderTrxCustomView(){
     tabContent;
 }
 
+window.activeTrxPageDateKey = function(){
+  return String(state.drawerDate || state.txDate || dateKey()).slice(0, 10);
+};
+
+window.activeTrxPageList = function(){
+  const dk = activeTrxPageDateKey();
+  if(dk === dateKey()){
+    return todayTx();
+  }
+  return (state.txForDrawerDate || [])
+    .filter(t => !isDeleted(t) && !isTrialRecord(t) && String(t.dateKey || extractDateKey(t) || "").slice(0, 10) === dk)
+    .sort((a, b) => Number(b.createdAtMs || b.updatedAtMs || 0) - Number(a.createdAtMs || a.updatedAtMs || 0));
+};
+
 renderTrx = function(){
-  const list = todayTx(),
+  const dk = activeTrxPageDateKey();
+  const isToday = dk === dateKey();
+  const dateLabel = isToday ? "Hari Ini" : formatIndoDateShort(dk);
+  const dateUpper = isToday ? "HARI INI" : formatIndoDateShort(dk).toUpperCase();
+  const drawerCard = (typeof window.renderDrawerWithdrawalCard === 'function') ? window.renderDrawerWithdrawalCard() : '';
+
+  if(!isToday && !state.drawerDateLoading && state.drawerDateLoadedKey !== dk && typeof setDrawerDate === 'function'){
+    setTimeout(() => {
+      if(activeTrxPageDateKey() === dk && !state.drawerDateLoading && state.drawerDateLoadedKey !== dk){
+        setDrawerDate(dk);
+      }
+    }, 0);
+  }
+
+  if(!isToday && (state.drawerDateLoading || state.drawerDateLoadedKey !== dk)){
+    const loadingCard = `<div class="card pad mb" style="text-align:center;padding:24px 16px"><i class="fas fa-circle-notch fa-spin" style="font-size:22px;color:var(--primary);margin-bottom:6px"></i><div style="font-size:13px;font-weight:700;color:var(--text-main)">Memuat transaksi tanggal ${esc(dateLabel)}...</div></div>`;
+    return `<div class="wrap">${header("Transaksi","Riwayat transaksi - cetak simpan batal")}${drawerCard}${loadingCard}</div>`;
+  }
+
+  const list = activeTrxPageList(),
         settledList = list.filter(t => !isAdminDigitalUnsettled(t)),
         total = settledList.reduce((s,t) => s + Number(t.amount||0), 0);
   const pendingDigital = list.filter(t => (isAdminPpobTx(t) || isAdminZidStoreTx(t)) && getAdminDigitalStatus(t) === "Pending");
-  const pendingBanner = pendingDigital.length ? `<div class="card pad mb" style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="min-width:0;"><div style="font-size:12px;font-weight:900;color:#92400e;">⏳ ${pendingDigital.length} Transaksi Digital Masih PENDING</div><div style="font-size:11px;color:#b45309;margin-top:2px;">Belum masuk ke omset &amp; hitungan laci sebelum status Sukses.</div></div><button type="button" class="btn amber" style="font-size:11px;font-weight:800;padding:8px 10px;white-space:nowrap;" onclick="checkAllAdminPendingDigitalOrders(false)"><i class="fas fa-rotate"></i> Cek Semua</button></div>` : "";
+  const pendingBanner = pendingDigital.length ? `<div class="card pad mb" style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="min-width:0;"><div style="font-size:12px;font-weight:900;color:#92400e;">⏳ ${pendingDigital.length} Transaksi Digital Masih PENDING</div><div style="font-size:11px;color:#b45309;margin-top:2px;">Belum masuk ke omset &amp; hitungan laci sebelum status Sukses.</div></div>${isToday ? `<button type="button" class="btn amber" style="font-size:11px;font-weight:800;padding:8px 10px;white-space:nowrap;" onclick="checkAllAdminPendingDigitalOrders(false)"><i class="fas fa-rotate"></i> Cek Semua</button>` : ""}</div>` : "";
   const ppobList = settledList.filter(t => isAdminPpobTx(t));
   const ppobOmset = ppobList.reduce((s,t) => s + Number(t.amount||t.price_sell||0), 0);
   const ppobModal = ppobList.reduce((s,t) => s + Number(t.price_modal||0), 0);
   const ppobProfit = ppobList.reduce((s,t) => s + Number(t.profit||Math.max(0, (t.amount||t.price_sell||0) - (t.price_modal||0))), 0);
-  const ppobCard = ppobList.length ? `<div class="card pad mb" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:16px;"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:30px;height:30px;border-radius:8px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-bolt"></i></div><div><div style="font-weight:800;font-size:13px;color:#166534;">DIGIFLAZZ PPOB HARI INI</div><div class="meta" style="font-size:11px;">${ppobList.length} transaksi sukses • Non-bonus staf</div></div></div><span class="chip ok" style="font-size:10px;">Laba Bersih</span></div><div class="grid3" style="gap:8px;text-align:center;"><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Omzet PPOB</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">${rp(ppobOmset)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Modal Digiflazz</div><div class="amt num" style="font-size:13.5px;color:#dc2626;">${rp(ppobModal)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#16a34a;font-weight:900;">${rp(ppobProfit)}</div></div></div></div>` : "";
+  const ppobCard = ppobList.length ? `<div class="card pad mb" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:16px;"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:30px;height:30px;border-radius:8px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-bolt"></i></div><div><div style="font-weight:800;font-size:13px;color:#166534;">DIGIFLAZZ PPOB ${esc(dateUpper)}</div><div class="meta" style="font-size:11px;">${ppobList.length} transaksi sukses • Non-bonus staf</div></div></div><span class="chip ok" style="font-size:10px;">Laba Bersih</span></div><div class="grid3" style="gap:8px;text-align:center;"><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Omzet PPOB</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">${rp(ppobOmset)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Modal Digiflazz</div><div class="amt num" style="font-size:13.5px;color:#dc2626;">${rp(ppobModal)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #dcfce7;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#16a34a;font-weight:900;">${rp(ppobProfit)}</div></div></div></div>` : "";
   const zidList = settledList.filter(t => isAdminZidStoreTx(t));
   const zidOmset = zidList.reduce((s,t) => s + Number(t.amount||t.price_sell||0), 0);
   const zidModal = zidList.reduce((s,t) => s + Number(t.price_modal||0), 0);
   const zidProfit = zidList.reduce((s,t) => s + Number(t.profit||Math.max(0, (t.amount||t.price_sell||0) - (t.price_modal||0))), 0);
-  const zidCard = zidList.length ? `<div class="card pad mb" style="background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:16px;"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:30px;height:30px;border-radius:8px;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-store"></i></div><div><div style="font-weight:800;font-size:13px;color:#312e81;">ZIDSTORE (PPOB &amp; AKRAB) HARI INI</div><div class="meta" style="font-size:11px;">${zidList.length} transaksi sukses • Non-bonus staf</div></div></div><span class="chip" style="background:#4f46e5;color:#fff;font-size:10px;">Laba Bersih</span></div><div class="grid3" style="gap:8px;text-align:center;"><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #e0e7ff;"><div class="tiny" style="color:var(--muted);">Omzet ZidStore</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">${rp(zidOmset)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #e0e7ff;"><div class="tiny" style="color:var(--muted);">Modal ZidStore</div><div class="amt num" style="font-size:13.5px;color:#dc2626;">${rp(zidModal)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #e0e7ff;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#4f46e5;font-weight:900;">${rp(zidProfit)}</div></div></div></div>` : "";
-  const printAll = settledList.length ? `<div class="card pad mb trx-print-card"><button class="btn primary full" onclick="printTodayTransactions()"><i class="fas fa-print"></i> Cetak Semua Transaksi Hari Ini</button><div class="meta" style="margin-top:6px">Cetak ${settledList.length} transaksi lunas/sukses hari ini dalam 1 struk.</div></div>` : "";
-  const drawerCard = (typeof window.renderDrawerWithdrawalCard === 'function') ? window.renderDrawerWithdrawalCard() : '';
-  return `<div class="wrap">${header("Transaksi","Riwayat transaksi - cetak simpan batal")}${drawerCard}${pendingBanner}<div class="card pad mb"><div class="grid2"><div><div class="tiny">Total Hari Ini</div><div class="amt num">${rp(total)}</div></div><div><div class="tiny">Jumlah Sukses / Data</div><div class="amt num">${settledList.length} / ${list.length}</div></div></div></div>${ppobCard}${zidCard}${printAll}${renderTxList(list,true)}</div>`;
+  const zidCard = zidList.length ? `<div class="card pad mb" style="background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:16px;"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;"><div style="width:30px;height:30px;border-radius:8px;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;"><i class="fas fa-store"></i></div><div><div style="font-weight:800;font-size:13px;color:#312e81;">ZIDSTORE (PPOB &amp; AKRAB) ${esc(dateUpper)}</div><div class="meta" style="font-size:11px;">${zidList.length} transaksi sukses • Non-bonus staf</div></div></div><span class="chip" style="background:#4f46e5;color:#fff;font-size:10px;">Laba Bersih</span></div><div class="grid3" style="gap:8px;text-align:center;"><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #e0e7ff;"><div class="tiny" style="color:var(--muted);">Omzet ZidStore</div><div class="amt num" style="font-size:13.5px;color:var(--text-main);">${rp(zidOmset)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #e0e7ff;"><div class="tiny" style="color:var(--muted);">Modal ZidStore</div><div class="amt num" style="font-size:13.5px;color:#dc2626;">${rp(zidModal)}</div></div><div style="background:#fff;border-radius:10px;padding:8px 6px;border:1px solid #e0e7ff;"><div class="tiny" style="color:var(--muted);">Keuntungan</div><div class="amt num" style="font-size:13.5px;color:#4f46e5;font-weight:900;">${rp(zidProfit)}</div></div></div></div>` : "";
+  const printAll = settledList.length ? `<div class="card pad mb trx-print-card"><button class="btn primary full" onclick="printTodayTransactions()"><i class="fas fa-print"></i> Cetak Semua Transaksi ${esc(dateLabel)}</button><div class="meta" style="margin-top:6px">Cetak ${settledList.length} transaksi lunas/sukses ${isToday ? "hari ini" : ("tanggal " + esc(dateLabel))} dalam 1 struk.</div></div>` : "";
+  return `<div class="wrap">${header("Transaksi","Riwayat transaksi - cetak simpan batal")}${drawerCard}${pendingBanner}<div class="card pad mb"><div class="grid2"><div><div class="tiny">Total ${esc(dateLabel)}</div><div class="amt num">${rp(total)}</div></div><div><div class="tiny">Jumlah Sukses / Data</div><div class="amt num">${settledList.length} / ${list.length}</div></div></div></div>${ppobCard}${zidCard}${printAll}${renderTxList(list,true)}</div>`;
 };
 
 function renderTrxReportPage(){
@@ -10001,23 +10053,40 @@ window.calculateDrawerEstimate = function(dk = dateKey()) {
   };
 };
 
-// state untuk date picker estimasi laci
+// state untuk date picker estimasi laci & riwayat per tanggal
 if (!state.drawerDate) state.drawerDate = dateKey();
+let _drawerDateFetchSeq = 0;
 
 window.setDrawerDate = async function(val) {
-  state.drawerDate = String(val || dateKey()).slice(0, 10);
-  // fetch drawer_withdrawals untuk tanggal ini dari Firestore
+  const dk = String(val || dateKey()).slice(0, 10);
+  state.drawerDate = dk;
+  const reqSeq = ++_drawerDateFetchSeq;
+  if (dk === dateKey()) {
+    state.drawerDateLoading = false;
+    state.drawerDateLoadedKey = dk;
+    render();
+  } else {
+    state.drawerDateLoading = true;
+    render();
+  }
   try {
-    const dk = state.drawerDate;
-    const { query: q, collection: col, where: wh, limit: lim, getDocs: gd } = window.__firestoreRefs || {};
-    // gunakan Firebase yang sudah ada di scope
-    const dwQ = query(collection(db, 'drawer_withdrawals'), where('dateKey', '==', dk), limit(50));
-    const snap = await getDocs(dwQ);
+    const archInit = getAdminPusatArchiveClient();
+    if (archInit) {
+      await Promise.race([
+        archInit.getLockedMonthsSet(false).catch(() => {}),
+        new Promise((r) => setTimeout(r, 1200))
+      ]);
+    }
+    const dwQ = query(collection(db, 'drawer_withdrawals'), where('dateKey', '==', dk), limit(100));
+    const txQ2 = query(collection(db, 'transactions'), where('dateKey', '==', dk), limit(500));
+    const [snap, txSnap] = await Promise.all([getDocs(dwQ), getDocs(txQ2)]);
+    if (reqSeq !== _drawerDateFetchSeq) return;
     state.drawerWithdrawalsForDate = snap.docs.map(d => ({id: d.id, ...d.data()}));
-    // fetch transaksi untuk tanggal ini
-    const txQ2 = query(collection(db, 'transactions'), where('dateKey', '==', dk), limit(180));
-    const txSnap = await getDocs(txQ2);
-    state.txForDrawerDate = txSnap.docs.map(d => ({id: d.id, ...d.data()})).filter(t => !t.deleted && !isTrialRecord(t) && !isAdminDigitalUnsettled(t));
+    state.txForDrawerDate = txSnap.docs
+      .map(d => ({id: d.id, ...d.data()}))
+      .filter(t => !isDeleted(t) && !isTrialRecord(t))
+      .sort((a, b) => Number(b.createdAtMs || b.updatedAtMs || 0) - Number(a.createdAtMs || a.updatedAtMs || 0));
+    state.drawerDateLoadedKey = dk;
 
     try {
       let reserveRows = [];
@@ -10140,13 +10209,19 @@ window.setDrawerDate = async function(val) {
     }
 
   } catch(e) {
+    if (reqSeq !== _drawerDateFetchSeq) return;
     state.drawerWithdrawalsForDate = [];
     state.txForDrawerDate = [];
     state.reserveForDrawerDate = null;
     state.cashRowsForDrawerDate = [];
     state.ydDataForDrawerDate = { dws: [], txs: [] };
+    state.drawerDateLoadedKey = dk;
+  } finally {
+    if (reqSeq === _drawerDateFetchSeq) {
+      state.drawerDateLoading = false;
+      render();
+    }
   }
-  render();
 };
 
 window.renderDrawerWithdrawalCard = function() {
